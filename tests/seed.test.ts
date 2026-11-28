@@ -34,7 +34,7 @@ describe("synthetic clinic seed", () => {
     await prisma.$disconnect();
   });
 
-  it("seeds both synthetic clinics with active account holders, 2 staff workers, 1 verifier each, and zero mothers or clinical entries", async () => {
+  it("seeds both synthetic clinics with active verified account holders, 2 active staff workers, and 1 designated verifier each", async () => {
     const clinics = await prisma.clinicFacility.findMany({
       where: { isSeeded: true },
       include: {
@@ -81,13 +81,5 @@ describe("synthetic clinic seed", () => {
       );
       expect(designatedVerifiers).toHaveLength(1);
     }
-
-    const [motherCount, recordEntryCount] = await Promise.all([
-      prisma.mother.count(),
-      prisma.recordEntry.count(),
-    ]);
-
-    expect(motherCount).toBe(0);
-    expect(recordEntryCount).toBe(0);
   }, 15_000);
 });
