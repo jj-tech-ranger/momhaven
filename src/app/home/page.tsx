@@ -12,6 +12,7 @@ import { redirect } from "next/navigation";
 import { MotherShell } from "@/components/MotherShell";
 import {
   PregnancyState,
+  ProposalState,
   RecordOrigin,
   UserRole,
 } from "@/generated/prisma/client";
@@ -42,41 +43,55 @@ export default async function MotherHomePage() {
     redirect("/clinic");
   }
 
-  const [mother, activePregnancy] = await Promise.all([
-    user.motherId
-      ? prisma.mother.findUnique({
-          where: { id: user.motherId },
-          select: { fullName: true },
-        })
-      : Promise.resolve(null),
-    user.motherId
-      ? prisma.pregnancyEpisode.findFirst({
-          where: {
-            motherId: user.motherId,
-            currentState: PregnancyState.ACTIVE,
-          },
-          include: {
-            datingEntries: {
-              where: { isCurrent: true },
-              include: {
-                entry: {
-                  include: {
-                    creatingClinic: { select: { name: true } },
+  const [mother, activePregnancy, confirmedChildrenCount, pendingProposalsCount] =
+    await Promise.all([
+      user.motherId
+        ? prisma.mother.findUnique({
+            where: { id: user.motherId },
+            select: { fullName: true },
+          })
+        : Promise.resolve(null),
+      user.motherId
+        ? prisma.pregnancyEpisode.findFirst({
+            where: {
+              motherId: user.motherId,
+              currentState: PregnancyState.ACTIVE,
+            },
+            include: {
+              datingEntries: {
+                where: { isCurrent: true },
+                include: {
+                  entry: {
+                    include: {
+                      creatingClinic: { select: { name: true } },
+                    },
+                  },
+                },
+              },
+              _count: {
+                select: {
+                  ancContacts: {
+                    where: { isCurrent: true },
                   },
                 },
               },
             },
-            _count: {
-              select: {
-                ancContacts: {
-                  where: { isCurrent: true },
-                },
-              },
+          })
+        : Promise.resolve(null),
+      user.motherId
+        ? prisma.childProfile.count({
+            where: { motherId: user.motherId },
+          })
+        : Promise.resolve(0),
+      user.motherId
+        ? prisma.childProfileProposal.count({
+            where: {
+              motherId: user.motherId,
+              state: ProposalState.PENDING,
             },
-          },
-        })
-      : Promise.resolve(null),
-  ]);
+          })
+        : Promise.resolve(0),
+    ]);
 
   const firstName = extractFirstName(mother?.fullName, user.email);
 
@@ -111,7 +126,7 @@ export default async function MotherHomePage() {
       icon: HeartPulse,
     },
     {
-      href: "#children",
+      href: "/children",
       label: en.motherHome.quickActions.children,
       icon: Baby,
     },
@@ -279,15 +294,60 @@ export default async function MotherHomePage() {
               <Baby className="h-6 w-6" aria-hidden="true" />
             </div>
             <div className="min-w-0 flex-1">
-              <h2 className="text-xl font-bold text-[var(--brand-plum)]">
-                {en.motherHome.childrenCard.title}
-              </h2>
-              <p className="mt-1 text-sm font-semibold text-[var(--text-charcoal)]">
-                {en.motherHome.childrenCard.emptyTitle}
-              </p>
-              <p className="mt-1.5 text-sm leading-relaxed text-[var(--text-muted)]">
-                {en.motherHome.childrenCard.emptyBody}
-              </p>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 className="text-xl font-bold text-[var(--brand-plum)]">
+                  {en.motherHome.childrenCard.title}
+                </h2>
+                {confirmedChildrenCount > 0 ? (
+                  <span className="inline-flex items-center rounded-full bg-[var(--surface-lavender)] px-3 py-0.5 text-xs font-semibold text-[var(--brand-plum)]">
+                    {confirmedChildrenCount === 1
+                      ? en.children.homeCard.countSingular
+                      : `${confirmedChildrenCount} ${en.children.homeCard.countPlural}`}
+                  </span>
+                ) : null}
+              </div>
+
+              {confirmedChildrenCount === 0 ? (
+                <>
+                  <p className="mt-1 text-sm font-semibold text-[var(--text-charcoal)]">
+                    {en.motherHome.childrenCard.emptyTitle}
+                  </p>
+                  <p className="mt-1.5 text-sm leading-relaxed text-[var(--text-muted)]">
+                    {en.children.emptyBody}
+                  </p>
+                </>
+              ) : (
+                <p className="mt-1.5 text-sm leading-relaxed text-[var(--text-muted)]">
+                  {en.children.subtitle}
+                </p>
+              )}
+
+              {pendingProposalsCount > 0 ? (
+                <div className="mt-3 rounded-2xl bg-[var(--surface-lilac)] px-4 py-3">
+                  <p className="text-xs font-semibold text-[var(--brand-plum)]">
+                    {pendingProposalsCount === 1
+                      ? en.children.homeCard.pendingSingular
+                      : `${pendingProposalsCount} ${en.children.homeCard.pendingPlural}`}
+                  </p>
+                  <Link
+                    href="/children"
+                    className="mt-1 inline-flex items-center gap-1 text-xs font-bold text-[var(--brand-purple)] hover:text-[var(--brand-plum)]"
+                  >
+                    <span>{en.children.homeCard.reviewProposalsCta}</span>
+                    <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                  </Link>
+                </div>
+              ) : null}
+
+              <div className="mt-4">
+                <Link
+                  href="/children"
+                  className="mh-btn-secondary w-full gap-2 text-sm"
+                >
+                  <span>{en.children.homeCard.openCta}</span>
+                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                </Link>
+              </div>
             </div>
           </div>
         </section>

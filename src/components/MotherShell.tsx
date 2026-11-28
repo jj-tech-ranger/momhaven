@@ -56,7 +56,9 @@ function resolveActiveTab(
     if (
       pathname === "/journey" ||
       pathname.startsWith("/journey/") ||
-      pathname.startsWith("/pregnancies")
+      pathname.startsWith("/pregnancies") ||
+      pathname === "/children" ||
+      pathname.startsWith("/children/")
     ) {
       return "journey";
     }

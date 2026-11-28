@@ -3,6 +3,8 @@
 import {
   AlertCircle,
   ArrowLeft,
+  ArrowRight,
+  Baby,
   Building2,
   CheckCircle2,
   ChevronDown,
@@ -16,7 +18,13 @@ import {
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { type FormEvent, useState } from "react";
-import type { PregnancyState, RecordOrigin } from "@/generated/prisma/client";
+import type {
+  BirthOutcome,
+  ChildSex,
+  PregnancyState,
+  ProposalState,
+  RecordOrigin,
+} from "@/generated/prisma/client";
 import { en } from "@/lib/i18n";
 import type { GestationalEstimate, VerificationStatus } from "@/lib/pregnancy";
 
@@ -71,11 +79,40 @@ export interface SerializedAncContact {
   entryTimestamp: string;
 }
 
+export interface SerializedBirthReport {
+  id: string;
+  entryId: string;
+  newbornLabel: string;
+  birthDate: string;
+  birthTime: string | null;
+  modeOfBirth: string;
+  outcome: BirthOutcome;
+  placeOfBirth: string;
+  origin: RecordOrigin;
+  authorName: string;
+  clinicName: string | null;
+  verificationStatus: VerificationStatus;
+}
+
+export interface SerializedBirthProposal {
+  id: string;
+  state: ProposalState;
+  provisionalName: string | null;
+  sex: ChildSex;
+  birthDate: string;
+}
+
+export interface SerializedBirthInfo {
+  reports: ReadonlyArray<SerializedBirthReport>;
+  proposals: ReadonlyArray<SerializedBirthProposal>;
+}
+
 interface PregnancyDetailClientProps {
   pregnancy: SerializedPregnancyEpisode;
   gestationalEstimate: GestationalEstimate | null;
   datingEntries: ReadonlyArray<SerializedDatingEntry>;
   ancContacts: ReadonlyArray<SerializedAncContact>;
+  birthInfo: SerializedBirthInfo | null;
 }
 
 interface ApiErrorShape {
@@ -158,9 +195,26 @@ export function PregnancyDetailClient({
   gestationalEstimate,
   datingEntries,
   ancContacts,
+  birthInfo,
 }: PregnancyDetailClientProps) {
   const router = useRouter();
   const isActive = pregnancy.currentState === "ACTIVE";
+  const canReportBirth =
+    pregnancy.currentState === "ACTIVE" ||
+    pregnancy.currentState === "CLOSED_WITH_BIRTH";
+
+  const motherBirthReports = (birthInfo?.reports ?? []).filter(
+    (report) => report.origin === "MOTHER_REPORTED",
+  );
+  const clinicBirthReports = (birthInfo?.reports ?? []).filter(
+    (report) => report.origin === "CLINIC_RECORDED",
+  );
+  const pendingBirthProposals = (birthInfo?.proposals ?? []).filter(
+    (proposal) => proposal.state === "PENDING",
+  );
+  const onHoldBirthProposals = (birthInfo?.proposals ?? []).filter(
+    (proposal) => proposal.state === "ON_HOLD",
+  );
 
   const currentDating = datingEntries.filter((entry) => entry.isCurrent);
   const historyDating = datingEntries.filter((entry) => !entry.isCurrent);
@@ -501,7 +555,178 @@ export function PregnancyDetailClient({
             ) : null}
           </div>
         ) : null}
+
+        {canReportBirth ? (
+          <div className="mt-4">
+            <Link
+              href={`/pregnancies/${pregnancy.id}/birth`}
+              className="mh-btn-secondary w-full gap-2 text-sm"
+            >
+              <Baby className="h-4 w-4" aria-hidden="true" />
+              <span>{en.birth.reportButton}</span>
+            </Link>
+          </div>
+        ) : null}
       </section>
+
+      {/* Birth Information Card (Mother and Clinic reports displayed separately) */}
+      {birthInfo && birthInfo.reports.length > 0 ? (
+        <section className="mh-card p-6">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-lg font-bold text-[var(--brand-plum)]">
+              {en.birth.card.heading}
+            </h2>
+          </div>
+
+          {pendingBirthProposals.length > 0 ? (
+            <div className="mt-4 rounded-2xl bg-[var(--surface-lilac)] p-4">
+              <p className="text-xs font-semibold text-[var(--brand-plum)]">
+                {pendingBirthProposals.length === 1
+                  ? en.birth.card.pendingProposalNotice
+                  : en.birth.card.pendingProposalsMultipleNotice}
+              </p>
+              <Link
+                href="/children"
+                className="mt-2 inline-flex items-center gap-1.5 text-xs font-bold text-[var(--brand-purple)] hover:text-[var(--brand-plum)]"
+              >
+                <span>{en.birth.card.reviewProposalsCta}</span>
+                <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+              </Link>
+            </div>
+          ) : null}
+
+          {onHoldBirthProposals.length > 0 ? (
+            <div className="mt-3 rounded-2xl border border-[#230A49]/15 bg-[var(--surface-lilac)]/70 p-4">
+              <p className="text-xs font-semibold text-[var(--brand-plum)]">
+                {en.birth.card.onHoldProposalNotice}
+              </p>
+              <Link
+                href="/children"
+                className="mt-2 inline-flex items-center gap-1.5 text-xs font-bold text-[var(--brand-purple)] hover:text-[var(--brand-plum)]"
+              >
+                <span>{en.birth.card.reviewProposalsCta}</span>
+                <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+              </Link>
+            </div>
+          ) : null}
+
+          {motherBirthReports.length > 0 ? (
+            <div className="mt-4 space-y-3">
+              <h3 className="text-xs font-bold uppercase tracking-wider text-[var(--brand-plum)]">
+                {en.birth.card.motherReportsHeading}
+              </h3>
+              {motherBirthReports.map((report) => (
+                <article
+                  key={report.entryId}
+                  className="rounded-2xl border border-[#230A49]/10 bg-white p-4"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <p className="text-sm font-bold text-[var(--brand-plum)]">
+                      {report.newbornLabel}
+                    </p>
+                    <span className="inline-flex items-center rounded-full bg-[var(--surface-lavender)] px-2.5 py-0.5 text-xs font-semibold text-[var(--brand-plum)]">
+                      {en.birth.outcomes[report.outcome]}
+                    </span>
+                  </div>
+                  <dl className="mt-2.5 grid grid-cols-2 gap-2.5 text-xs">
+                    <div>
+                      <dt className="font-medium text-[var(--text-muted)]">
+                        {en.birth.card.dateLabel}
+                      </dt>
+                      <dd className="mt-0.5 font-semibold text-[var(--text-charcoal)]">
+                        {report.birthDate}
+                        {report.birthTime ? ` · ${report.birthTime}` : ""}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt className="font-medium text-[var(--text-muted)]">
+                        {en.birth.card.modeLabel}
+                      </dt>
+                      <dd className="mt-0.5 font-semibold text-[var(--text-charcoal)]">
+                        {report.modeOfBirth}
+                      </dd>
+                    </div>
+                    <div className="col-span-2">
+                      <dt className="font-medium text-[var(--text-muted)]">
+                        {en.birth.card.placeLabel}
+                      </dt>
+                      <dd className="mt-0.5 font-semibold text-[var(--text-charcoal)]">
+                        {report.placeOfBirth}
+                      </dd>
+                    </div>
+                  </dl>
+                  <div className="mt-3">
+                    <ProvenancePills
+                      origin={report.origin}
+                      authorName={report.authorName}
+                      clinicName={report.clinicName}
+                      verificationStatus={report.verificationStatus}
+                    />
+                  </div>
+                </article>
+              ))}
+            </div>
+          ) : null}
+
+          {clinicBirthReports.length > 0 ? (
+            <div className="mt-5 space-y-3">
+              <h3 className="text-xs font-bold uppercase tracking-wider text-[var(--brand-plum)]">
+                {en.birth.card.clinicReportsHeading}
+              </h3>
+              {clinicBirthReports.map((report) => (
+                <article
+                  key={report.entryId}
+                  className="rounded-2xl border border-[#230A49]/10 bg-white p-4"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <p className="text-sm font-bold text-[var(--brand-plum)]">
+                      {report.newbornLabel}
+                    </p>
+                    <span className="inline-flex items-center rounded-full bg-[var(--surface-lavender)] px-2.5 py-0.5 text-xs font-semibold text-[var(--brand-plum)]">
+                      {en.birth.outcomes[report.outcome]}
+                    </span>
+                  </div>
+                  <dl className="mt-2.5 grid grid-cols-2 gap-2.5 text-xs">
+                    <div>
+                      <dt className="font-medium text-[var(--text-muted)]">
+                        {en.birth.card.dateLabel}
+                      </dt>
+                      <dd className="mt-0.5 font-semibold text-[var(--text-charcoal)]">
+                        {report.birthDate}
+                        {report.birthTime ? ` · ${report.birthTime}` : ""}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt className="font-medium text-[var(--text-muted)]">
+                        {en.birth.card.modeLabel}
+                      </dt>
+                      <dd className="mt-0.5 font-semibold text-[var(--text-charcoal)]">
+                        {report.modeOfBirth}
+                      </dd>
+                    </div>
+                    <div className="col-span-2">
+                      <dt className="font-medium text-[var(--text-muted)]">
+                        {en.birth.card.placeLabel}
+                      </dt>
+                      <dd className="mt-0.5 font-semibold text-[var(--text-charcoal)]">
+                        {report.placeOfBirth}
+                      </dd>
+                    </div>
+                  </dl>
+                  <div className="mt-3">
+                    <ProvenancePills
+                      origin={report.origin}
+                      authorName={report.authorName}
+                      clinicName={report.clinicName}
+                      verificationStatus={report.verificationStatus}
+                    />
+                  </div>
+                </article>
+              ))}
+            </div>
+          ) : null}
+        </section>
+      ) : null}
 
       <div aria-live="polite">
         {statusNotice ? (

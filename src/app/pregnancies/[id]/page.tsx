@@ -3,6 +3,7 @@ import { MotherShell } from "@/components/MotherShell";
 import {
   PregnancyDetailClient,
   type SerializedAncContact,
+  type SerializedBirthInfo,
   type SerializedDatingEntry,
 } from "@/components/PregnancyDetailClient";
 import { UserRole } from "@/generated/prisma/client";
@@ -97,6 +98,40 @@ export default async function PregnancyDetailPage({
           },
         },
       },
+      birthEvent: {
+        include: {
+          newbornOutcomes: {
+            orderBy: { outcomeIndex: "asc" },
+            include: {
+              childProfileProposal: true,
+              childProfile: { select: { id: true } },
+            },
+          },
+          birthReports: {
+            orderBy: { entry: { entryTimestamp: "asc" } },
+            include: {
+              entry: {
+                include: {
+                  authorUser: {
+                    select: {
+                      email: true,
+                      mother: { select: { fullName: true } },
+                      clinicStaffIdentity: { select: { fullName: true } },
+                      clinicFacility: { select: { name: true } },
+                    },
+                  },
+                  creatingClinic: { select: { name: true } },
+                  verificationEvent: {
+                    include: {
+                      verifierStaff: { select: { fullName: true } },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        },
+      },
     },
   });
 
@@ -167,6 +202,48 @@ export default async function PregnancyDetailPage({
     }),
   );
 
+  const outcomeLabelById = new Map(
+    (episode.birthEvent?.newbornOutcomes ?? []).map((outcome) => [
+      outcome.id,
+      outcome.label,
+    ]),
+  );
+
+  const birthInfo: SerializedBirthInfo | null = episode.birthEvent
+    ? {
+        reports: episode.birthEvent.birthReports
+          .filter((report) => report.isCurrent)
+          .map((report) => ({
+            id: report.id,
+            entryId: report.entryId,
+            newbornLabel:
+              outcomeLabelById.get(report.newbornOutcomeId) ?? "Newborn",
+            birthDate: formatDateOnly(report.birthDate),
+            birthTime: report.birthTime,
+            modeOfBirth: report.modeOfBirth,
+            outcome: report.outcome,
+            placeOfBirth: report.placeOfBirth,
+            origin: report.entry.origin,
+            authorName: resolveAuthorName(report.entry.authorUser),
+            clinicName: report.entry.creatingClinic?.name ?? null,
+            verificationStatus: deriveVerificationStatus(
+              report.entry.origin,
+              report.entry.verificationEvent !== null,
+            ),
+          })),
+        proposals: episode.birthEvent.newbornOutcomes
+          .map((outcome) => outcome.childProfileProposal)
+          .filter((proposal) => proposal !== null)
+          .map((proposal) => ({
+            id: proposal.id,
+            state: proposal.state,
+            provisionalName: proposal.provisionalName,
+            sex: proposal.sex,
+            birthDate: formatDateOnly(proposal.birthDate),
+          })),
+      }
+    : null;
+
   return (
     <MotherShell activeTab="journey">
       <PregnancyDetailClient
@@ -179,6 +256,7 @@ export default async function PregnancyDetailPage({
         gestationalEstimate={gestationalEstimate}
         datingEntries={datingEntries}
         ancContacts={ancContacts}
+        birthInfo={birthInfo}
       />
     </MotherShell>
   );
