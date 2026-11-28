@@ -6,8 +6,8 @@ export default function manifest(): MetadataRoute.Manifest {
     short_name: "MomHaven",
     start_url: "/",
     display: "standalone",
-    background_color: "#FCFAF7",
-    theme_color: "#7654A5",
+    background_color: "#FFFFFF",
+    theme_color: "#4B1D8C",
     icons: [
       {
         src: "/icon-192.png",

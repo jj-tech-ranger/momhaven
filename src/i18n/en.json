@@ -18,13 +18,110 @@
     "comingSoon": "Available in the next step"
   },
   "welcome": {
-    "eyebrow": "Mother-centred health companion",
-    "heading": "Your pregnancy and child records, kept calm and clear.",
-    "body": "Keep your maternal and child health history in one place, see what is mother-reported or clinic-recorded, and share only when you choose.",
-    "primaryCta": "Get started",
-    "secondaryCta": "Sign in",
-    "clinicPrompt": "Working at a partner facility?",
-    "clinicCta": "Clinic staff sign in"
+    "nav": {
+      "ariaLabel": "Landing page navigation",
+      "about": "About",
+      "journey": "Your Journey",
+      "trust": "Privacy",
+      "clinics": "For Clinics",
+      "signIn": "Sign in",
+      "getStarted": "Get started"
+    },
+    "hero": {
+      "eyebrow": "Maternal & Child Health · Kenya",
+      "heading": "Every Mother, Every Child, Every Milestone.",
+      "body": "Keep your pregnancy, birth, immunization, and growth records in one private place—and share them with your clinic only when you choose.",
+      "primaryCta": "Get started",
+      "secondaryCta": "Sign in",
+      "clinicPrompt": "Working at a partner facility?",
+      "clinicCta": "Clinic staff sign in",
+      "imageAlt": "A smiling Kenyan mother holding her young baby in warm natural light"
+    },
+    "story": {
+      "eyebrow": "Built around mothers",
+      "heading": "Your health book, always with you.",
+      "body": "MomHaven keeps your maternal and child health records safe across visits and clinics, so nothing gets lost between appointments. Wherever you receive care, your full story stays in your hands.",
+      "imageAlt": "An expectant mother calmly reading her maternal health record on her phone",
+      "captionTitle": "Private by default.",
+      "captionSubtitle": "Shared only by you.",
+      "highlights": {
+        "ownershipTitle": "Stays with you",
+        "ownershipBody": "Move between clinics without losing your history.",
+        "provenanceTitle": "Always clear who wrote what",
+        "provenanceBody": "Your own notes stay separate from your nurse or doctor's records.",
+        "consentTitle": "You decide who sees it",
+        "consentBody": "Share a record with a clinic when you want, and stop sharing any time."
+      }
+    },
+    "journey": {
+      "eyebrow": "Your Journey",
+      "heading": "From pregnancy to age six.",
+      "subtitle": "One place for every visit, vaccine, and milestone.",
+      "stages": {
+        "pregnancy": {
+          "number": "01",
+          "title": "Pregnancy & ANC",
+          "body": "Keep track of your due date and every antenatal visit.",
+          "imageAlt": "An expectant mother holding folded baby clothes in a bright room"
+        },
+        "birth": {
+          "number": "02",
+          "title": "Birth & Newborn",
+          "body": "Record your birth details and set up your baby's profile when you're ready.",
+          "imageAlt": "A mother resting peacefully with her newborn baby beside an attentive nurse"
+        },
+        "child": {
+          "number": "03",
+          "title": "Early Childhood (0–5)",
+          "body": "Log vaccinations and follow your child's growth up to age six.",
+          "imageAlt": "A mother smiling and playing with her toddler on a bright mat"
+        },
+        "clinic": {
+          "number": "04",
+          "title": "Clinic Sharing",
+          "body": "Connect with your clinic and choose which records they can view.",
+          "imageAlt": "A nurse speaking warmly with a mother and her toddler during a clinic visit"
+        }
+      }
+    },
+    "trust": {
+      "eyebrow": "Privacy",
+      "heading": "Built for trust and privacy.",
+      "pillars": {
+        "provenanceNumber": "01",
+        "provenanceTitle": "Your notes, your clinic's notes",
+        "provenanceBody": "What you record and what your clinic records are always clearly labelled.",
+        "historyNumber": "02",
+        "historyTitle": "Nothing is erased",
+        "historyBody": "If a record needs updating, the change is added alongside the original so your history stays complete.",
+        "remindersNumber": "03",
+        "remindersTitle": "Discreet reminders",
+        "remindersBody": "Visit reminders respect your quiet hours and never show private health details in emails."
+      }
+    },
+    "audience": {
+      "mothers": {
+        "eyebrow": "For Mothers",
+        "heading": "Keep every milestone in your hands.",
+        "body": "Start your private maternal and child health book and share it with your clinic only when you choose.",
+        "primaryCta": "Create mother account",
+        "secondaryCta": "Sign in"
+      },
+      "clinics": {
+        "eyebrow": "For Clinic Teams",
+        "heading": "Clear records for every visit.",
+        "body": "Sign in with your clinic account to view records a mother has shared with your facility, add visit notes, and confirm entries.",
+        "cta": "Clinic staff sign in"
+      }
+    },
+    "footer": {
+      "quickLinksHeading": "Quick links",
+      "getStarted": "Get started",
+      "motherSignIn": "Mother sign in",
+      "clinicSignIn": "Clinic sign in",
+      "disclaimerHeading": "Care notice",
+      "disclaimer": "MomHaven helps mothers and clinics keep maternal and child health records. It does not replace qualified healthcare workers."
+    }
   },
   "register": {
     "title": "Create your account",

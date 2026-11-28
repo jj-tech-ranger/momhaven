@@ -1,27 +1,26 @@
 import type { Metadata, Viewport } from "next";
-import { DM_Sans, Fraunces } from "next/font/google";
-import { SyntheticBanner } from "@/components/SyntheticBanner";
+import { Inter, Plus_Jakarta_Sans } from "next/font/google";
 import { en } from "@/lib/i18n";
 import "./globals.css";
 
-const dmSans = DM_Sans({
+const plusJakartaSans = Plus_Jakarta_Sans({
   subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
-  variable: "--font-dm-sans",
+  weight: ["500", "600", "700", "800"],
+  variable: "--font-jakarta",
   display: "swap",
 });
 
-const fraunces = Fraunces({
+const inter = Inter({
   subsets: ["latin"],
-  weight: ["500", "600", "700"],
-  variable: "--font-fraunces",
+  weight: ["400", "500", "600", "700"],
+  variable: "--font-inter",
   display: "swap",
 });
 
 const isSyntheticMode = process.env.SYNTHETIC_MODE === "true";
 
 export const viewport: Viewport = {
-  themeColor: "#7654A5",
+  themeColor: "#4B1D8C",
 };
 
 export const metadata: Metadata = {
@@ -56,10 +55,9 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${dmSans.variable} ${fraunces.variable} h-full antialiased`}
+      className={`${plusJakartaSans.variable} ${inter.variable} h-full antialiased`}
     >
       <body className="flex min-h-full flex-col bg-[var(--bg-ivory)] text-[var(--text-charcoal)]">
-        {isSyntheticMode ? <SyntheticBanner /> : null}
         <div className="flex flex-1 flex-col">{children}</div>
       </body>
     </html>

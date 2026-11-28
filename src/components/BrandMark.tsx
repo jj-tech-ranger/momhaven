@@ -6,6 +6,7 @@ interface BrandMarkProps {
   variant?: "full" | "compact";
   size?: "hero" | "auth" | "sm" | "md";
   href?: string | null;
+  inverted?: boolean;
   className?: string;
 }
 
@@ -20,6 +21,7 @@ export function BrandMark({
   variant = "full",
   size = "hero",
   href = "/",
+  inverted = false,
   className,
 }: BrandMarkProps) {
   const visual =
@@ -32,7 +34,11 @@ export function BrandMark({
           height={36}
           className="h-9 w-9 shrink-0 rounded-xl shadow-xs"
         />
-        <span className="font-serif text-xl font-semibold tracking-tight text-[var(--brand-plum)]">
+        <span
+          className={`font-[family-name:var(--font-jakarta)] text-xl font-extrabold tracking-tight ${
+            inverted ? "text-white" : "text-[var(--brand-plum)]"
+          }`}
+        >
           {en.brand.name}
         </span>
       </span>
@@ -59,7 +65,11 @@ export function BrandMark({
     <Link
       href={href}
       aria-label={en.brand.name}
-      className={`inline-flex items-center rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--brand-purple)] ${className ?? ""}`}
+      className={`inline-flex items-center rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-4 ${
+        inverted
+          ? "focus-visible:outline-white"
+          : "focus-visible:outline-[var(--brand-purple)]"
+      } ${className ?? ""}`}
     >
       {visual}
     </Link>
