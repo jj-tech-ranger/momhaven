@@ -1,0 +1,1201 @@
+import { z } from "zod";
+import {
+  AuditOutcome,
+  BirthOutcome,
+  ChildSex,
+  ChildState,
+  GrantTargetType,
+  ImmunizationAntigen,
+  PregnancyState,
+  ProposalState,
+  RecordOrigin,
+  RecordType,
+  ReminderPlanState,
+  UserRole,
+} from "@/generated/prisma/client";
+import { jsonError, jsonOk, zodFieldErrors } from "@/lib/api";
+import {
+  AuditWriteError,
+  runAuditedTransaction,
+  writeAuditEvent,
+} from "@/lib/audit";
+import { requireAuth, verifySameOrigin } from "@/lib/auth-guard";
+import {
+  computeEffectiveChildState,
+  computeElapsedAge,
+  isOnOrAfterSixthBirthday,
+} from "@/lib/child";
+import { assertActiveClinicGrant } from "@/lib/clinic-access";
+import { systemClock } from "@/lib/clock";
+import {
+  formatDateOnly,
+  isFutureInNairobi,
+  parseIsoDateOnly,
+} from "@/lib/pregnancy";
+import { prisma } from "@/lib/prisma";
+
+const TIME_HH_MM_REGEX = /^([01]\d|2[0-3]):[0-5]\d$/;
+
+const optionalDateString = z
+  .string()
+  .trim()
+  .optional()
+  .nullable()
+  .transform((value) => (value && value.length > 0 ? value : null));
+
+const optionalShortText = (maxLen: number) =>
+  z
+    .string()
+    .trim()
+    .max(maxLen)
+    .optional()
+    .nullable()
+    .transform((value) => (value && value.length > 0 ? value : null));
+
+const ANTIGEN_MAP: Record<
+  | "BCG"
+  | "ORAL_POLIO"
+  | "IPV"
+  | "PENTAVALENT"
+  | "PCV"
+  | "ROTAVIRUS"
+  | "MEASLES_RUBELLA"
+  | "TYPHOID_CONJUGATE",
+  ImmunizationAntigen
+> = {
+  BCG: ImmunizationAntigen.BCG,
+  ORAL_POLIO: ImmunizationAntigen.ORAL_POLIO,
+  IPV: ImmunizationAntigen.IPV,
+  PENTAVALENT: ImmunizationAntigen.PENTAVALENT,
+  PCV: ImmunizationAntigen.PCV,
+  ROTAVIRUS: ImmunizationAntigen.ROTAVIRUS,
+  MEASLES_RUBELLA: ImmunizationAntigen.MEASLES_RUBELLA,
+  TYPHOID_CONJUGATE: ImmunizationAntigen.TYPHOID_CONJUGATE,
+};
+
+const pregnancyDatingPayloadSchema = z.object({
+  recordType: z.literal("PREGNANCY_DATING"),
+  pregnancyId: z.string().uuid("Invalid pregnancy ID."),
+  lmpDate: optionalDateString,
+  eddDate: optionalDateString,
+});
+
+const ancContactPayloadSchema = z.object({
+  recordType: z.literal("ANC_CONTACT"),
+  pregnancyId: z.string().uuid("Invalid pregnancy ID."),
+  contactNumber: z.number().int().min(1).max(8),
+  contactDate: z
+    .string()
+    .trim()
+    .refine(
+      (value) => parseIsoDateOnly(value) !== null,
+      "Enter a valid calendar date (YYYY-MM-DD).",
+    )
+    .refine(
+      (value) => !isFutureInNairobi(value),
+      "Contact date cannot be in the future.",
+    ),
+  recordedGestation: optionalShortText(60),
+  weightKg: z.number().gt(0).max(250).optional().nullable(),
+  bpSystolic: z.number().int().min(40).max(300).optional().nullable(),
+  bpDiastolic: z.number().int().min(20).max(200).optional().nullable(),
+  hbGDl: z.number().gt(0).max(30).optional().nullable(),
+  muacCm: z.number().gt(0).max(80).optional().nullable(),
+  fundalHeightCm: z.number().gt(0).max(60).optional().nullable(),
+  presentation: optionalShortText(80),
+  lie: optionalShortText(80),
+  fetalHeartRate: z.number().int().min(40).max(250).optional().nullable(),
+  fetalMovement: z.boolean().optional().nullable(),
+  nextVisitDate: optionalDateString,
+});
+
+const birthNewbornSchema = z.object({
+  existingOutcomeId: z.string().uuid().optional(),
+  birthDate: z
+    .string()
+    .trim()
+    .refine(
+      (value) => parseIsoDateOnly(value) !== null,
+      "Enter a valid birth date (YYYY-MM-DD).",
+    )
+    .refine(
+      (value) => !isFutureInNairobi(value),
+      "Birth date cannot be in the future.",
+    ),
+  birthTime: z
+    .string()
+    .trim()
+    .optional()
+    .nullable()
+    .transform((value) => (value && value.length > 0 ? value : null))
+    .refine(
+      (value) => value === null || TIME_HH_MM_REGEX.test(value),
+      "Enter a valid birth time (HH:MM).",
+    ),
+  modeOfBirth: z.string().trim().min(1).max(100),
+  outcome: z.enum(["LIVE_BIRTH", "STILLBIRTH"]),
+  provisionalName: optionalShortText(120),
+  sex: z.enum(["FEMALE", "MALE", "UNSPECIFIED"]).default("UNSPECIFIED"),
+});
+
+const birthReportPayloadSchema = z.object({
+  recordType: z.literal("BIRTH_REPORT"),
+  pregnancyId: z.string().uuid("Invalid pregnancy ID."),
+  placeOfBirth: z.string().trim().min(1).max(200),
+  newborns: z.array(birthNewbornSchema).min(1).max(6),
+});
+
+const immunizationPayloadSchema = z.object({
+  recordType: z.literal("IMMUNIZATION"),
+  childId: z.string().uuid("Invalid child ID."),
+  antigen: z.enum([
+    "BCG",
+    "ORAL_POLIO",
+    "IPV",
+    "PENTAVALENT",
+    "PCV",
+    "ROTAVIRUS",
+    "MEASLES_RUBELLA",
+    "TYPHOID_CONJUGATE",
+  ]),
+  doseLabel: z.string().trim().min(1).max(80),
+  dateGiven: z
+    .string()
+    .trim()
+    .refine(
+      (value) => parseIsoDateOnly(value) !== null,
+      "Enter a valid calendar date (YYYY-MM-DD).",
+    ),
+  nextVisitDate: optionalDateString,
+});
+
+const growthPayloadSchema = z.object({
+  recordType: z.literal("GROWTH_MEASUREMENT"),
+  childId: z.string().uuid("Invalid child ID."),
+  measuredDate: z
+    .string()
+    .trim()
+    .refine(
+      (value) => parseIsoDateOnly(value) !== null,
+      "Enter a valid calendar date (YYYY-MM-DD).",
+    ),
+  weightKg: z.number().gt(0).max(60).optional().nullable(),
+  lengthHeightCm: z.number().gt(0).max(160).optional().nullable(),
+});
+
+const childLifecyclePayloadSchema = z.object({
+  recordType: z.literal("CHILD_LIFECYCLE"),
+  childId: z.string().uuid("Invalid child ID."),
+  effectiveDate: z
+    .string()
+    .trim()
+    .refine(
+      (value) => parseIsoDateOnly(value) !== null,
+      "Enter a valid calendar date (YYYY-MM-DD).",
+    )
+    .refine(
+      (value) => !isFutureInNairobi(value),
+      "Effective date cannot be in the future.",
+    ),
+});
+
+const clinicEntrySchema = z.discriminatedUnion("recordType", [
+  pregnancyDatingPayloadSchema,
+  ancContactPayloadSchema,
+  birthReportPayloadSchema,
+  immunizationPayloadSchema,
+  growthPayloadSchema,
+  childLifecyclePayloadSchema,
+]);
+
+class DomainConflictError extends Error {
+  constructor(
+    public readonly code: string,
+    message: string,
+    public readonly status: number = 409,
+    public readonly fieldErrors?: Record<string, string[]>,
+  ) {
+    super(message);
+  }
+}
+
+export async function POST(request: Request) {
+  if (!verifySameOrigin(request)) {
+    return jsonError(
+      "FORBIDDEN_ORIGIN",
+      "This request could not be processed.",
+      403,
+    );
+  }
+
+  // Strictly HEALTHCARE_WORKER only (403 for CLINIC_ACCOUNT_HOLDER and MOTHER)
+  const auth = await requireAuth(request, [UserRole.HEALTHCARE_WORKER]);
+  if (!auth.ok) {
+    return auth.response;
+  }
+
+  const clinicId = auth.user.clinicId;
+  const staffId = auth.user.staffId;
+  if (!clinicId || !staffId) {
+    return jsonError("FORBIDDEN", "You do not have access to this.", 403);
+  }
+
+  let body: unknown;
+  try {
+    body = await request.json();
+  } catch {
+    return jsonError("INVALID_JSON", "Please provide a valid request body.", 400);
+  }
+
+  const parsed = clinicEntrySchema.safeParse(body);
+  if (!parsed.success) {
+    return jsonError(
+      "VALIDATION_ERROR",
+      "Please check the highlighted fields.",
+      400,
+      zodFieldErrors(parsed.error),
+    );
+  }
+
+  const data = parsed.data;
+  const faultHeader = request.headers.get("x-test-fault-secret");
+  const targetType =
+    data.recordType === "PREGNANCY_DATING" ||
+    data.recordType === "ANC_CONTACT" ||
+    data.recordType === "BIRTH_REPORT"
+      ? GrantTargetType.PREGNANCY
+      : GrantTargetType.CHILD;
+  const targetId =
+    data.recordType === "PREGNANCY_DATING" ||
+    data.recordType === "ANC_CONTACT" ||
+    data.recordType === "BIRTH_REPORT"
+      ? data.pregnancyId
+      : data.childId;
+
+  const grant = await assertActiveClinicGrant({
+    clinicId,
+    targetType,
+    targetId,
+  });
+
+  if (!grant) {
+    try {
+      await runAuditedTransaction(async (tx) => {
+        await writeAuditEvent(
+          tx,
+          {
+            actorUserId: auth.user.userId,
+            actorRole: UserRole.HEALTHCARE_WORKER,
+            clinicId,
+            actionType: "CLINIC_ENTRY_CREATE",
+            targetType: data.recordType,
+            targetId,
+            outcome: AuditOutcome.DENIED,
+          },
+          faultHeader,
+        );
+      });
+    } catch (error: unknown) {
+      if (error instanceof AuditWriteError) {
+        return jsonError(
+          "AUDIT_WRITE_FAILED",
+          "Nothing was saved. Please try again.",
+          500,
+        );
+      }
+      throw error;
+    }
+
+    return jsonError("FORBIDDEN", "You do not have access to this.", 403);
+  }
+
+  const now = systemClock.now();
+
+  try {
+    if (data.recordType === "PREGNANCY_DATING") {
+      if (!data.lmpDate && !data.eddDate) {
+        return jsonError(
+          "VALIDATION_ERROR",
+          "Enter at least an LMP date or an expected due date.",
+          400,
+          { lmpDate: ["Enter an LMP date, an expected due date, or both."] },
+        );
+      }
+
+      const lmpObj = data.lmpDate ? parseIsoDateOnly(data.lmpDate) : null;
+      const eddObj = data.eddDate ? parseIsoDateOnly(data.eddDate) : null;
+
+      if (data.lmpDate && !lmpObj) {
+        return jsonError("VALIDATION_ERROR", "Please check the highlighted fields.", 400, {
+          lmpDate: ["Enter a valid calendar date (YYYY-MM-DD)."],
+        });
+      }
+      if (data.lmpDate && isFutureInNairobi(data.lmpDate)) {
+        return jsonError("VALIDATION_ERROR", "Please check the highlighted fields.", 400, {
+          lmpDate: ["LMP date cannot be in the future."],
+        });
+      }
+      if (data.eddDate && !eddObj) {
+        return jsonError("VALIDATION_ERROR", "Please check the highlighted fields.", 400, {
+          eddDate: ["Enter a valid calendar date (YYYY-MM-DD)."],
+        });
+      }
+
+      const eventDate = lmpObj ?? eddObj;
+      if (!eventDate) {
+        return jsonError(
+          "VALIDATION_ERROR",
+          "Enter at least an LMP date or an expected due date.",
+          400,
+          { lmpDate: ["Enter an LMP date, an expected due date, or both."] },
+        );
+      }
+
+      const result = await runAuditedTransaction(async (tx) => {
+        const pregnancy = await tx.pregnancyEpisode.findUnique({
+          where: { id: data.pregnancyId },
+          select: { id: true, currentState: true },
+        });
+        if (!pregnancy) {
+          throw new DomainConflictError(
+            "FORBIDDEN",
+            "You do not have access to this.",
+            403,
+          );
+        }
+        if (pregnancy.currentState !== PregnancyState.ACTIVE) {
+          throw new DomainConflictError(
+            "PREGNANCY_NOT_ACTIVE",
+            "Dating entries can only be added to an active pregnancy.",
+            409,
+          );
+        }
+
+        const recordEntry = await tx.recordEntry.create({
+          data: {
+            recordType: RecordType.PREGNANCY_DATING,
+            targetType: GrantTargetType.PREGNANCY,
+            targetId: pregnancy.id,
+            origin: RecordOrigin.CLINIC_RECORDED,
+            authorUserId: auth.user.userId,
+            creatingClinicId: clinicId,
+            eventDate,
+          },
+        });
+
+        const dating = await tx.pregnancyDatingEntry.create({
+          data: {
+            entryId: recordEntry.id,
+            pregnancyId: pregnancy.id,
+            lmpDate: lmpObj,
+            eddDate: eddObj,
+            isCurrent: true,
+          },
+        });
+
+        await writeAuditEvent(
+          tx,
+          {
+            actorUserId: auth.user.userId,
+            actorRole: UserRole.HEALTHCARE_WORKER,
+            clinicId,
+            actionType: "CLINIC_ENTRY_CREATE",
+            targetType: RecordType.PREGNANCY_DATING,
+            targetId: recordEntry.id,
+            outcome: AuditOutcome.SUCCESS,
+          },
+          faultHeader,
+        );
+
+        return {
+          entryId: recordEntry.id,
+          recordType: RecordType.PREGNANCY_DATING,
+          origin: RecordOrigin.CLINIC_RECORDED,
+          verificationStatus: "UNVERIFIED" as const,
+          datingEntry: {
+            id: dating.id,
+            lmpDate: dating.lmpDate ? formatDateOnly(dating.lmpDate) : null,
+            eddDate: dating.eddDate ? formatDateOnly(dating.eddDate) : null,
+          },
+        };
+      });
+
+      return jsonOk(result, { status: 201 });
+    }
+
+    if (data.recordType === "ANC_CONTACT") {
+      const contactDateObj = parseIsoDateOnly(data.contactDate);
+      if (!contactDateObj) {
+        return jsonError("VALIDATION_ERROR", "Please check the highlighted fields.", 400, {
+          contactDate: ["Enter a valid calendar date (YYYY-MM-DD)."],
+        });
+      }
+
+      const nextVisitObj = data.nextVisitDate
+        ? parseIsoDateOnly(data.nextVisitDate)
+        : null;
+      if (data.nextVisitDate && !nextVisitObj) {
+        return jsonError("VALIDATION_ERROR", "Please check the highlighted fields.", 400, {
+          nextVisitDate: ["Enter a valid calendar date (YYYY-MM-DD)."],
+        });
+      }
+      if (data.nextVisitDate && data.nextVisitDate < data.contactDate) {
+        return jsonError("VALIDATION_ERROR", "Please check the highlighted fields.", 400, {
+          nextVisitDate: ["Next visit date cannot be before the contact date."],
+        });
+      }
+
+      const result = await runAuditedTransaction(async (tx) => {
+        const pregnancy = await tx.pregnancyEpisode.findUnique({
+          where: { id: data.pregnancyId },
+          select: { id: true, currentState: true },
+        });
+        if (!pregnancy) {
+          throw new DomainConflictError(
+            "FORBIDDEN",
+            "You do not have access to this.",
+            403,
+          );
+        }
+        if (pregnancy.currentState !== PregnancyState.ACTIVE) {
+          throw new DomainConflictError(
+            "PREGNANCY_NOT_ACTIVE",
+            "ANC visits can only be added to an active pregnancy.",
+            409,
+          );
+        }
+
+        const existingClinicContact = await tx.ancContact.findFirst({
+          where: {
+            pregnancyId: pregnancy.id,
+            origin: RecordOrigin.CLINIC_RECORDED,
+            contactNumber: data.contactNumber,
+            isCurrent: true,
+          },
+          select: { id: true },
+        });
+
+        if (existingClinicContact) {
+          throw new DomainConflictError(
+            "DUPLICATE_ANC_CONTACT",
+            `Clinic-recorded ANC contact ${data.contactNumber} already exists. Apply a linked correction to update it.`,
+            409,
+          );
+        }
+
+        const recordEntry = await tx.recordEntry.create({
+          data: {
+            recordType: RecordType.ANC_CONTACT,
+            targetType: GrantTargetType.PREGNANCY,
+            targetId: pregnancy.id,
+            origin: RecordOrigin.CLINIC_RECORDED,
+            authorUserId: auth.user.userId,
+            creatingClinicId: clinicId,
+            eventDate: contactDateObj,
+          },
+        });
+
+        const contact = await tx.ancContact.create({
+          data: {
+            entryId: recordEntry.id,
+            pregnancyId: pregnancy.id,
+            origin: RecordOrigin.CLINIC_RECORDED,
+            contactNumber: data.contactNumber,
+            contactDate: contactDateObj,
+            isCurrent: true,
+            recordedGestation: data.recordedGestation ?? null,
+            weightKg: data.weightKg ?? null,
+            bpSystolic: data.bpSystolic ?? null,
+            bpDiastolic: data.bpDiastolic ?? null,
+            hbGDl: data.hbGDl ?? null,
+            muacCm: data.muacCm ?? null,
+            fundalHeightCm: data.fundalHeightCm ?? null,
+            presentation: data.presentation ?? null,
+            lie: data.lie ?? null,
+            fetalHeartRate: data.fetalHeartRate ?? null,
+            fetalMovement: data.fetalMovement ?? null,
+            nextVisitDate: nextVisitObj,
+          },
+        });
+
+        await writeAuditEvent(
+          tx,
+          {
+            actorUserId: auth.user.userId,
+            actorRole: UserRole.HEALTHCARE_WORKER,
+            clinicId,
+            actionType: "CLINIC_ENTRY_CREATE",
+            targetType: RecordType.ANC_CONTACT,
+            targetId: recordEntry.id,
+            outcome: AuditOutcome.SUCCESS,
+          },
+          faultHeader,
+        );
+
+        // Strictly no clinical threshold flags, risk scores, or automated alerts
+        return {
+          entryId: recordEntry.id,
+          recordType: RecordType.ANC_CONTACT,
+          origin: RecordOrigin.CLINIC_RECORDED,
+          verificationStatus: "UNVERIFIED" as const,
+          ancContact: {
+            id: contact.id,
+            contactNumber: contact.contactNumber,
+            contactDate: formatDateOnly(contact.contactDate),
+            recordedGestation: contact.recordedGestation,
+            weightKg:
+              contact.weightKg !== null ? Number(contact.weightKg) : null,
+            bpSystolic: contact.bpSystolic,
+            bpDiastolic: contact.bpDiastolic,
+            hbGDl: contact.hbGDl !== null ? Number(contact.hbGDl) : null,
+            muacCm: contact.muacCm !== null ? Number(contact.muacCm) : null,
+            fundalHeightCm:
+              contact.fundalHeightCm !== null
+                ? Number(contact.fundalHeightCm)
+                : null,
+            presentation: contact.presentation,
+            lie: contact.lie,
+            fetalHeartRate: contact.fetalHeartRate,
+            fetalMovement: contact.fetalMovement,
+            nextVisitDate: contact.nextVisitDate
+              ? formatDateOnly(contact.nextVisitDate)
+              : null,
+          },
+        };
+      });
+
+      return jsonOk(result, { status: 201 });
+    }
+
+    if (data.recordType === "BIRTH_REPORT") {
+      const result = await runAuditedTransaction(async (tx) => {
+        // S3-CR-13: Permitted on ACTIVE, CLOSED_WITH_BIRTH, or ENDED_WITHOUT_LIVE_BIRTH while pregnancy grant is ACTIVE
+        const pregnancy = await tx.pregnancyEpisode.findUnique({
+          where: { id: data.pregnancyId },
+          select: { id: true, motherId: true, currentState: true },
+        });
+        if (!pregnancy) {
+          throw new DomainConflictError(
+            "FORBIDDEN",
+            "You do not have access to this.",
+            403,
+          );
+        }
+
+        let birthEvent = await tx.birthEvent.findUnique({
+          where: { pregnancyId: pregnancy.id },
+        });
+        if (!birthEvent) {
+          birthEvent = await tx.birthEvent.create({
+            data: { pregnancyId: pregnancy.id },
+          });
+        }
+
+        const existingOutcomes = await tx.newbornOutcome.findMany({
+          where: { birthEventId: birthEvent.id },
+          orderBy: { outcomeIndex: "asc" },
+        });
+
+        let maxOutcomeIndex = existingOutcomes.reduce(
+          (max, item) => Math.max(max, item.outcomeIndex),
+          0,
+        );
+
+        const createdReports: Array<{
+          id: string;
+          entryId: string;
+          newbornOutcomeId: string;
+          birthDate: string;
+          birthTime: string | null;
+          modeOfBirth: string;
+          outcome: BirthOutcome;
+          placeOfBirth: string;
+        }> = [];
+
+        const touchedProposals = new Map<
+          string,
+          {
+            id: string;
+            newbornOutcomeId: string;
+            state: ProposalState;
+            provisionalName: string | null;
+            sex: ChildSex;
+            birthDate: string;
+          }
+        >();
+
+        for (const item of data.newborns) {
+          const birthDateObj = parseIsoDateOnly(item.birthDate);
+          if (!birthDateObj) {
+            throw new DomainConflictError(
+              "VALIDATION_ERROR",
+              "Enter a valid birth date (YYYY-MM-DD).",
+              400,
+            );
+          }
+
+          let outcomeRowId: string;
+          if (item.existingOutcomeId) {
+            const matchedOutcome = existingOutcomes.find(
+              (existing) => existing.id === item.existingOutcomeId,
+            );
+            if (!matchedOutcome) {
+              throw new DomainConflictError(
+                "INVALID_OUTCOME",
+                "The selected newborn outcome does not belong to this pregnancy.",
+                400,
+              );
+            }
+            outcomeRowId = matchedOutcome.id;
+          } else {
+            maxOutcomeIndex += 1;
+            const createdOutcome = await tx.newbornOutcome.create({
+              data: {
+                birthEventId: birthEvent.id,
+                createdByUserId: auth.user.userId,
+                outcomeIndex: maxOutcomeIndex,
+                label: `Newborn ${maxOutcomeIndex}`,
+              },
+            });
+            outcomeRowId = createdOutcome.id;
+          }
+
+          const recordEntry = await tx.recordEntry.create({
+            data: {
+              recordType: RecordType.BIRTH_REPORT,
+              targetType: GrantTargetType.PREGNANCY,
+              targetId: pregnancy.id,
+              origin: RecordOrigin.CLINIC_RECORDED,
+              authorUserId: auth.user.userId,
+              creatingClinicId: clinicId,
+              eventDate: birthDateObj,
+            },
+          });
+
+          const outcomeEnum =
+            item.outcome === "LIVE_BIRTH"
+              ? BirthOutcome.LIVE_BIRTH
+              : BirthOutcome.STILLBIRTH;
+
+          const birthReport = await tx.birthReport.create({
+            data: {
+              entryId: recordEntry.id,
+              birthEventId: birthEvent.id,
+              newbornOutcomeId: outcomeRowId,
+              birthDate: birthDateObj,
+              birthTime: item.birthTime,
+              modeOfBirth: item.modeOfBirth,
+              outcome: outcomeEnum,
+              placeOfBirth: data.placeOfBirth,
+              isCurrent: true,
+            },
+          });
+
+          createdReports.push({
+            id: birthReport.id,
+            entryId: birthReport.entryId,
+            newbornOutcomeId: birthReport.newbornOutcomeId,
+            birthDate: formatDateOnly(birthReport.birthDate),
+            birthTime: birthReport.birthTime,
+            modeOfBirth: birthReport.modeOfBirth,
+            outcome: birthReport.outcome,
+            placeOfBirth: birthReport.placeOfBirth,
+          });
+
+          await writeAuditEvent(
+            tx,
+            {
+              actorUserId: auth.user.userId,
+              actorRole: UserRole.HEALTHCARE_WORKER,
+              clinicId,
+              actionType: "CLINIC_ENTRY_CREATE",
+              targetType: RecordType.BIRTH_REPORT,
+              targetId: recordEntry.id,
+              outcome: AuditOutcome.SUCCESS,
+            },
+            faultHeader,
+          );
+
+          const currentReportsForOutcome = await tx.birthReport.findMany({
+            where: { newbornOutcomeId: outcomeRowId, isCurrent: true },
+            select: { outcome: true },
+          });
+
+          const distinctOutcomes = new Set(
+            currentReportsForOutcome.map((r) => r.outcome),
+          );
+          const hasDisagreement =
+            currentReportsForOutcome.length >= 2 &&
+            distinctOutcomes.has(BirthOutcome.LIVE_BIRTH) &&
+            distinctOutcomes.has(BirthOutcome.STILLBIRTH);
+
+          const existingProposal = await tx.childProfileProposal.findUnique({
+            where: { newbornOutcomeId: outcomeRowId },
+          });
+          const existingChild = await tx.childProfile.findUnique({
+            where: { newbornOutcomeId: outcomeRowId },
+            select: { id: true },
+          });
+
+          const sexEnum =
+            item.sex === "FEMALE"
+              ? ChildSex.FEMALE
+              : item.sex === "MALE"
+                ? ChildSex.MALE
+                : ChildSex.UNSPECIFIED;
+
+          if (hasDisagreement) {
+            const heldProposal = existingProposal
+              ? await tx.childProfileProposal.update({
+                  where: { id: existingProposal.id },
+                  data: { state: ProposalState.ON_HOLD },
+                })
+              : await tx.childProfileProposal.create({
+                  data: {
+                    newbornOutcomeId: outcomeRowId,
+                    motherId: pregnancy.motherId,
+                    state: ProposalState.ON_HOLD,
+                    provisionalName: item.provisionalName,
+                    sex: sexEnum,
+                    birthDate: birthDateObj,
+                  },
+                });
+            touchedProposals.set(heldProposal.id, {
+              id: heldProposal.id,
+              newbornOutcomeId: heldProposal.newbornOutcomeId,
+              state: heldProposal.state,
+              provisionalName: heldProposal.provisionalName,
+              sex: heldProposal.sex,
+              birthDate: formatDateOnly(heldProposal.birthDate),
+            });
+          } else if (outcomeEnum === BirthOutcome.LIVE_BIRTH) {
+            if (!existingProposal && !existingChild) {
+              const createdProposal = await tx.childProfileProposal.create({
+                data: {
+                  newbornOutcomeId: outcomeRowId,
+                  motherId: pregnancy.motherId,
+                  state: ProposalState.PENDING,
+                  provisionalName: item.provisionalName,
+                  sex: sexEnum,
+                  birthDate: birthDateObj,
+                },
+              });
+              touchedProposals.set(createdProposal.id, {
+                id: createdProposal.id,
+                newbornOutcomeId: createdProposal.newbornOutcomeId,
+                state: createdProposal.state,
+                provisionalName: createdProposal.provisionalName,
+                sex: createdProposal.sex,
+                birthDate: formatDateOnly(createdProposal.birthDate),
+              });
+            } else if (existingProposal) {
+              touchedProposals.set(existingProposal.id, {
+                id: existingProposal.id,
+                newbornOutcomeId: existingProposal.newbornOutcomeId,
+                state: existingProposal.state,
+                provisionalName: existingProposal.provisionalName,
+                sex: existingProposal.sex,
+                birthDate: formatDateOnly(existingProposal.birthDate),
+              });
+            }
+          }
+        }
+
+        let pregnancyState: PregnancyState = pregnancy.currentState;
+        if (pregnancy.currentState === PregnancyState.ACTIVE) {
+          const allCurrentReports = await tx.birthReport.findMany({
+            where: { birthEventId: birthEvent.id, isCurrent: true },
+            select: { outcome: true },
+          });
+          const hasAnyLiveBirth = allCurrentReports.some(
+            (r) => r.outcome === BirthOutcome.LIVE_BIRTH,
+          );
+          pregnancyState = hasAnyLiveBirth
+            ? PregnancyState.CLOSED_WITH_BIRTH
+            : PregnancyState.ENDED_WITHOUT_LIVE_BIRTH;
+
+          await tx.pregnancyEpisode.update({
+            where: { id: pregnancy.id },
+            data: { currentState: pregnancyState, closedAt: now },
+          });
+
+          await tx.pregnancyStateHistory.create({
+            data: {
+              pregnancyId: pregnancy.id,
+              actorUserId: auth.user.userId,
+              state: pregnancyState,
+            },
+          });
+
+          await tx.reminderPlan.updateMany({
+            where: {
+              targetType: GrantTargetType.PREGNANCY,
+              targetId: pregnancy.id,
+              state: ReminderPlanState.PLANNED,
+            },
+            data: { state: ReminderPlanState.CANCELLED },
+          });
+        }
+
+        return {
+          entryId: createdReports[0]?.entryId ?? "",
+          recordType: RecordType.BIRTH_REPORT,
+          origin: RecordOrigin.CLINIC_RECORDED,
+          verificationStatus: "UNVERIFIED" as const,
+          pregnancyState,
+          reports: createdReports,
+          proposals: Array.from(touchedProposals.values()),
+        };
+      });
+
+      return jsonOk(result, { status: 201 });
+    }
+
+    // Child-targeted clinical entries
+    const child = await prisma.childProfile.findUnique({
+      where: { id: data.childId },
+      include: {
+        profileEntries: { where: { isCurrent: true }, take: 1 },
+      },
+    });
+    if (!child) {
+      return jsonError("FORBIDDEN", "You do not have access to this.", 403);
+    }
+
+    const dobIso = child.profileEntries[0]
+      ? formatDateOnly(child.profileEntries[0].dateOfBirth)
+      : formatDateOnly(child.createdAt);
+    const effectiveState = computeEffectiveChildState(
+      child.currentState,
+      dobIso,
+    );
+
+    if (data.recordType === "IMMUNIZATION") {
+      if (effectiveState !== ChildState.ACTIVE) {
+        return jsonError(
+          "CHILD_NOT_ACTIVE",
+          "New immunization entries cannot be added for this child record.",
+          409,
+        );
+      }
+
+      const dateGivenObj = parseIsoDateOnly(data.dateGiven);
+      if (!dateGivenObj) {
+        return jsonError("VALIDATION_ERROR", "Please check the highlighted fields.", 400, {
+          dateGiven: ["Enter a valid calendar date (YYYY-MM-DD)."],
+        });
+      }
+      if (data.dateGiven < dobIso) {
+        return jsonError("VALIDATION_ERROR", "Please check the highlighted fields.", 400, {
+          dateGiven: ["Date given cannot be before the child's date of birth."],
+        });
+      }
+      if (isOnOrAfterSixthBirthday(data.dateGiven, dobIso)) {
+        return jsonError("VALIDATION_ERROR", "Please check the highlighted fields.", 400, {
+          dateGiven: [
+            "Immunizations dated on or after the child's 6th birthday cannot be recorded.",
+          ],
+        });
+      }
+      if (isFutureInNairobi(data.dateGiven)) {
+        return jsonError("VALIDATION_ERROR", "Please check the highlighted fields.", 400, {
+          dateGiven: ["Date given cannot be in the future."],
+        });
+      }
+
+      const nextVisitObj = data.nextVisitDate
+        ? parseIsoDateOnly(data.nextVisitDate)
+        : null;
+      if (data.nextVisitDate && !nextVisitObj) {
+        return jsonError("VALIDATION_ERROR", "Please check the highlighted fields.", 400, {
+          nextVisitDate: ["Enter a valid calendar date (YYYY-MM-DD)."],
+        });
+      }
+      if (data.nextVisitDate && data.nextVisitDate < data.dateGiven) {
+        return jsonError("VALIDATION_ERROR", "Please check the highlighted fields.", 400, {
+          nextVisitDate: ["Next visit date cannot be before the date given."],
+        });
+      }
+
+      const antigenEnum = ANTIGEN_MAP[data.antigen];
+
+      const result = await runAuditedTransaction(async (tx) => {
+        const recordEntry = await tx.recordEntry.create({
+          data: {
+            recordType: RecordType.IMMUNIZATION,
+            targetType: GrantTargetType.CHILD,
+            targetId: child.id,
+            origin: RecordOrigin.CLINIC_RECORDED,
+            authorUserId: auth.user.userId,
+            creatingClinicId: clinicId,
+            eventDate: dateGivenObj,
+          },
+        });
+
+        const imm = await tx.immunizationAdministration.create({
+          data: {
+            entryId: recordEntry.id,
+            childId: child.id,
+            antigen: antigenEnum,
+            doseLabel: data.doseLabel,
+            dateGiven: dateGivenObj,
+            nextVisitDate: nextVisitObj,
+            isCurrent: true,
+          },
+        });
+
+        await writeAuditEvent(
+          tx,
+          {
+            actorUserId: auth.user.userId,
+            actorRole: UserRole.HEALTHCARE_WORKER,
+            clinicId,
+            actionType: "CLINIC_ENTRY_CREATE",
+            targetType: RecordType.IMMUNIZATION,
+            targetId: recordEntry.id,
+            outcome: AuditOutcome.SUCCESS,
+          },
+          faultHeader,
+        );
+
+        return {
+          entryId: recordEntry.id,
+          recordType: RecordType.IMMUNIZATION,
+          origin: RecordOrigin.CLINIC_RECORDED,
+          verificationStatus: "UNVERIFIED" as const,
+          immunization: {
+            id: imm.id,
+            antigen: imm.antigen,
+            doseLabel: imm.doseLabel,
+            dateGiven: formatDateOnly(imm.dateGiven),
+            nextVisitDate: imm.nextVisitDate
+              ? formatDateOnly(imm.nextVisitDate)
+              : null,
+          },
+        };
+      });
+
+      return jsonOk(result, { status: 201 });
+    }
+
+    if (data.recordType === "GROWTH_MEASUREMENT") {
+      if (effectiveState !== ChildState.ACTIVE) {
+        return jsonError(
+          "CHILD_NOT_ACTIVE",
+          "New growth measurements cannot be added for this child record.",
+          409,
+        );
+      }
+
+      if (
+        (data.weightKg === null || data.weightKg === undefined) &&
+        (data.lengthHeightCm === null || data.lengthHeightCm === undefined)
+      ) {
+        return jsonError(
+          "VALIDATION_ERROR",
+          "Enter weight, length/height, or both.",
+          400,
+          { weightKg: ["Enter weight, length/height, or both."] },
+        );
+      }
+
+      const measuredDateObj = parseIsoDateOnly(data.measuredDate);
+      if (!measuredDateObj) {
+        return jsonError("VALIDATION_ERROR", "Please check the highlighted fields.", 400, {
+          measuredDate: ["Enter a valid calendar date (YYYY-MM-DD)."],
+        });
+      }
+      if (data.measuredDate < dobIso) {
+        return jsonError("VALIDATION_ERROR", "Please check the highlighted fields.", 400, {
+          measuredDate: [
+            "Measurement date cannot be before the child's date of birth.",
+          ],
+        });
+      }
+      if (isOnOrAfterSixthBirthday(data.measuredDate, dobIso)) {
+        return jsonError("VALIDATION_ERROR", "Please check the highlighted fields.", 400, {
+          measuredDate: [
+            "Growth measurements dated on or after the child's 6th birthday cannot be recorded.",
+          ],
+        });
+      }
+      if (isFutureInNairobi(data.measuredDate)) {
+        return jsonError("VALIDATION_ERROR", "Please check the highlighted fields.", 400, {
+          measuredDate: ["Measurement date cannot be in the future."],
+        });
+      }
+
+      const result = await runAuditedTransaction(async (tx) => {
+        const recordEntry = await tx.recordEntry.create({
+          data: {
+            recordType: RecordType.GROWTH_MEASUREMENT,
+            targetType: GrantTargetType.CHILD,
+            targetId: child.id,
+            origin: RecordOrigin.CLINIC_RECORDED,
+            authorUserId: auth.user.userId,
+            creatingClinicId: clinicId,
+            eventDate: measuredDateObj,
+          },
+        });
+
+        const measurement = await tx.growthMeasurement.create({
+          data: {
+            entryId: recordEntry.id,
+            childId: child.id,
+            measuredDate: measuredDateObj,
+            weightKg: data.weightKg ?? null,
+            lengthHeightCm: data.lengthHeightCm ?? null,
+            isCurrent: true,
+          },
+        });
+
+        await writeAuditEvent(
+          tx,
+          {
+            actorUserId: auth.user.userId,
+            actorRole: UserRole.HEALTHCARE_WORKER,
+            clinicId,
+            actionType: "CLINIC_ENTRY_CREATE",
+            targetType: RecordType.GROWTH_MEASUREMENT,
+            targetId: recordEntry.id,
+            outcome: AuditOutcome.SUCCESS,
+          },
+          faultHeader,
+        );
+
+        const ageAtMeasurement = computeElapsedAge(dobIso, data.measuredDate);
+        return {
+          entryId: recordEntry.id,
+          recordType: RecordType.GROWTH_MEASUREMENT,
+          origin: RecordOrigin.CLINIC_RECORDED,
+          verificationStatus: "UNVERIFIED" as const,
+          measurement: {
+            id: measurement.id,
+            measuredDate: formatDateOnly(measurement.measuredDate),
+            completedMonthsAtMeasurement:
+              ageAtMeasurement.totalCompletedMonths,
+            weightKg:
+              measurement.weightKg !== null
+                ? Number(measurement.weightKg)
+                : null,
+            lengthHeightCm:
+              measurement.lengthHeightCm !== null
+                ? Number(measurement.lengthHeightCm)
+                : null,
+          },
+        };
+      });
+
+      return jsonOk(result, { status: 201 });
+    }
+
+    // CHILD_LIFECYCLE (record DECEASED)
+    if (child.currentState === ChildState.DECEASED) {
+      return jsonError(
+        "CHILD_ALREADY_DECEASED",
+        "This child record is already marked as deceased.",
+        409,
+      );
+    }
+
+    if (data.effectiveDate < dobIso) {
+      return jsonError("VALIDATION_ERROR", "Please check the highlighted fields.", 400, {
+        effectiveDate: [
+          "Effective date cannot be before the child's date of birth.",
+        ],
+      });
+    }
+
+    const effectiveDateObj = parseIsoDateOnly(data.effectiveDate);
+    if (!effectiveDateObj) {
+      return jsonError("VALIDATION_ERROR", "Please check the highlighted fields.", 400, {
+        effectiveDate: ["Enter a valid calendar date (YYYY-MM-DD)."],
+      });
+    }
+
+    const result = await runAuditedTransaction(async (tx) => {
+      await tx.childLifecycleHistory.updateMany({
+        where: { childId: child.id, isCurrent: true },
+        data: { isCurrent: false },
+      });
+
+      const recordEntry = await tx.recordEntry.create({
+        data: {
+          recordType: RecordType.CHILD_LIFECYCLE,
+          targetType: GrantTargetType.CHILD,
+          targetId: child.id,
+          origin: RecordOrigin.CLINIC_RECORDED,
+          authorUserId: auth.user.userId,
+          creatingClinicId: clinicId,
+          eventDate: effectiveDateObj,
+        },
+      });
+
+      await tx.childLifecycleHistory.create({
+        data: {
+          childId: child.id,
+          entryId: recordEntry.id,
+          state: ChildState.DECEASED,
+          effectiveDate: effectiveDateObj,
+          isCurrent: true,
+        },
+      });
+
+      await tx.childProfile.update({
+        where: { id: child.id },
+        data: { currentState: ChildState.DECEASED },
+      });
+
+      await tx.reminderPlan.updateMany({
+        where: {
+          targetType: GrantTargetType.CHILD,
+          targetId: child.id,
+          state: ReminderPlanState.PLANNED,
+        },
+        data: { state: ReminderPlanState.CANCELLED },
+      });
+
+      await writeAuditEvent(
+        tx,
+        {
+          actorUserId: auth.user.userId,
+          actorRole: UserRole.HEALTHCARE_WORKER,
+          clinicId,
+          actionType: "CLINIC_ENTRY_CREATE",
+          targetType: RecordType.CHILD_LIFECYCLE,
+          targetId: recordEntry.id,
+          outcome: AuditOutcome.SUCCESS,
+        },
+        faultHeader,
+      );
+
+      return {
+        entryId: recordEntry.id,
+        recordType: RecordType.CHILD_LIFECYCLE,
+        origin: RecordOrigin.CLINIC_RECORDED,
+        verificationStatus: "UNVERIFIED" as const,
+        childState: ChildState.DECEASED,
+        effectiveDate: data.effectiveDate,
+      };
+    });
+
+    return jsonOk(result, { status: 201 });
+  } catch (error: unknown) {
+    if (error instanceof DomainConflictError) {
+      return jsonError(
+        error.code,
+        error.message,
+        error.status,
+        error.fieldErrors,
+      );
+    }
+    if (error instanceof AuditWriteError) {
+      return jsonError(
+        "AUDIT_WRITE_FAILED",
+        "Nothing was saved. Please try again.",
+        500,
+      );
+    }
+    throw error;
+  }
+}

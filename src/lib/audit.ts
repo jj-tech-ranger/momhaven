@@ -51,5 +51,5 @@ export async function writeAuditEvent(
 export async function runAuditedTransaction<T>(
   fn: (tx: Prisma.TransactionClient) => Promise<T>,
 ): Promise<T> {
-  return prisma.$transaction(fn);
+  return prisma.$transaction(fn, { maxWait: 10_000, timeout: 20_000 });
 }
