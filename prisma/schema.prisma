@@ -1,0 +1,838 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum UserRole {
+  MOTHER
+  CLINIC_ACCOUNT_HOLDER
+  HEALTHCARE_WORKER
+
+  @@map("user_role")
+}
+
+enum AuthTokenPurpose {
+  EMAIL_VERIFY
+  PASSWORD_RESET
+
+  @@map("auth_token_purpose")
+}
+
+enum StaffLoginStatus {
+  ACTIVE
+  REMOVED
+
+  @@map("staff_login_status")
+}
+
+enum RelationshipState {
+  PENDING
+  APPROVED
+  REJECTED
+  ENDED
+
+  @@map("relationship_state")
+}
+
+enum GrantState {
+  ACTIVE
+  REVOKED
+  RELATIONSHIP_ENDED
+
+  @@map("grant_state")
+}
+
+enum GrantTargetType {
+  PREGNANCY
+  CHILD
+
+  @@map("grant_target_type")
+}
+
+enum NotificationTemplateCode {
+  N_1
+  N_2
+  N_3
+
+  @@map("notification_template_code")
+}
+
+enum RecordOrigin {
+  MOTHER_REPORTED
+  CLINIC_RECORDED
+  SYSTEM_GENERATED
+
+  @@map("record_origin")
+}
+
+enum RecordType {
+  MATERNAL_OBSTETRIC
+  PREGNANCY_DATING
+  ANC_CONTACT
+  BIRTH_REPORT
+  CHILD_PROFILE
+  CHILD_LIFECYCLE
+  IMMUNIZATION
+  GROWTH_MEASUREMENT
+
+  @@map("record_type")
+}
+
+enum CorrectionRequestState {
+  OPEN
+  CORRECTED
+  DECLINED
+
+  @@map("correction_request_state")
+}
+
+enum PregnancyState {
+  ACTIVE
+  CLOSED_WITH_BIRTH
+  ENDED_WITHOUT_LIVE_BIRTH
+
+  @@map("pregnancy_state")
+}
+
+enum BirthOutcome {
+  LIVE_BIRTH
+  STILLBIRTH
+
+  @@map("birth_outcome")
+}
+
+enum ProposalState {
+  PENDING
+  ON_HOLD
+  CONFIRMED
+  REJECTED
+  WITHDRAWN
+
+  @@map("proposal_state")
+}
+
+enum ChildState {
+  ACTIVE
+  TRACKING_ENDED
+  DECEASED
+
+  @@map("child_state")
+}
+
+enum ChildSex {
+  FEMALE
+  MALE
+  UNSPECIFIED
+
+  @@map("child_sex")
+}
+
+enum DuplicateChoice {
+  SAME_CHILD
+  DIFFERENT_CHILD
+
+  @@map("duplicate_choice")
+}
+
+enum ImmunizationAntigen {
+  BCG
+  ORAL_POLIO
+  IPV
+  PENTAVALENT
+  PCV
+  ROTAVIRUS
+  MEASLES_RUBELLA
+  TYPHOID_CONJUGATE
+
+  @@map("immunization_antigen")
+}
+
+enum ReminderPlanState {
+  PLANNED
+  CANCELLED
+  SUPERSEDED
+  EXPIRED
+
+  @@map("reminder_plan_state")
+}
+
+enum ReminderChannel {
+  IN_APP
+  EMAIL
+
+  @@map("reminder_channel")
+}
+
+enum DeliveryState {
+  QUEUED
+  DEFERRED
+  SENT
+  FAILED
+  NOT_SENT_OPT_OUT
+  NOT_SENT_PAST_DATE
+
+  @@map("delivery_state")
+}
+
+enum AuditOutcome {
+  SUCCESS
+  DENIED
+  FAILED
+
+  @@map("audit_outcome")
+}
+
+model UserAccount {
+  id              String    @id @default(uuid()) @db.Uuid
+  email           String    @unique
+  passwordHash    String    @map("password_hash")
+  role            UserRole
+  emailVerifiedAt DateTime? @map("email_verified_at") @db.Timestamptz(6)
+  isActive        Boolean   @default(true) @map("is_active")
+  createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  authTokens               AuthToken[]
+  sessions                 UserSession[]
+  mother                   Mother?
+  clinicFacility           ClinicFacility?
+  clinicStaffIdentity      ClinicStaffIdentity?
+  staffStatusChanges       StaffLoginStatusHistory[]
+  endedRelationships       ClinicRelationship[]             @relation("RelationshipEndedBy")
+  relationshipStateChanges ClinicRelationshipStateHistory[]
+  grantStateChanges        RecordAccessGrantStateHistory[]
+  notifications            InAppNotification[]
+  authoredRecordEntries    RecordEntry[]
+  pregnancyStateChanges    PregnancyStateHistory[]
+  createdNewbornOutcomes   NewbornOutcome[]
+  createdReminderPlans     ReminderPlan[]
+  auditEvents              AuditEvent[]
+
+  @@map("user_accounts")
+}
+
+model AuthToken {
+  id        String           @id @default(uuid()) @db.Uuid
+  userId    String           @map("user_id") @db.Uuid
+  tokenHash String           @unique @map("token_hash")
+  purpose   AuthTokenPurpose
+  expiresAt DateTime         @map("expires_at") @db.Timestamptz(6)
+  usedAt    DateTime?        @map("used_at") @db.Timestamptz(6)
+  createdAt DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  user UserAccount @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@map("auth_tokens")
+}
+
+model UserSession {
+  id           String    @id @default(uuid()) @db.Uuid
+  userId       String    @map("user_id") @db.Uuid
+  tokenHash    String    @unique @map("token_hash")
+  expiresAt    DateTime  @map("expires_at") @db.Timestamptz(6)
+  lastActiveAt DateTime  @default(now()) @map("last_active_at") @db.Timestamptz(6)
+  revokedAt    DateTime? @map("revoked_at") @db.Timestamptz(6)
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  user UserAccount @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@index([userId])
+  @@map("user_sessions")
+}
+
+model Mother {
+  id          String   @id @default(uuid()) @db.Uuid
+  userId      String   @unique @map("user_id") @db.Uuid
+  fullName    String   @map("full_name")
+  dateOfBirth DateTime @map("date_of_birth") @db.Date
+  phone       String?
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  user                      UserAccount                @relation(fields: [userId], references: [id], onDelete: Restrict)
+  clinicRelationships       ClinicRelationship[]
+  recordAccessGrants        RecordAccessGrant[]
+  correctionRequests        CorrectionRequest[]
+  maternalObstetricEntries  MaternalObstetricEntry[]
+  pregnancyEpisodes         PregnancyEpisode[]
+  childProfileProposals     ChildProfileProposal[]
+  childProfiles             ChildProfile[]
+  duplicateChildResolutions DuplicateChildResolution[]
+  reminderPlans             ReminderPlan[]
+  reminderPreference        ReminderPreference?
+
+  @@map("mothers")
+}
+
+model ClinicFacility {
+  id                  String   @id @default(uuid()) @db.Uuid
+  accountHolderUserId String   @unique @map("account_holder_user_id") @db.Uuid
+  name                String
+  kmhfrCode           String?  @map("kmhfr_code")
+  locationSummary     String   @map("location_summary")
+  isSeeded            Boolean  @default(true) @map("is_seeded")
+  createdAt           DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  accountHolderUser    UserAccount           @relation(fields: [accountHolderUserId], references: [id], onDelete: Restrict)
+  staffIdentities      ClinicStaffIdentity[]
+  clinicRelationships  ClinicRelationship[]
+  recordAccessGrants   RecordAccessGrant[]
+  createdRecordEntries RecordEntry[]
+  correctionRequests   CorrectionRequest[]
+  verificationEvents   VerificationEvent[]
+  createdReminderPlans ReminderPlan[]
+  clinicAttendances    ClinicAttendance[]
+  auditEvents          AuditEvent[]
+
+  @@map("clinic_facilities")
+}
+
+model ClinicStaffIdentity {
+  id                   String    @id @default(uuid()) @db.Uuid
+  userId               String    @unique @map("user_id") @db.Uuid
+  clinicId             String    @map("clinic_id") @db.Uuid
+  fullName             String    @map("full_name")
+  isDesignatedVerifier Boolean   @default(false) @map("is_designated_verifier")
+  isActive             Boolean   @default(true) @map("is_active")
+  removedAt            DateTime? @map("removed_at") @db.Timestamptz(6)
+  createdAt            DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  user                      UserAccount               @relation(fields: [userId], references: [id], onDelete: Restrict)
+  clinic                    ClinicFacility            @relation(fields: [clinicId], references: [id], onDelete: Restrict)
+  statusHistory             StaffLoginStatusHistory[]
+  resolvedCorrections       CorrectionRequest[]
+  verificationEvents        VerificationEvent[]
+  recordedClinicAttendances ClinicAttendance[]
+
+  @@map("clinic_staff_identities")
+}
+
+model StaffLoginStatusHistory {
+  id              String           @id @default(uuid()) @db.Uuid
+  staffId         String           @map("staff_id") @db.Uuid
+  changedByUserId String           @map("changed_by_user_id") @db.Uuid
+  status          StaffLoginStatus
+  changedAt       DateTime         @default(now()) @map("changed_at") @db.Timestamptz(6)
+
+  staff         ClinicStaffIdentity @relation(fields: [staffId], references: [id], onDelete: Restrict)
+  changedByUser UserAccount         @relation(fields: [changedByUserId], references: [id], onDelete: Restrict)
+
+  @@map("staff_login_status_history")
+}
+
+model ClinicRelationship {
+  id            String            @id @default(uuid()) @db.Uuid
+  motherId      String            @map("mother_id") @db.Uuid
+  clinicId      String            @map("clinic_id") @db.Uuid
+  currentState  RelationshipState @default(PENDING) @map("current_state")
+  requestedAt   DateTime          @default(now()) @map("requested_at") @db.Timestamptz(6)
+  decidedAt     DateTime?         @map("decided_at") @db.Timestamptz(6)
+  endedAt       DateTime?         @map("ended_at") @db.Timestamptz(6)
+  endedByUserId String?           @map("ended_by_user_id") @db.Uuid
+
+  mother             Mother                           @relation(fields: [motherId], references: [id], onDelete: Restrict)
+  clinic             ClinicFacility                   @relation(fields: [clinicId], references: [id], onDelete: Restrict)
+  endedByUser        UserAccount?                     @relation("RelationshipEndedBy", fields: [endedByUserId], references: [id], onDelete: Restrict)
+  stateHistory       ClinicRelationshipStateHistory[]
+  recordAccessGrants RecordAccessGrant[]
+
+  @@index([motherId, clinicId])
+  @@map("clinic_relationships")
+}
+
+model ClinicRelationshipStateHistory {
+  id             String            @id @default(uuid()) @db.Uuid
+  relationshipId String            @map("relationship_id") @db.Uuid
+  actorUserId    String            @map("actor_user_id") @db.Uuid
+  state          RelationshipState
+  changedAt      DateTime          @default(now()) @map("changed_at") @db.Timestamptz(6)
+
+  relationship ClinicRelationship @relation(fields: [relationshipId], references: [id], onDelete: Restrict)
+  actorUser    UserAccount        @relation(fields: [actorUserId], references: [id], onDelete: Restrict)
+
+  @@map("clinic_relationship_state_history")
+}
+
+model RecordAccessGrant {
+  id                          String          @id @default(uuid()) @db.Uuid
+  relationshipId              String          @map("relationship_id") @db.Uuid
+  motherId                    String          @map("mother_id") @db.Uuid
+  clinicId                    String          @map("clinic_id") @db.Uuid
+  targetType                  GrantTargetType @map("target_type")
+  pregnancyId                 String?         @map("pregnancy_id") @db.Uuid
+  childId                     String?         @map("child_id") @db.Uuid
+  currentState                GrantState      @default(ACTIVE) @map("current_state")
+  sharingNoticeVersion        String          @map("sharing_notice_version")
+  sharingNoticeAcknowledgedAt DateTime        @map("sharing_notice_acknowledged_at") @db.Timestamptz(6)
+  grantedAt                   DateTime        @default(now()) @map("granted_at") @db.Timestamptz(6)
+  revokedAt                   DateTime?       @map("revoked_at") @db.Timestamptz(6)
+
+  relationship ClinicRelationship              @relation(fields: [relationshipId], references: [id], onDelete: Restrict)
+  mother       Mother                          @relation(fields: [motherId], references: [id], onDelete: Restrict)
+  clinic       ClinicFacility                  @relation(fields: [clinicId], references: [id], onDelete: Restrict)
+  pregnancy    PregnancyEpisode?               @relation(fields: [pregnancyId], references: [id], onDelete: Restrict)
+  child        ChildProfile?                   @relation(fields: [childId], references: [id], onDelete: Restrict)
+  stateHistory RecordAccessGrantStateHistory[]
+
+  @@index([clinicId, currentState])
+  @@map("record_access_grants")
+}
+
+model RecordAccessGrantStateHistory {
+  id          String     @id @default(uuid()) @db.Uuid
+  grantId     String     @map("grant_id") @db.Uuid
+  actorUserId String     @map("actor_user_id") @db.Uuid
+  state       GrantState
+  changedAt   DateTime   @default(now()) @map("changed_at") @db.Timestamptz(6)
+
+  grant     RecordAccessGrant @relation(fields: [grantId], references: [id], onDelete: Restrict)
+  actorUser UserAccount       @relation(fields: [actorUserId], references: [id], onDelete: Restrict)
+
+  @@map("record_access_grant_state_history")
+}
+
+model InAppNotification {
+  id           String                   @id @default(uuid()) @db.Uuid
+  userId       String                   @map("user_id") @db.Uuid
+  templateCode NotificationTemplateCode @map("template_code")
+  clinicName   String?                  @map("clinic_name")
+  messageText  String                   @map("message_text")
+  readAt       DateTime?                @map("read_at") @db.Timestamptz(6)
+  createdAt    DateTime                 @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  user UserAccount @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@map("in_app_notifications")
+}
+
+model RecordEntry {
+  id                 String          @id @default(uuid()) @db.Uuid
+  recordType         RecordType      @map("record_type")
+  targetType         GrantTargetType @map("target_type")
+  targetId           String          @map("target_id") @db.Uuid
+  origin             RecordOrigin
+  authorUserId       String          @map("author_user_id") @db.Uuid
+  creatingClinicId   String?         @map("creating_clinic_id") @db.Uuid
+  predecessorEntryId String?         @unique @map("predecessor_entry_id") @db.Uuid
+  eventDate          DateTime        @map("event_date") @db.Date
+  entryTimestamp     DateTime        @default(now()) @map("entry_timestamp") @db.Timestamptz(6)
+  correctionReason   String?         @map("correction_reason")
+
+  authorUser                 UserAccount                 @relation(fields: [authorUserId], references: [id], onDelete: Restrict)
+  creatingClinic             ClinicFacility?             @relation(fields: [creatingClinicId], references: [id], onDelete: Restrict)
+  predecessorEntry           RecordEntry?                @relation("RecordEntryCorrection", fields: [predecessorEntryId], references: [id], onDelete: Restrict)
+  successorEntry             RecordEntry?                @relation("RecordEntryCorrection")
+  correctionRequestsAsTarget CorrectionRequest[]         @relation("CorrectionRequestTarget")
+  correctionRequestsAsLinked CorrectionRequest[]         @relation("CorrectionRequestLinked")
+  verificationEvent          VerificationEvent?
+  maternalObstetricEntry     MaternalObstetricEntry?
+  pregnancyDatingEntry       PregnancyDatingEntry?
+  pregnancyStateHistory      PregnancyStateHistory[]
+  ancContact                 AncContact?
+  birthReport                BirthReport?
+  childProfileEntry          ChildProfileEntry?
+  childLifecycleHistory      ChildLifecycleHistory?
+  immunizationAdministration ImmunizationAdministration?
+  growthMeasurement          GrowthMeasurement?
+  reminderPlans              ReminderPlan[]
+
+  @@index([targetType, targetId])
+  @@map("record_entries")
+}
+
+model CorrectionRequest {
+  id                      String                 @id @default(uuid()) @db.Uuid
+  targetEntryId           String                 @map("target_entry_id") @db.Uuid
+  motherId                String                 @map("mother_id") @db.Uuid
+  responsibleClinicId     String                 @map("responsible_clinic_id") @db.Uuid
+  resolvedByStaffId       String?                @map("resolved_by_staff_id") @db.Uuid
+  linkedCorrectionEntryId String?                @map("linked_correction_entry_id") @db.Uuid
+  note                    String
+  status                  CorrectionRequestState @default(OPEN)
+  createdAt               DateTime               @default(now()) @map("created_at") @db.Timestamptz(6)
+  resolvedAt              DateTime?              @map("resolved_at") @db.Timestamptz(6)
+
+  targetEntry           RecordEntry          @relation("CorrectionRequestTarget", fields: [targetEntryId], references: [id], onDelete: Restrict)
+  mother                Mother               @relation(fields: [motherId], references: [id], onDelete: Restrict)
+  responsibleClinic     ClinicFacility       @relation(fields: [responsibleClinicId], references: [id], onDelete: Restrict)
+  resolvedByStaff       ClinicStaffIdentity? @relation(fields: [resolvedByStaffId], references: [id], onDelete: Restrict)
+  linkedCorrectionEntry RecordEntry?         @relation("CorrectionRequestLinked", fields: [linkedCorrectionEntryId], references: [id], onDelete: Restrict)
+
+  @@map("correction_requests")
+}
+
+model VerificationEvent {
+  id              String   @id @default(uuid()) @db.Uuid
+  entryId         String   @unique @map("entry_id") @db.Uuid
+  verifierStaffId String   @map("verifier_staff_id") @db.Uuid
+  clinicId        String   @map("clinic_id") @db.Uuid
+  verifiedAt      DateTime @default(now()) @map("verified_at") @db.Timestamptz(6)
+
+  entry         RecordEntry         @relation(fields: [entryId], references: [id], onDelete: Restrict)
+  verifierStaff ClinicStaffIdentity @relation(fields: [verifierStaffId], references: [id], onDelete: Restrict)
+  clinic        ClinicFacility      @relation(fields: [clinicId], references: [id], onDelete: Restrict)
+
+  @@map("verification_events")
+}
+
+model MaternalObstetricEntry {
+  id        String  @id @default(uuid()) @db.Uuid
+  entryId   String  @unique @map("entry_id") @db.Uuid
+  motherId  String  @map("mother_id") @db.Uuid
+  gravida   Int?
+  parity    Int?
+  isCurrent Boolean @default(true) @map("is_current")
+
+  entry  RecordEntry @relation(fields: [entryId], references: [id], onDelete: Restrict)
+  mother Mother      @relation(fields: [motherId], references: [id], onDelete: Restrict)
+
+  @@map("maternal_obstetric_entries")
+}
+
+model PregnancyEpisode {
+  id           String         @id @default(uuid()) @db.Uuid
+  motherId     String         @map("mother_id") @db.Uuid
+  currentState PregnancyState @default(ACTIVE) @map("current_state")
+  createdAt    DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
+  closedAt     DateTime?      @map("closed_at") @db.Timestamptz(6)
+
+  mother             Mother                  @relation(fields: [motherId], references: [id], onDelete: Restrict)
+  recordAccessGrants RecordAccessGrant[]
+  datingEntries      PregnancyDatingEntry[]
+  stateHistory       PregnancyStateHistory[]
+  ancContacts        AncContact[]
+  birthEvent         BirthEvent?
+
+  @@map("pregnancy_episodes")
+}
+
+model PregnancyDatingEntry {
+  id          String    @id @default(uuid()) @db.Uuid
+  entryId     String    @unique @map("entry_id") @db.Uuid
+  pregnancyId String    @map("pregnancy_id") @db.Uuid
+  lmpDate     DateTime? @map("lmp_date") @db.Date
+  eddDate     DateTime? @map("edd_date") @db.Date
+  isCurrent   Boolean   @default(true) @map("is_current")
+
+  entry     RecordEntry      @relation(fields: [entryId], references: [id], onDelete: Restrict)
+  pregnancy PregnancyEpisode @relation(fields: [pregnancyId], references: [id], onDelete: Restrict)
+
+  @@map("pregnancy_dating_entries")
+}
+
+model PregnancyStateHistory {
+  id          String         @id @default(uuid()) @db.Uuid
+  pregnancyId String         @map("pregnancy_id") @db.Uuid
+  actorUserId String         @map("actor_user_id") @db.Uuid
+  entryId     String?        @map("entry_id") @db.Uuid
+  state       PregnancyState
+  changedAt   DateTime       @default(now()) @map("changed_at") @db.Timestamptz(6)
+
+  pregnancy PregnancyEpisode @relation(fields: [pregnancyId], references: [id], onDelete: Restrict)
+  actorUser UserAccount      @relation(fields: [actorUserId], references: [id], onDelete: Restrict)
+  entry     RecordEntry?     @relation(fields: [entryId], references: [id], onDelete: Restrict)
+
+  @@map("pregnancy_state_history")
+}
+
+model AncContact {
+  id                String       @id @default(uuid()) @db.Uuid
+  entryId           String       @unique @map("entry_id") @db.Uuid
+  pregnancyId       String       @map("pregnancy_id") @db.Uuid
+  origin            RecordOrigin
+  contactNumber     Int          @map("contact_number")
+  contactDate       DateTime     @map("contact_date") @db.Date
+  isCurrent         Boolean      @default(true) @map("is_current")
+  recordedGestation String?      @map("recorded_gestation")
+  weightKg          Decimal?     @map("weight_kg") @db.Decimal(5, 2)
+  bpSystolic        Int?         @map("bp_systolic")
+  bpDiastolic       Int?         @map("bp_diastolic")
+  hbGDl             Decimal?     @map("hb_g_dl") @db.Decimal(4, 1)
+  muacCm            Decimal?     @map("muac_cm") @db.Decimal(4, 1)
+  fundalHeightCm    Decimal?     @map("fundal_height_cm") @db.Decimal(4, 1)
+  presentation      String?
+  lie               String?
+  fetalHeartRate    Int?         @map("fetal_heart_rate")
+  fetalMovement     Boolean?     @map("fetal_movement")
+  nextVisitDate     DateTime?    @map("next_visit_date") @db.Date
+
+  entry     RecordEntry      @relation(fields: [entryId], references: [id], onDelete: Restrict)
+  pregnancy PregnancyEpisode @relation(fields: [pregnancyId], references: [id], onDelete: Restrict)
+
+  @@map("anc_contacts")
+}
+
+model BirthEvent {
+  id          String   @id @default(uuid()) @db.Uuid
+  pregnancyId String   @unique @map("pregnancy_id") @db.Uuid
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  pregnancy       PregnancyEpisode @relation(fields: [pregnancyId], references: [id], onDelete: Restrict)
+  newbornOutcomes NewbornOutcome[]
+  birthReports    BirthReport[]
+
+  @@map("birth_events")
+}
+
+model NewbornOutcome {
+  id              String   @id @default(uuid()) @db.Uuid
+  birthEventId    String   @map("birth_event_id") @db.Uuid
+  createdByUserId String   @map("created_by_user_id") @db.Uuid
+  outcomeIndex    Int      @map("outcome_index")
+  label           String
+  createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  birthEvent           BirthEvent            @relation(fields: [birthEventId], references: [id], onDelete: Restrict)
+  createdByUser        UserAccount           @relation(fields: [createdByUserId], references: [id], onDelete: Restrict)
+  birthReports         BirthReport[]
+  childProfileProposal ChildProfileProposal?
+  childProfile         ChildProfile?
+
+  @@unique([birthEventId, outcomeIndex])
+  @@map("newborn_outcomes")
+}
+
+model BirthReport {
+  id               String       @id @default(uuid()) @db.Uuid
+  entryId          String       @unique @map("entry_id") @db.Uuid
+  birthEventId     String       @map("birth_event_id") @db.Uuid
+  newbornOutcomeId String       @map("newborn_outcome_id") @db.Uuid
+  birthDate        DateTime     @map("birth_date") @db.Date
+  birthTime        String?      @map("birth_time")
+  modeOfBirth      String       @map("mode_of_birth")
+  outcome          BirthOutcome
+  placeOfBirth     String       @map("place_of_birth")
+  isCurrent        Boolean      @default(true) @map("is_current")
+
+  entry          RecordEntry    @relation(fields: [entryId], references: [id], onDelete: Restrict)
+  birthEvent     BirthEvent     @relation(fields: [birthEventId], references: [id], onDelete: Restrict)
+  newbornOutcome NewbornOutcome @relation(fields: [newbornOutcomeId], references: [id], onDelete: Restrict)
+
+  @@map("birth_reports")
+}
+
+model ChildProfileProposal {
+  id               String        @id @default(uuid()) @db.Uuid
+  newbornOutcomeId String        @unique @map("newborn_outcome_id") @db.Uuid
+  motherId         String        @map("mother_id") @db.Uuid
+  state            ProposalState @default(PENDING)
+  provisionalName  String?       @map("provisional_name")
+  sex              ChildSex      @default(UNSPECIFIED)
+  birthDate        DateTime      @map("birth_date") @db.Date
+  decidedAt        DateTime?     @map("decided_at") @db.Timestamptz(6)
+  createdAt        DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  newbornOutcome       NewbornOutcome             @relation(fields: [newbornOutcomeId], references: [id], onDelete: Restrict)
+  mother               Mother                     @relation(fields: [motherId], references: [id], onDelete: Restrict)
+  duplicateResolutions DuplicateChildResolution[]
+
+  @@map("child_profile_proposals")
+}
+
+model ChildProfile {
+  id               String     @id @default(uuid()) @db.Uuid
+  motherId         String     @map("mother_id") @db.Uuid
+  newbornOutcomeId String?    @unique @map("newborn_outcome_id") @db.Uuid
+  currentState     ChildState @default(ACTIVE) @map("current_state")
+  createdAt        DateTime   @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  mother                      Mother                       @relation(fields: [motherId], references: [id], onDelete: Restrict)
+  newbornOutcome              NewbornOutcome?              @relation(fields: [newbornOutcomeId], references: [id], onDelete: Restrict)
+  recordAccessGrants          RecordAccessGrant[]
+  profileEntries              ChildProfileEntry[]
+  matchedDuplicateResolutions DuplicateChildResolution[]   @relation("DuplicateMatchedChild")
+  createdDuplicateResolutions DuplicateChildResolution[]   @relation("DuplicateCreatedChild")
+  lifecycleHistory            ChildLifecycleHistory[]
+  immunizationAdministrations ImmunizationAdministration[]
+  growthMeasurements          GrowthMeasurement[]
+
+  @@map("child_profiles")
+}
+
+model ChildProfileEntry {
+  id               String    @id @default(uuid()) @db.Uuid
+  entryId          String    @unique @map("entry_id") @db.Uuid
+  childId          String    @map("child_id") @db.Uuid
+  fullName         String?   @map("full_name")
+  sex              ChildSex
+  dateOfBirth      DateTime  @map("date_of_birth") @db.Date
+  gestationAtBirth Int?      @map("gestation_at_birth")
+  birthWeightG     Int?      @map("birth_weight_g")
+  birthLengthCm    Decimal?  @map("birth_length_cm") @db.Decimal(4, 1)
+  birthOrder       Int?      @map("birth_order")
+  dateFirstSeen    DateTime? @map("date_first_seen") @db.Date
+  isCurrent        Boolean   @default(true) @map("is_current")
+
+  entry RecordEntry  @relation(fields: [entryId], references: [id], onDelete: Restrict)
+  child ChildProfile @relation(fields: [childId], references: [id], onDelete: Restrict)
+
+  @@map("child_profile_entries")
+}
+
+model DuplicateChildResolution {
+  id                String          @id @default(uuid()) @db.Uuid
+  motherId          String          @map("mother_id") @db.Uuid
+  matchedChildId    String?         @map("matched_child_id") @db.Uuid
+  matchedProposalId String?         @map("matched_proposal_id") @db.Uuid
+  createdChildId    String?         @map("created_child_id") @db.Uuid
+  choice            DuplicateChoice
+  reason            String
+  decidedAt         DateTime        @default(now()) @map("decided_at") @db.Timestamptz(6)
+
+  mother          Mother                @relation(fields: [motherId], references: [id], onDelete: Restrict)
+  matchedChild    ChildProfile?         @relation("DuplicateMatchedChild", fields: [matchedChildId], references: [id], onDelete: Restrict)
+  matchedProposal ChildProfileProposal? @relation(fields: [matchedProposalId], references: [id], onDelete: Restrict)
+  createdChild    ChildProfile?         @relation("DuplicateCreatedChild", fields: [createdChildId], references: [id], onDelete: Restrict)
+
+  @@map("duplicate_child_resolutions")
+}
+
+model ChildLifecycleHistory {
+  id            String     @id @default(uuid()) @db.Uuid
+  childId       String     @map("child_id") @db.Uuid
+  entryId       String?    @unique @map("entry_id") @db.Uuid
+  state         ChildState
+  effectiveDate DateTime   @map("effective_date") @db.Date
+  isCurrent     Boolean    @default(true) @map("is_current")
+  changedAt     DateTime   @default(now()) @map("changed_at") @db.Timestamptz(6)
+
+  child ChildProfile @relation(fields: [childId], references: [id], onDelete: Restrict)
+  entry RecordEntry? @relation(fields: [entryId], references: [id], onDelete: Restrict)
+
+  @@map("child_lifecycle_history")
+}
+
+model ImmunizationAdministration {
+  id            String              @id @default(uuid()) @db.Uuid
+  entryId       String              @unique @map("entry_id") @db.Uuid
+  childId       String              @map("child_id") @db.Uuid
+  antigen       ImmunizationAntigen
+  doseLabel     String              @map("dose_label")
+  dateGiven     DateTime            @map("date_given") @db.Date
+  nextVisitDate DateTime?           @map("next_visit_date") @db.Date
+  isCurrent     Boolean             @default(true) @map("is_current")
+
+  entry RecordEntry  @relation(fields: [entryId], references: [id], onDelete: Restrict)
+  child ChildProfile @relation(fields: [childId], references: [id], onDelete: Restrict)
+
+  @@map("immunization_administrations")
+}
+
+model GrowthMeasurement {
+  id             String   @id @default(uuid()) @db.Uuid
+  entryId        String   @unique @map("entry_id") @db.Uuid
+  childId        String   @map("child_id") @db.Uuid
+  measuredDate   DateTime @map("measured_date") @db.Date
+  weightKg       Decimal? @map("weight_kg") @db.Decimal(5, 2)
+  lengthHeightCm Decimal? @map("length_height_cm") @db.Decimal(5, 1)
+  isCurrent      Boolean  @default(true) @map("is_current")
+
+  entry RecordEntry  @relation(fields: [entryId], references: [id], onDelete: Restrict)
+  child ChildProfile @relation(fields: [childId], references: [id], onDelete: Restrict)
+
+  @@map("growth_measurements")
+}
+
+model ReminderPlan {
+  id                 String            @id @default(uuid()) @db.Uuid
+  motherId           String            @map("mother_id") @db.Uuid
+  creatorUserId      String            @map("creator_user_id") @db.Uuid
+  creatingClinicId   String?           @map("creating_clinic_id") @db.Uuid
+  sourceEntryId      String?           @map("source_entry_id") @db.Uuid
+  supersededByPlanId String?           @unique @map("superseded_by_plan_id") @db.Uuid
+  targetType         GrantTargetType   @map("target_type")
+  targetId           String            @map("target_id") @db.Uuid
+  title              String
+  visitScheduledFor  DateTime          @map("visit_scheduled_for") @db.Timestamptz(6)
+  notifyAt           DateTime          @map("notify_at") @db.Timestamptz(6)
+  state              ReminderPlanState @default(PLANNED)
+  createdAt          DateTime          @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  mother           Mother                    @relation(fields: [motherId], references: [id], onDelete: Restrict)
+  creatorUser      UserAccount               @relation(fields: [creatorUserId], references: [id], onDelete: Restrict)
+  creatingClinic   ClinicFacility?           @relation(fields: [creatingClinicId], references: [id], onDelete: Restrict)
+  sourceEntry      RecordEntry?              @relation(fields: [sourceEntryId], references: [id], onDelete: Restrict)
+  supersededByPlan ReminderPlan?             @relation("ReminderPlanSupersession", fields: [supersededByPlanId], references: [id], onDelete: Restrict)
+  supersedesPlan   ReminderPlan?             @relation("ReminderPlanSupersession")
+  deliveryAttempts ReminderDeliveryAttempt[]
+  motherCompletion MotherCompletion?
+  clinicAttendance ClinicAttendance?
+
+  @@index([motherId, state, notifyAt])
+  @@map("reminder_plans")
+}
+
+model ReminderPreference {
+  motherId       String   @id @map("mother_id") @db.Uuid
+  inAppEnabled   Boolean  @default(true) @map("in_app_enabled")
+  emailEnabled   Boolean  @default(true) @map("email_enabled")
+  optedOut       Boolean  @default(false) @map("opted_out")
+  quietStartTime String   @default("21:00") @map("quiet_start_time")
+  quietEndTime   String   @default("07:00") @map("quiet_end_time")
+  timezone       String   @default("Africa/Nairobi")
+  updatedAt      DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  mother Mother @relation(fields: [motherId], references: [id], onDelete: Restrict)
+
+  @@map("reminder_preferences")
+}
+
+model ReminderDeliveryAttempt {
+  id             String          @id @default(uuid()) @db.Uuid
+  planId         String          @map("plan_id") @db.Uuid
+  channel        ReminderChannel
+  idempotencyKey String          @unique @map("idempotency_key")
+  deliveryState  DeliveryState   @map("delivery_state")
+  attemptNumber  Int             @map("attempt_number")
+  attemptedAt    DateTime        @default(now()) @map("attempted_at") @db.Timestamptz(6)
+  errorCode      String?         @map("error_code")
+
+  plan ReminderPlan @relation(fields: [planId], references: [id], onDelete: Restrict)
+
+  @@map("reminder_delivery_attempts")
+}
+
+model MotherCompletion {
+  id          String   @id @default(uuid()) @db.Uuid
+  planId      String   @unique @map("plan_id") @db.Uuid
+  completedAt DateTime @default(now()) @map("completed_at") @db.Timestamptz(6)
+
+  plan ReminderPlan @relation(fields: [planId], references: [id], onDelete: Restrict)
+
+  @@map("mother_completions")
+}
+
+model ClinicAttendance {
+  id                String   @id @default(uuid()) @db.Uuid
+  planId            String   @unique @map("plan_id") @db.Uuid
+  clinicId          String   @map("clinic_id") @db.Uuid
+  recordedByStaffId String   @map("recorded_by_staff_id") @db.Uuid
+  attendedAt        DateTime @map("attended_at") @db.Timestamptz(6)
+  recordedAt        DateTime @default(now()) @map("recorded_at") @db.Timestamptz(6)
+
+  plan            ReminderPlan        @relation(fields: [planId], references: [id], onDelete: Restrict)
+  clinic          ClinicFacility      @relation(fields: [clinicId], references: [id], onDelete: Restrict)
+  recordedByStaff ClinicStaffIdentity @relation(fields: [recordedByStaffId], references: [id], onDelete: Restrict)
+
+  @@map("clinic_attendances")
+}
+
+model AuditEvent {
+  id          String       @id @default(uuid()) @db.Uuid
+  actorUserId String?      @map("actor_user_id") @db.Uuid
+  clinicId    String?      @map("clinic_id") @db.Uuid
+  actorRole   UserRole?    @map("actor_role")
+  actionType  String       @map("action_type")
+  targetType  String       @map("target_type")
+  targetId    String?      @map("target_id") @db.Uuid
+  outcome     AuditOutcome
+  occurredAt  DateTime     @default(now()) @map("occurred_at") @db.Timestamptz(6)
+
+  actorUser UserAccount?    @relation(fields: [actorUserId], references: [id], onDelete: Restrict)
+  clinic    ClinicFacility? @relation(fields: [clinicId], references: [id], onDelete: Restrict)
+
+  @@index([occurredAt])
+  @@map("audit_events")
+}
