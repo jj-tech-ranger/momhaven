@@ -1,0 +1,176 @@
+{
+  "brand": {
+    "name": "MomHaven",
+    "tagline": "Your maternal and child health record, kept in your hands.",
+    "description": "MomHaven is a mother-centred maternal and child health record platform for Kenya."
+  },
+  "syntheticBanner": {
+    "badge": "Synthetic Demo",
+    "message": "Synthetic-data demonstration only. Do not enter real patient or personal health information."
+  },
+  "common": {
+    "loading": "Please wait...",
+    "backToHome": "Back to welcome",
+    "signOut": "Sign out",
+    "signingOut": "Signing out...",
+    "unexpectedError": "Something went wrong. Please try again.",
+    "networkError": "We could not reach the server. Please check your connection and try again.",
+    "comingSoon": "Available in the next step"
+  },
+  "welcome": {
+    "eyebrow": "Mother-centred health companion",
+    "heading": "Your pregnancy and child records, kept calm and clear.",
+    "body": "Keep your maternal and child health history in one place, see what is mother-reported or clinic-recorded, and share only when you choose.",
+    "primaryCta": "Get started",
+    "secondaryCta": "Sign in",
+    "clinicPrompt": "Working at a partner facility?",
+    "clinicCta": "Clinic staff sign in"
+  },
+  "register": {
+    "title": "Create your account",
+    "subtitle": "Set up your personal MomHaven account to begin keeping your records.",
+    "fullNameLabel": "Full name",
+    "fullNamePlaceholder": "e.g. Amina Wanjiku",
+    "dateOfBirthLabel": "Date of birth",
+    "emailLabel": "Email address",
+    "emailPlaceholder": "you@example.com",
+    "phoneLabel": "Phone number (optional)",
+    "phonePlaceholder": "+254 700 000 000",
+    "passwordLabel": "Password",
+    "passwordHint": "Use at least 8 characters.",
+    "inviteCodeLabel": "Invitation code",
+    "inviteCodeHint": "Required in this synthetic demonstration environment.",
+    "inviteCodePlaceholder": "Enter demonstration invite code",
+    "submitButton": "Create account",
+    "submittingButton": "Creating account...",
+    "alreadyHaveAccount": "Already have an account?",
+    "signInLink": "Sign in"
+  },
+  "verifyEmail": {
+    "sentTitle": "Check your email",
+    "sentBody": "If your details can be registered, we have sent a confirmation link to your email address. Open that link to confirm your account before signing in.",
+    "verifyingTitle": "Confirming your email",
+    "verifyingBody": "We are checking your confirmation link now.",
+    "successTitle": "Email confirmed",
+    "successBody": "Your email address is confirmed. You can now sign in to your MomHaven account.",
+    "errorTitle": "Confirmation link unavailable",
+    "errorFallback": "This verification link is invalid or has expired.",
+    "signInCta": "Go to sign in",
+    "registerAgainCta": "Back to registration"
+  },
+  "login": {
+    "title": "Welcome back",
+    "subtitle": "Sign in with your email and password to open your MomHaven records.",
+    "emailLabel": "Email address",
+    "emailPlaceholder": "you@example.com",
+    "passwordLabel": "Password",
+    "submitButton": "Sign in",
+    "submittingButton": "Signing in...",
+    "forgotPasswordLink": "Forgot your password?",
+    "noAccount": "New to MomHaven?",
+    "registerLink": "Create an account",
+    "clinicPrompt": "Signing in for a clinic?",
+    "clinicLink": "Clinic staff sign in"
+  },
+  "clinicLogin": {
+    "eyebrow": "Facility Portal",
+    "title": "Clinic Staff Sign In",
+    "subtitle": "Sign in with your individual clinic account holder or healthcare worker credentials.",
+    "emailLabel": "Work email address",
+    "emailPlaceholder": "name@facility.example",
+    "passwordLabel": "Password",
+    "submitButton": "Sign in to clinic workspace",
+    "submittingButton": "Signing in...",
+    "forgotPasswordLink": "Forgot your password?",
+    "provisionNotice": "Clinic staff logins are managed by your facility's clinic account holder.",
+    "motherPrompt": "Looking for your personal mother account?",
+    "motherLink": "Mother sign in"
+  },
+  "forgotPassword": {
+    "title": "Reset your password",
+    "subtitle": "Enter the email address for your account and we will send reset instructions if it matches an active account.",
+    "emailLabel": "Email address",
+    "emailPlaceholder": "you@example.com",
+    "submitButton": "Send reset instructions",
+    "submittingButton": "Sending instructions...",
+    "sentTitle": "Check your email",
+    "sentFallback": "If an account matches that email, we have sent password reset instructions.",
+    "backToLogin": "Return to sign in"
+  },
+  "resetPassword": {
+    "title": "Choose a new password",
+    "subtitle": "Enter a new password for your account. Any active sessions will be signed out once updated.",
+    "missingTokenTitle": "Reset link unavailable",
+    "missingTokenBody": "This password reset link is missing a token or has expired. Request a new link to continue.",
+    "requestNewLink": "Request a new reset link",
+    "newPasswordLabel": "New password",
+    "newPasswordHint": "Use at least 8 characters.",
+    "confirmPasswordLabel": "Confirm new password",
+    "passwordMismatch": "Passwords do not match.",
+    "submitButton": "Update password",
+    "submittingButton": "Updating password...",
+    "successTitle": "Password updated",
+    "successBody": "Your password has been updated. Sign in with your new password to continue.",
+    "signInCta": "Sign in"
+  },
+  "motherNav": {
+    "ariaLabel": "Primary navigation",
+    "home": "Home",
+    "journey": "My Journey",
+    "reminders": "Reminders",
+    "profile": "Profile"
+  },
+  "motherHome": {
+    "greetingPrefix": "Welcome back,",
+    "subtitle": "Your personal maternal and child health record.",
+    "quickActionsLabel": "Quick actions",
+    "quickActions": {
+      "pregnancy": "Track pregnancy",
+      "children": "Add child",
+      "reminders": "Reminders",
+      "clinics": "Clinic access"
+    },
+    "pregnancyCard": {
+      "title": "Pregnancy",
+      "emptyTitle": "No active pregnancy recorded yet",
+      "emptyBody": "When pregnancy tracking is enabled in the next step, you can start a pregnancy record and log antenatal visits here."
+    },
+    "childrenCard": {
+      "title": "My Children",
+      "emptyTitle": "No child profiles recorded yet",
+      "emptyBody": "Add a child profile here once enabled to keep immunizations and growth measurements in one clear place."
+    },
+    "reminderCard": {
+      "title": "Next Reminder",
+      "emptyTitle": "No upcoming reminders yet",
+      "emptyBody": "Visit reminders you add or receive from a connected clinic will appear here."
+    },
+    "profileCard": {
+      "title": "Your Account",
+      "emailLabel": "Signed-in email"
+    }
+  },
+  "clinicHome": {
+    "eyebrow": "Clinic Workspace",
+    "title": "Facility Overview",
+    "subtitle": "Access shared maternal and child health records only when an approved clinic relationship and active mother-issued grant are in place.",
+    "roleAccountHolder": "Clinic Account Holder",
+    "roleHealthcareWorker": "Healthcare Worker",
+    "designatedVerifierBadge": "Designated Verifier",
+    "emailLabel": "Signed-in email",
+    "facilityLabel": "Facility",
+    "locationLabel": "Location",
+    "roleLabel": "Role",
+    "workflowsHeading": "Clinic workflows",
+    "cards": {
+      "connectionsTitle": "Connection Requests",
+      "connectionsBody": "Review and respond to mother-initiated clinic relationship requests.",
+      "grantedRecordsTitle": "Granted Records",
+      "grantedRecordsBody": "View pregnancy and child records shared with your facility under active mother grants.",
+      "staffLoginsTitle": "Staff Logins",
+      "staffLoginsBody": "Manage individual healthcare worker logins and assign your facility's designated verifier.",
+      "correctionRequestsTitle": "Correction Requests",
+      "correctionRequestsBody": "Review mother correction requests on clinic-recorded entries and add linked corrections."
+    }
+  }
+}

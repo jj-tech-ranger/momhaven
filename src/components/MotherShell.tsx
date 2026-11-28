@@ -1,0 +1,106 @@
+import { Bell, CalendarHeart, Home, User } from "lucide-react";
+import Link from "next/link";
+import { BrandMark } from "@/components/BrandMark";
+import { SignOutButton } from "@/components/SignOutButton";
+import { en } from "@/lib/i18n";
+
+export type MotherNavTab = "home" | "journey" | "reminders" | "profile";
+
+interface MotherShellProps {
+  activeTab?: MotherNavTab;
+  children: React.ReactNode;
+}
+
+interface NavItem {
+  id: MotherNavTab;
+  label: string;
+  href: string;
+  icon: typeof Home;
+}
+
+const NAV_ITEMS: ReadonlyArray<NavItem> = [
+  {
+    id: "home",
+    label: en.motherNav.home,
+    href: "/home",
+    icon: Home,
+  },
+  {
+    id: "journey",
+    label: en.motherNav.journey,
+    href: "/home#journey",
+    icon: CalendarHeart,
+  },
+  {
+    id: "reminders",
+    label: en.motherNav.reminders,
+    href: "/home#reminders",
+    icon: Bell,
+  },
+  {
+    id: "profile",
+    label: en.motherNav.profile,
+    href: "/home#profile",
+    icon: User,
+  },
+];
+
+export function MotherShell({
+  activeTab = "home",
+  children,
+}: MotherShellProps) {
+  return (
+    <div className="flex flex-1 flex-col bg-[var(--bg-ivory)]">
+      <header className="sticky top-0 z-20 border-b border-purple-950/5 bg-[var(--surface-white)]/90 backdrop-blur-md">
+        <div className="mx-auto flex w-full max-w-lg items-center justify-between px-4 py-3">
+          <BrandMark variant="compact" href="/home" />
+          <SignOutButton className="inline-flex min-h-10 items-center justify-center rounded-full bg-[var(--surface-lilac)] px-4 py-2 text-xs font-semibold text-[var(--brand-plum)] transition-colors hover:bg-[var(--surface-lavender)] disabled:cursor-not-allowed disabled:opacity-60" />
+        </div>
+      </header>
+
+      <main className="mx-auto flex w-full max-w-lg flex-1 flex-col px-4 pb-28 pt-5">
+        {children}
+      </main>
+
+      <nav
+        aria-label={en.motherNav.ariaLabel}
+        className="fixed inset-x-0 bottom-0 z-30 border-t border-purple-950/5 bg-[var(--surface-white)]/95 backdrop-blur-md"
+      >
+        <div className="mx-auto grid max-w-lg grid-cols-4 px-2 py-2">
+          {NAV_ITEMS.map((item) => {
+            const Icon = item.icon;
+            const isActive = item.id === activeTab;
+
+            return (
+              <Link
+                key={item.id}
+                href={item.href}
+                aria-current={isActive ? "page" : undefined}
+                className="flex min-h-12 flex-col items-center justify-center gap-1 rounded-2xl px-1 py-1.5 text-xs font-medium transition-colors"
+              >
+                <span
+                  className={`inline-flex h-8 w-12 items-center justify-center rounded-full transition-colors ${
+                    isActive
+                      ? "bg-[var(--surface-lavender)] text-[var(--brand-plum)]"
+                      : "text-[var(--text-muted)] hover:bg-[var(--surface-lilac)] hover:text-[var(--brand-plum)]"
+                  }`}
+                >
+                  <Icon className="h-5 w-5" aria-hidden="true" />
+                </span>
+                <span
+                  className={
+                    isActive
+                      ? "font-semibold text-[var(--brand-plum)]"
+                      : "text-[var(--text-muted)]"
+                  }
+                >
+                  {item.label}
+                </span>
+              </Link>
+            );
+          })}
+        </div>
+      </nav>
+    </div>
+  );
+}
