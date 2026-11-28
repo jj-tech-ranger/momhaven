@@ -1,0 +1,185 @@
+import { notFound, redirect } from "next/navigation";
+import { MotherShell } from "@/components/MotherShell";
+import {
+  PregnancyDetailClient,
+  type SerializedAncContact,
+  type SerializedDatingEntry,
+} from "@/components/PregnancyDetailClient";
+import { UserRole } from "@/generated/prisma/client";
+import {
+  computeEstimateFromDatingEntries,
+  deriveVerificationStatus,
+  formatDateOnly,
+  isValidUuid,
+  resolveAuthorName,
+} from "@/lib/pregnancy";
+import { prisma } from "@/lib/prisma";
+import { getServerSessionUser } from "@/lib/server-auth";
+
+interface PregnancyDetailPageProps {
+  params: Promise<{ id: string }>;
+}
+
+export default async function PregnancyDetailPage({
+  params,
+}: PregnancyDetailPageProps) {
+  const user = await getServerSessionUser();
+
+  if (!user) {
+    redirect("/login");
+  }
+
+  if (user.role !== UserRole.MOTHER) {
+    redirect("/clinic");
+  }
+
+  const motherId = user.motherId;
+  if (!motherId) {
+    redirect("/home");
+  }
+
+  const { id } = await params;
+  if (!isValidUuid(id)) {
+    notFound();
+  }
+
+  const episode = await prisma.pregnancyEpisode.findFirst({
+    where: {
+      id,
+      motherId,
+    },
+    include: {
+      datingEntries: {
+        orderBy: {
+          entry: { entryTimestamp: "desc" },
+        },
+        include: {
+          entry: {
+            include: {
+              authorUser: {
+                select: {
+                  email: true,
+                  mother: { select: { fullName: true } },
+                  clinicStaffIdentity: { select: { fullName: true } },
+                  clinicFacility: { select: { name: true } },
+                },
+              },
+              creatingClinic: { select: { name: true } },
+              verificationEvent: {
+                include: {
+                  verifierStaff: { select: { fullName: true } },
+                },
+              },
+            },
+          },
+        },
+      },
+      ancContacts: {
+        orderBy: [{ contactDate: "asc" }, { contactNumber: "asc" }],
+        include: {
+          entry: {
+            include: {
+              authorUser: {
+                select: {
+                  email: true,
+                  mother: { select: { fullName: true } },
+                  clinicStaffIdentity: { select: { fullName: true } },
+                  clinicFacility: { select: { name: true } },
+                },
+              },
+              creatingClinic: { select: { name: true } },
+              verificationEvent: {
+                include: {
+                  verifierStaff: { select: { fullName: true } },
+                },
+              },
+            },
+          },
+        },
+      },
+    },
+  });
+
+  if (!episode) {
+    notFound();
+  }
+
+  const gestationalEstimate = computeEstimateFromDatingEntries(
+    episode.currentState,
+    episode.datingEntries,
+  );
+
+  const datingEntries: SerializedDatingEntry[] = episode.datingEntries.map(
+    (dating) => ({
+      id: dating.id,
+      entryId: dating.entryId,
+      lmpDate: dating.lmpDate ? formatDateOnly(dating.lmpDate) : null,
+      eddDate: dating.eddDate ? formatDateOnly(dating.eddDate) : null,
+      isCurrent: dating.isCurrent,
+      origin: dating.entry.origin,
+      authorName: resolveAuthorName(dating.entry.authorUser),
+      clinicName: dating.entry.creatingClinic?.name ?? null,
+      verificationStatus: deriveVerificationStatus(
+        dating.entry.origin,
+        dating.entry.verificationEvent !== null,
+      ),
+      verifiedBy: dating.entry.verificationEvent?.verifierStaff.fullName ?? null,
+      predecessorEntryId: dating.entry.predecessorEntryId,
+      correctionReason: dating.entry.correctionReason,
+      entryTimestamp: dating.entry.entryTimestamp.toISOString(),
+    }),
+  );
+
+  const ancContacts: SerializedAncContact[] = episode.ancContacts.map(
+    (contact) => ({
+      id: contact.id,
+      entryId: contact.entryId,
+      origin: contact.origin,
+      contactNumber: contact.contactNumber,
+      contactDate: formatDateOnly(contact.contactDate),
+      nextVisitDate: contact.nextVisitDate
+        ? formatDateOnly(contact.nextVisitDate)
+        : null,
+      isCurrent: contact.isCurrent,
+      recordedGestation: contact.recordedGestation,
+      weightKg: contact.weightKg !== null ? Number(contact.weightKg) : null,
+      bpSystolic: contact.bpSystolic,
+      bpDiastolic: contact.bpDiastolic,
+      hbGDl: contact.hbGDl !== null ? Number(contact.hbGDl) : null,
+      muacCm: contact.muacCm !== null ? Number(contact.muacCm) : null,
+      fundalHeightCm:
+        contact.fundalHeightCm !== null ? Number(contact.fundalHeightCm) : null,
+      presentation: contact.presentation,
+      lie: contact.lie,
+      fetalHeartRate: contact.fetalHeartRate,
+      fetalMovement: contact.fetalMovement,
+      authorName: resolveAuthorName(contact.entry.authorUser),
+      clinicName: contact.entry.creatingClinic?.name ?? null,
+      verificationStatus: deriveVerificationStatus(
+        contact.origin,
+        contact.entry.verificationEvent !== null,
+      ),
+      verifiedBy:
+        contact.entry.verificationEvent?.verifierStaff.fullName ?? null,
+      predecessorEntryId: contact.entry.predecessorEntryId,
+      correctionReason: contact.entry.correctionReason,
+      entryTimestamp: contact.entry.entryTimestamp.toISOString(),
+    }),
+  );
+
+  return (
+    <MotherShell activeTab="journey">
+      <PregnancyDetailClient
+        pregnancy={{
+          id: episode.id,
+          currentState: episode.currentState,
+          createdAt: formatDateOnly(episode.createdAt),
+          closedAt: episode.closedAt ? formatDateOnly(episode.closedAt) : null,
+        }}
+        gestationalEstimate={gestationalEstimate}
+        datingEntries={datingEntries}
+        ancContacts={ancContacts}
+      />
+    </MotherShell>
+  );
+}

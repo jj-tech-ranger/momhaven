@@ -230,7 +230,10 @@
     "pregnancyCard": {
       "title": "Pregnancy",
       "emptyTitle": "No active pregnancy recorded yet",
-      "emptyBody": "When pregnancy tracking is enabled in the next step, you can start a pregnancy record and log antenatal visits here."
+      "emptyBody": "Start a pregnancy record with your last menstrual period or expected due date to keep your visits in one place.",
+      "startCta": "Start a pregnancy",
+      "openCta": "Open record",
+      "activeBadge": "Active"
     },
     "childrenCard": {
       "title": "My Children",
@@ -268,6 +271,127 @@
       "staffLoginsBody": "Manage individual healthcare worker logins and assign your facility's designated verifier.",
       "correctionRequestsTitle": "Correction Requests",
       "correctionRequestsBody": "Review mother correction requests on clinic-recorded entries and add linked corrections."
+    }
+  },
+  "journey": {
+    "title": "My Journey",
+    "subtitle": "Keep your pregnancy records and antenatal visits together in one private place.",
+    "activeSectionTitle": "Active pregnancy",
+    "pastSectionTitle": "Past pregnancies",
+    "startPregnancyCta": "Start a pregnancy",
+    "openRecordCta": "Open record",
+    "viewRecordCta": "View record",
+    "emptyTitle": "No active pregnancy recorded",
+    "emptyBody": "Start a pregnancy record using your last menstrual period date, your expected due date, or both.",
+    "visitSingular": "ANC visit",
+    "visitPlural": "ANC visits",
+    "lmpLabel": "LMP",
+    "eddLabel": "Expected due date",
+    "startedLabel": "Started",
+    "closedLabel": "Closed"
+  },
+  "pregnancy": {
+    "states": {
+      "ACTIVE": "Active",
+      "ENDED_WITHOUT_LIVE_BIRTH": "Ended without live birth",
+      "CLOSED_WITH_BIRTH": "Closed with birth"
+    },
+    "provenance": {
+      "sourceMother": "Mother-reported",
+      "sourceClinic": "Clinic-recorded",
+      "sourceSystem": "System",
+      "authorPrefix": "Recorded by",
+      "verificationNotApplicable": "Not applicable",
+      "verificationVerified": "Verified",
+      "verificationUnverified": "Unverified"
+    },
+    "estimate": {
+      "weekPrefix": "Week",
+      "estimateTag": "(Estimate)",
+      "basisMother": "Based on your LMP",
+      "basisClinic": "Based on clinic LMP",
+      "bothDatesNote": "Both your LMP date and your clinic's LMP date are kept below.",
+      "yourLmpLabel": "Your LMP",
+      "clinicLmpLabel": "Clinic LMP"
+    },
+    "new": {
+      "backToJourney": "Back to My Journey",
+      "title": "Start a pregnancy record",
+      "subtitle": "Enter your last menstrual period date, your expected due date, or both. You can update these later if needed.",
+      "lmpLabel": "Last menstrual period (LMP) date",
+      "lmpHint": "Used to show an estimated week count while this pregnancy is active.",
+      "eddLabel": "Expected due date (EDD)",
+      "eddHint": "Optional if you already entered your LMP date.",
+      "submitButton": "Save pregnancy record",
+      "submittingButton": "Saving...",
+      "cancelButton": "Cancel"
+    },
+    "detail": {
+      "backToJourney": "Back to My Journey",
+      "title": "Pregnancy record",
+      "startedPrefix": "Started",
+      "closedPrefix": "Closed",
+      "closedBanner": "This pregnancy record is closed. All recorded history remains available to read.",
+      "datingHeading": "Pregnancy dating",
+      "lmpLabel": "Last menstrual period (LMP)",
+      "eddLabel": "Expected due date (EDD)",
+      "notRecorded": "Not recorded",
+      "updateDatingButton": "Update dating",
+      "cancelButton": "Cancel",
+      "saveDatingButton": "Save dating update",
+      "savingDatingButton": "Saving...",
+      "datingUpdatedNotice": "Dating details updated. Your earlier entry stays in history.",
+      "correctionReasonLabel": "Reason for this update",
+      "correctionReasonPlaceholder": "e.g. Updated date from clinic booklet",
+      "viewHistoryButton": "View history",
+      "hideHistoryButton": "Hide history",
+      "previousVersionsHeading": "Previous versions",
+      "supersededBadge": "Previous version",
+      "reasonPrefix": "Reason:",
+      "ancHeading": "Antenatal visits (ANC)",
+      "ancSubtitle": "Record up to 8 visits with your contact number, visit date, and optional next visit date.",
+      "addAncButton": "Add ANC visit",
+      "saveAncButton": "Save ANC visit",
+      "savingAncButton": "Saving...",
+      "ancSavedNotice": "Antenatal visit saved.",
+      "ancCorrectedNotice": "Antenatal visit updated. Your original entry is kept under previous versions.",
+      "ancEmptyTitle": "No antenatal visits recorded yet",
+      "ancEmptyBody": "Add your first visit to start keeping track of your antenatal appointments.",
+      "contactNumberLabel": "Contact number",
+      "contactPrefix": "ANC contact",
+      "contactDateLabel": "Visit date",
+      "nextVisitDateLabel": "Next visit date (optional)",
+      "correctEntryButton": "Correct entry",
+      "saveCorrectionButton": "Save correction",
+      "savingCorrectionButton": "Saving...",
+      "clinicMeasurementsHeading": "Clinic-recorded measurements",
+      "clinicCorrectionNotice": "Recorded by your clinic. If anything needs updating, your clinic can add a linked correction.",
+      "measurements": {
+        "gestation": "Recorded gestation",
+        "weight": "Weight (kg)",
+        "bloodPressure": "Blood pressure",
+        "haemoglobin": "Hb (g/dL)",
+        "muac": "MUAC (cm)",
+        "fundalHeight": "Fundal height (cm)",
+        "presentation": "Presentation",
+        "lie": "Lie",
+        "fetalHeartRate": "Fetal heart rate (bpm)",
+        "fetalMovement": "Fetal movement",
+        "yes": "Felt",
+        "no": "Not felt"
+      },
+      "closeSectionHeading": "End pregnancy record",
+      "closeSectionBody": "If this pregnancy ended without a live birth, you can close this record here. Your recorded history will stay preserved.",
+      "closeTriggerButton": "Close pregnancy without live birth",
+      "closeConfirmHeading": "Confirm closing this pregnancy record",
+      "closeConfirmPoints": [
+        "Marks this pregnancy as ended without a live birth",
+        "Removes the gestational week estimate",
+        "Stops upcoming reminders linked to this pregnancy",
+        "Preserves all recorded dating and antenatal history"
+      ],
+      "closeConfirmButton": "Yes, close pregnancy",
+      "closingButton": "Closing..."
     }
   }
 }
