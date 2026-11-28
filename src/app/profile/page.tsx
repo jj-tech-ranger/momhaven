@@ -1,0 +1,222 @@
+import {
+  Bell,
+  Building2,
+  ChevronRight,
+  Share2,
+  UserCircle2,
+} from "lucide-react";
+import Link from "next/link";
+import { redirect } from "next/navigation";
+import { MotherShell } from "@/components/MotherShell";
+import {
+  GrantState,
+  RelationshipState,
+  UserRole,
+} from "@/generated/prisma/client";
+import { en } from "@/lib/i18n";
+import { formatDateOnly } from "@/lib/pregnancy";
+import { prisma } from "@/lib/prisma";
+import { getServerSessionUser } from "@/lib/server-auth";
+
+export default async function MotherProfilePage() {
+  const user = await getServerSessionUser();
+
+  if (!user) {
+    redirect("/login");
+  }
+
+  if (user.role !== UserRole.MOTHER) {
+    redirect("/clinic");
+  }
+
+  const motherId = user.motherId;
+  if (!motherId) {
+    redirect("/home");
+  }
+
+  const [mother, activeClinicCount, activeGrantCount, unreadCount] =
+    await Promise.all([
+      prisma.mother.findUnique({
+        where: { id: motherId },
+        select: {
+          fullName: true,
+          dateOfBirth: true,
+          phone: true,
+        },
+      }),
+      prisma.clinicRelationship.count({
+        where: {
+          motherId,
+          currentState: RelationshipState.APPROVED,
+        },
+      }),
+      prisma.recordAccessGrant.count({
+        where: {
+          motherId,
+          currentState: GrantState.ACTIVE,
+        },
+      }),
+      prisma.inAppNotification.count({
+        where: {
+          userId: user.userId,
+          readAt: null,
+        },
+      }),
+    ]);
+
+  return (
+    <MotherShell activeTab="profile">
+      <div className="space-y-6">
+        <section>
+          <h1 className="text-2xl font-extrabold tracking-tight text-[var(--brand-plum)] sm:text-3xl">
+            {en.profile.title}
+          </h1>
+          <p className="mt-1.5 text-sm leading-relaxed text-[var(--text-muted)]">
+            {en.profile.subtitle}
+          </p>
+        </section>
+
+        <section className="mh-card p-6">
+          <div className="flex items-center gap-3">
+            <div className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[var(--surface-lavender)] text-[var(--brand-royal)]">
+              <UserCircle2 className="h-6 w-6" aria-hidden="true" />
+            </div>
+            <h2 className="text-lg font-bold text-[var(--brand-plum)]">
+              {en.profile.personalDetailsHeading}
+            </h2>
+          </div>
+
+          <dl className="mt-5 grid grid-cols-1 gap-4 text-sm sm:grid-cols-2">
+            <div>
+              <dt className="text-xs font-semibold text-[var(--text-muted)]">
+                {en.profile.fullNameLabel}
+              </dt>
+              <dd className="mt-0.5 font-semibold text-[var(--text-charcoal)]">
+                {mother?.fullName ?? user.email}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-xs font-semibold text-[var(--text-muted)]">
+                {en.profile.emailLabel}
+              </dt>
+              <dd className="mt-0.5 break-all font-medium text-[var(--text-charcoal)]">
+                {user.email}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-xs font-semibold text-[var(--text-muted)]">
+                {en.profile.dobLabel}
+              </dt>
+              <dd className="mt-0.5 font-medium text-[var(--text-charcoal)]">
+                {mother ? formatDateOnly(mother.dateOfBirth) : "—"}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-xs font-semibold text-[var(--text-muted)]">
+                {en.profile.phoneLabel}
+              </dt>
+              <dd className="mt-0.5 font-medium text-[var(--text-charcoal)]">
+                {mother?.phone ?? en.profile.phoneNotProvided}
+              </dd>
+            </div>
+          </dl>
+        </section>
+
+        <section aria-labelledby="profile-access-heading" className="space-y-3">
+          <h2
+            id="profile-access-heading"
+            className="text-xs font-bold uppercase tracking-[0.16em] text-[var(--brand-purple)]"
+          >
+            {en.profile.sectionsHeading}
+          </h2>
+
+          <Link
+            href="/clinics"
+            className="mh-card-soft flex items-center gap-4 p-5 transition-colors hover:bg-[var(--surface-lilac)]/60"
+          >
+            <div className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[var(--surface-lavender)] text-[var(--brand-royal)]">
+              <Building2 className="h-5 w-5" aria-hidden="true" />
+            </div>
+            <div className="min-w-0 flex-1">
+              <div className="flex flex-wrap items-center gap-2">
+                <h3 className="text-base font-bold text-[var(--brand-plum)]">
+                  {en.profile.clinicsCardTitle}
+                </h3>
+                <span className="inline-flex items-center rounded-full bg-[var(--surface-lavender)] px-2.5 py-0.5 text-xs font-semibold text-[var(--brand-plum)]">
+                  {activeClinicCount === 1
+                    ? en.profile.clinicsCountSingular
+                    : `${activeClinicCount} ${en.profile.clinicsCountPlural}`}
+                </span>
+              </div>
+              <p className="mt-1 text-xs leading-relaxed text-[var(--text-muted)]">
+                {en.profile.clinicsCardBody}
+              </p>
+            </div>
+            <ChevronRight
+              className="h-5 w-5 shrink-0 text-[var(--brand-plum)]"
+              aria-hidden="true"
+            />
+          </Link>
+
+          <Link
+            href="/sharing"
+            className="mh-card-soft flex items-center gap-4 p-5 transition-colors hover:bg-[var(--surface-lilac)]/60"
+          >
+            <div className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[var(--surface-lavender)] text-[var(--brand-royal)]">
+              <Share2 className="h-5 w-5" aria-hidden="true" />
+            </div>
+            <div className="min-w-0 flex-1">
+              <div className="flex flex-wrap items-center gap-2">
+                <h3 className="text-base font-bold text-[var(--brand-plum)]">
+                  {en.profile.sharingCardTitle}
+                </h3>
+                <span className="inline-flex items-center rounded-full bg-[var(--surface-lavender)] px-2.5 py-0.5 text-xs font-semibold text-[var(--brand-plum)]">
+                  {activeGrantCount === 1
+                    ? en.profile.grantsCountSingular
+                    : `${activeGrantCount} ${en.profile.grantsCountPlural}`}
+                </span>
+              </div>
+              <p className="mt-1 text-xs leading-relaxed text-[var(--text-muted)]">
+                {en.profile.sharingCardBody}
+              </p>
+            </div>
+            <ChevronRight
+              className="h-5 w-5 shrink-0 text-[var(--brand-plum)]"
+              aria-hidden="true"
+            />
+          </Link>
+
+          <Link
+            href="/notifications"
+            className="mh-card-soft flex items-center gap-4 p-5 transition-colors hover:bg-[var(--surface-lilac)]/60"
+          >
+            <div className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[var(--surface-lavender)] text-[var(--brand-royal)]">
+              <Bell className="h-5 w-5" aria-hidden="true" />
+            </div>
+            <div className="min-w-0 flex-1">
+              <div className="flex flex-wrap items-center gap-2">
+                <h3 className="text-base font-bold text-[var(--brand-plum)]">
+                  {en.profile.notificationsCardTitle}
+                </h3>
+                {unreadCount > 0 ? (
+                  <span className="inline-flex items-center rounded-full bg-[var(--brand-purple)] px-2.5 py-0.5 text-xs font-semibold text-white">
+                    {unreadCount === 1
+                      ? en.profile.unreadSingular
+                      : `${unreadCount} ${en.profile.unreadPlural}`}
+                  </span>
+                ) : null}
+              </div>
+              <p className="mt-1 text-xs leading-relaxed text-[var(--text-muted)]">
+                {en.profile.notificationsCardBody}
+              </p>
+            </div>
+            <ChevronRight
+              className="h-5 w-5 shrink-0 text-[var(--brand-plum)]"
+              aria-hidden="true"
+            />
+          </Link>
+        </section>
+      </div>
+    </MotherShell>
+  );
+}

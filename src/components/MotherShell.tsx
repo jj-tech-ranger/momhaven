@@ -43,7 +43,7 @@ const NAV_ITEMS: ReadonlyArray<NavItem> = [
   {
     id: "profile",
     label: en.motherNav.profile,
-    href: "/home#profile",
+    href: "/profile",
     icon: User,
   },
 ];
@@ -59,6 +59,18 @@ function resolveActiveTab(
       pathname.startsWith("/pregnancies")
     ) {
       return "journey";
+    }
+    if (
+      pathname === "/profile" ||
+      pathname.startsWith("/profile/") ||
+      pathname === "/clinics" ||
+      pathname.startsWith("/clinics/") ||
+      pathname === "/sharing" ||
+      pathname.startsWith("/sharing/") ||
+      pathname === "/notifications" ||
+      pathname.startsWith("/notifications/")
+    ) {
+      return "profile";
     }
     if (pathname === "/home") {
       return fallback ?? "home";
