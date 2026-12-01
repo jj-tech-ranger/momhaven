@@ -2,6 +2,7 @@ import {
   Bell,
   Building2,
   ChevronRight,
+  ClipboardCheck,
   Share2,
   UserCircle2,
 } from "lucide-react";
@@ -9,6 +10,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { MotherShell } from "@/components/MotherShell";
 import {
+  CorrectionRequestState,
   GrantState,
   RelationshipState,
   UserRole,
@@ -34,35 +36,46 @@ export default async function MotherProfilePage() {
     redirect("/home");
   }
 
-  const [mother, activeClinicCount, activeGrantCount, unreadCount] =
-    await Promise.all([
-      prisma.mother.findUnique({
-        where: { id: motherId },
-        select: {
-          fullName: true,
-          dateOfBirth: true,
-          phone: true,
-        },
-      }),
-      prisma.clinicRelationship.count({
-        where: {
-          motherId,
-          currentState: RelationshipState.APPROVED,
-        },
-      }),
-      prisma.recordAccessGrant.count({
-        where: {
-          motherId,
-          currentState: GrantState.ACTIVE,
-        },
-      }),
-      prisma.inAppNotification.count({
-        where: {
-          userId: user.userId,
-          readAt: null,
-        },
-      }),
-    ]);
+  const [
+    mother,
+    activeClinicCount,
+    activeGrantCount,
+    unreadCount,
+    openCorrectionCount,
+  ] = await Promise.all([
+    prisma.mother.findUnique({
+      where: { id: motherId },
+      select: {
+        fullName: true,
+        dateOfBirth: true,
+        phone: true,
+      },
+    }),
+    prisma.clinicRelationship.count({
+      where: {
+        motherId,
+        currentState: RelationshipState.APPROVED,
+      },
+    }),
+    prisma.recordAccessGrant.count({
+      where: {
+        motherId,
+        currentState: GrantState.ACTIVE,
+      },
+    }),
+    prisma.inAppNotification.count({
+      where: {
+        userId: user.userId,
+        readAt: null,
+      },
+    }),
+    prisma.correctionRequest.count({
+      where: {
+        motherId,
+        status: CorrectionRequestState.OPEN,
+      },
+    }),
+  ]);
 
   return (
     <MotherShell activeTab="profile">
@@ -178,6 +191,36 @@ export default async function MotherProfilePage() {
               </div>
               <p className="mt-1 text-xs leading-relaxed text-[var(--text-muted)]">
                 {en.profile.sharingCardBody}
+              </p>
+            </div>
+            <ChevronRight
+              className="h-5 w-5 shrink-0 text-[var(--brand-plum)]"
+              aria-hidden="true"
+            />
+          </Link>
+
+          <Link
+            href="/correction-requests"
+            className="mh-card-soft flex items-center gap-4 p-5 transition-colors hover:bg-[var(--surface-lilac)]/60"
+          >
+            <div className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[var(--surface-lavender)] text-[var(--brand-royal)]">
+              <ClipboardCheck className="h-5 w-5" aria-hidden="true" />
+            </div>
+            <div className="min-w-0 flex-1">
+              <div className="flex flex-wrap items-center gap-2">
+                <h3 className="text-base font-bold text-[var(--brand-plum)]">
+                  {en.motherCorrections.profileCardTitle}
+                </h3>
+                {openCorrectionCount > 0 ? (
+                  <span className="inline-flex items-center rounded-full bg-[var(--brand-purple)] px-2.5 py-0.5 text-xs font-semibold text-white">
+                    {openCorrectionCount === 1
+                      ? en.motherCorrections.openSingular
+                      : `${openCorrectionCount} ${en.motherCorrections.openPlural}`}
+                  </span>
+                ) : null}
+              </div>
+              <p className="mt-1 text-xs leading-relaxed text-[var(--text-muted)]">
+                {en.motherCorrections.profileCardBody}
               </p>
             </div>
             <ChevronRight

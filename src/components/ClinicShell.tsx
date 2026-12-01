@@ -33,9 +33,17 @@ export function ClinicShell({
     ? [
         { href: "/clinic", label: en.clinicNav.overview },
         { href: "/clinic/requests", label: en.clinicNav.requests },
+        { href: "/clinic/records", label: en.clinicRecords.navLabel },
         { href: "/clinic/staff", label: en.clinicNav.staff },
       ]
-    : [{ href: "/clinic", label: en.clinicNav.overview }];
+    : [
+        { href: "/clinic", label: en.clinicNav.overview },
+        { href: "/clinic/records", label: en.clinicRecords.navLabel },
+        {
+          href: "/clinic/correction-requests",
+          label: en.clinicRecords.correctionsNavLabel,
+        },
+      ];
 
   return (
     <div className="flex flex-1 flex-col bg-[var(--bg-ivory)]">
@@ -76,8 +84,13 @@ export function ClinicShell({
               const isActive =
                 link.href === "/clinic"
                   ? pathname === "/clinic"
-                  : pathname === link.href ||
-                    pathname?.startsWith(`${link.href}/`);
+                  : link.href === "/clinic/records"
+                    ? pathname === "/clinic/records" ||
+                      pathname?.startsWith("/clinic/records/") ||
+                      pathname?.startsWith("/clinic/pregnancies/") ||
+                      pathname?.startsWith("/clinic/children/")
+                    : pathname === link.href ||
+                      pathname?.startsWith(`${link.href}/`);
 
               return (
                 <Link

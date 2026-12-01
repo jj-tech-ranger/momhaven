@@ -6,6 +6,7 @@ import {
   Building2,
   CheckCircle2,
   Clock,
+  PencilLine,
   Plus,
   ShieldCheck,
   User,
@@ -38,6 +39,7 @@ export interface SerializedChildOverview {
 
 export interface SerializedChildLifecycleItem {
   id: string;
+  entryId?: string | null;
   state: ChildState;
   effectiveDate: string;
   isCurrent: boolean;
@@ -149,6 +151,137 @@ function ProvenancePills({
         )}
         <span>{verificationLabel}</span>
       </span>
+    </div>
+  );
+}
+
+function ClinicCorrectionRequestControl({
+  entryId,
+  onSubmitted,
+}: {
+  entryId: string;
+  onSubmitted: (message: string) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const [note, setNote] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [sent, setSent] = useState(false);
+
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (submitting) return;
+    setSubmitting(true);
+    setError(null);
+
+    try {
+      const response = await fetch("/api/correction-requests", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          targetEntryId: entryId,
+          note: note.trim(),
+        }),
+      });
+      if (response.ok) {
+        setOpen(false);
+        setNote("");
+        setSent(true);
+        onSubmitted(en.motherCorrections.submittedNotice);
+        return;
+      }
+      const payload = (await response
+        .json()
+        .catch(() => null)) as ApiErrorShape | null;
+      setError(payload?.error?.message ?? en.common.unexpectedError);
+    } catch {
+      setError(en.common.networkError);
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  if (sent && !open) {
+    return (
+      <p className="mt-2.5 inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--status-success-ink)]">
+        <CheckCircle2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+        <span>{en.motherCorrections.submittedNotice}</span>
+      </p>
+    );
+  }
+
+  return (
+    <div className="mt-3">
+      {!open ? (
+        <button
+          type="button"
+          onClick={() => {
+            setError(null);
+            setOpen(true);
+          }}
+          className="inline-flex min-h-9 items-center gap-1.5 rounded-full bg-[var(--surface-lilac)] px-3.5 py-1 text-xs font-semibold text-[var(--brand-plum)] transition-colors hover:bg-[var(--surface-lavender)]"
+        >
+          <PencilLine className="h-3.5 w-3.5" aria-hidden="true" />
+          <span>{en.motherCorrections.requestButton}</span>
+        </button>
+      ) : (
+        <form
+          onSubmit={handleSubmit}
+          noValidate
+          className="space-y-3 rounded-2xl border border-[#5B21B6]/20 bg-[var(--surface-lilac)] p-3.5"
+        >
+          <div aria-live="polite">
+            {error ? (
+              <div
+                role="alert"
+                className="flex items-start gap-2 rounded-xl border border-[var(--status-error-border)] bg-[var(--status-error-bg)] px-3 py-2 text-xs font-medium text-[var(--status-error-ink)]"
+              >
+                <AlertCircle
+                  className="mt-0.5 h-3.5 w-3.5 shrink-0"
+                  aria-hidden="true"
+                />
+                <span>{error}</span>
+              </div>
+            ) : null}
+          </div>
+          <div>
+            <label
+              htmlFor={`child-req-corr-${entryId}`}
+              className="block text-xs font-semibold text-[var(--brand-plum)]"
+            >
+              {en.motherCorrections.noteLabel}
+            </label>
+            <textarea
+              id={`child-req-corr-${entryId}`}
+              rows={2}
+              required
+              value={note}
+              onChange={(event) => setNote(event.target.value)}
+              placeholder={en.motherCorrections.notePlaceholder}
+              className="mh-input mt-1 min-h-20 py-2"
+            />
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="submit"
+              disabled={submitting}
+              className="mh-btn-primary text-xs"
+            >
+              {submitting
+                ? en.motherCorrections.submittingButton
+                : en.motherCorrections.submitButton}
+            </button>
+            <button
+              type="button"
+              disabled={submitting}
+              onClick={() => setOpen(false)}
+              className="inline-flex min-h-10 items-center justify-center rounded-full bg-white px-4 py-1.5 text-xs font-semibold text-[var(--brand-plum)] hover:bg-[var(--surface-lavender)]"
+            >
+              {en.motherCorrections.cancelButton}
+            </button>
+          </div>
+        </form>
+      )}
     </div>
   );
 }
@@ -711,6 +844,12 @@ export function ChildDetailClient({
                       verificationStatus={imm.verificationStatus}
                     />
                   </div>
+                  {imm.origin === "CLINIC_RECORDED" ? (
+                    <ClinicCorrectionRequestControl
+                      entryId={imm.entryId}
+                      onSubmitted={(msg) => setStatusNotice(msg)}
+                    />
+                  ) : null}
                 </article>
               ))}
             </div>
@@ -890,7 +1029,48 @@ export function ChildDetailClient({
                 </p>
               </div>
             ) : (
-              <GrowthPlot points={growthMeasurements} />
+              <div className="space-y-4">
+                <GrowthPlot points={growthMeasurements} />
+
+                {growthMeasurements.some(
+                  (m) => m.origin === "CLINIC_RECORDED",
+                ) ? (
+                  <div className="space-y-2.5 pt-1">
+                    {growthMeasurements
+                      .filter((m) => m.origin === "CLINIC_RECORDED")
+                      .map((m) => (
+                        <article
+                          key={m.entryId}
+                          className="rounded-2xl border border-[#230A49]/10 bg-white p-4"
+                        >
+                          <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                            <span className="font-bold text-[var(--brand-plum)]">
+                              {m.measuredDate} ({m.elapsedAgeLabel})
+                            </span>
+                            <span className="font-semibold text-[var(--text-charcoal)]">
+                              {m.weightKg !== null ? `${m.weightKg} kg` : "—"} ·{" "}
+                              {m.lengthHeightCm !== null
+                                ? `${m.lengthHeightCm} cm`
+                                : "—"}
+                            </span>
+                          </div>
+                          <div className="mt-2">
+                            <ProvenancePills
+                              origin={m.origin}
+                              authorName={m.authorName}
+                              clinicName={m.clinicName}
+                              verificationStatus={m.verificationStatus}
+                            />
+                          </div>
+                          <ClinicCorrectionRequestControl
+                            entryId={m.entryId}
+                            onSubmitted={(msg) => setStatusNotice(msg)}
+                          />
+                        </article>
+                      ))}
+                  </div>
+                ) : null}
+              </div>
             )}
           </div>
         </section>
@@ -939,6 +1119,12 @@ export function ChildDetailClient({
                         verificationStatus={item.verificationStatus}
                       />
                     </div>
+                  ) : null}
+                  {item.origin === "CLINIC_RECORDED" && item.entryId ? (
+                    <ClinicCorrectionRequestControl
+                      entryId={item.entryId}
+                      onSubmitted={(msg) => setStatusNotice(msg)}
+                    />
                   ) : null}
                 </article>
               ))}

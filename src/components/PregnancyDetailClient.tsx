@@ -190,6 +190,137 @@ function ProvenancePills({
   );
 }
 
+function ClinicCorrectionRequestControl({
+  entryId,
+  onSubmitted,
+}: {
+  entryId: string;
+  onSubmitted: (message: string) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const [note, setNote] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [sent, setSent] = useState(false);
+
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (submitting) return;
+    setSubmitting(true);
+    setError(null);
+
+    try {
+      const response = await fetch("/api/correction-requests", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          targetEntryId: entryId,
+          note: note.trim(),
+        }),
+      });
+      if (response.ok) {
+        setOpen(false);
+        setNote("");
+        setSent(true);
+        onSubmitted(en.motherCorrections.submittedNotice);
+        return;
+      }
+      const payload = (await response
+        .json()
+        .catch(() => null)) as ApiErrorShape | null;
+      setError(payload?.error?.message ?? en.common.unexpectedError);
+    } catch {
+      setError(en.common.networkError);
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  if (sent && !open) {
+    return (
+      <p className="mt-2.5 inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--status-success-ink)]">
+        <CheckCircle2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+        <span>{en.motherCorrections.submittedNotice}</span>
+      </p>
+    );
+  }
+
+  return (
+    <div className="mt-3">
+      {!open ? (
+        <button
+          type="button"
+          onClick={() => {
+            setError(null);
+            setOpen(true);
+          }}
+          className="inline-flex min-h-9 items-center gap-1.5 rounded-full bg-[var(--surface-lilac)] px-3.5 py-1 text-xs font-semibold text-[var(--brand-plum)] transition-colors hover:bg-[var(--surface-lavender)]"
+        >
+          <PencilLine className="h-3.5 w-3.5" aria-hidden="true" />
+          <span>{en.motherCorrections.requestButton}</span>
+        </button>
+      ) : (
+        <form
+          onSubmit={handleSubmit}
+          noValidate
+          className="space-y-3 rounded-2xl border border-[#5B21B6]/20 bg-[var(--surface-lilac)] p-3.5"
+        >
+          <div aria-live="polite">
+            {error ? (
+              <div
+                role="alert"
+                className="flex items-start gap-2 rounded-xl border border-[var(--status-error-border)] bg-[var(--status-error-bg)] px-3 py-2 text-xs font-medium text-[var(--status-error-ink)]"
+              >
+                <AlertCircle
+                  className="mt-0.5 h-3.5 w-3.5 shrink-0"
+                  aria-hidden="true"
+                />
+                <span>{error}</span>
+              </div>
+            ) : null}
+          </div>
+          <div>
+            <label
+              htmlFor={`req-corr-${entryId}`}
+              className="block text-xs font-semibold text-[var(--brand-plum)]"
+            >
+              {en.motherCorrections.noteLabel}
+            </label>
+            <textarea
+              id={`req-corr-${entryId}`}
+              rows={2}
+              required
+              value={note}
+              onChange={(event) => setNote(event.target.value)}
+              placeholder={en.motherCorrections.notePlaceholder}
+              className="mh-input mt-1 min-h-20 py-2"
+            />
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="submit"
+              disabled={submitting}
+              className="mh-btn-primary text-xs"
+            >
+              {submitting
+                ? en.motherCorrections.submittingButton
+                : en.motherCorrections.submitButton}
+            </button>
+            <button
+              type="button"
+              disabled={submitting}
+              onClick={() => setOpen(false)}
+              className="inline-flex min-h-10 items-center justify-center rounded-full bg-white px-4 py-1.5 text-xs font-semibold text-[var(--brand-plum)] hover:bg-[var(--surface-lavender)]"
+            >
+              {en.motherCorrections.cancelButton}
+            </button>
+          </div>
+        </form>
+      )}
+    </div>
+  );
+}
+
 export function PregnancyDetailClient({
   pregnancy,
   gestationalEstimate,
@@ -721,6 +852,10 @@ export function PregnancyDetailClient({
                       verificationStatus={report.verificationStatus}
                     />
                   </div>
+                  <ClinicCorrectionRequestControl
+                    entryId={report.entryId}
+                    onSubmitted={(msg) => setStatusNotice(msg)}
+                  />
                 </article>
               ))}
             </div>
@@ -799,6 +934,13 @@ export function PregnancyDetailClient({
                   </strong>{" "}
                   {entry.correctionReason}
                 </p>
+              ) : null}
+
+              {entry.origin === "CLINIC_RECORDED" ? (
+                <ClinicCorrectionRequestControl
+                  entryId={entry.entryId}
+                  onSubmitted={(msg) => setStatusNotice(msg)}
+                />
               ) : null}
             </div>
           ))}
@@ -1270,9 +1412,15 @@ export function PregnancyDetailClient({
                   ) : null}
 
                   {isClinic ? (
-                    <p className="mt-2.5 text-xs text-[var(--text-muted)]">
-                      {en.pregnancy.detail.clinicCorrectionNotice}
-                    </p>
+                    <>
+                      <p className="mt-2.5 text-xs text-[var(--text-muted)]">
+                        {en.pregnancy.detail.clinicCorrectionNotice}
+                      </p>
+                      <ClinicCorrectionRequestControl
+                        entryId={contact.entryId}
+                        onSubmitted={(msg) => setStatusNotice(msg)}
+                      />
+                    </>
                   ) : null}
 
                   {!isClinic && isActive && !isCorrecting ? (

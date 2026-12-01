@@ -9,7 +9,9 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ClinicShell } from "@/components/ClinicShell";
 import {
+  CorrectionRequestState,
   GrantState,
+  GrantTargetType,
   RelationshipState,
   UserRole,
 } from "@/generated/prisma/client";
@@ -35,8 +37,9 @@ export default async function ClinicWorkspacePage() {
     staffIdentity,
     pendingRequestCount,
     approvedConnectionCount,
-    activeGrantCount,
+    activeGrants,
     activeStaffCount,
+    openCorrectionRows,
   ] = await Promise.all([
     clinicId
       ? prisma.clinicFacility.findUnique({
@@ -61,16 +64,55 @@ export default async function ClinicWorkspacePage() {
         })
       : Promise.resolve(0),
     clinicId
-      ? prisma.recordAccessGrant.count({
-          where: { clinicId, currentState: GrantState.ACTIVE },
+      ? prisma.recordAccessGrant.findMany({
+          where: {
+            clinicId,
+            currentState: GrantState.ACTIVE,
+            relationship: { currentState: RelationshipState.APPROVED },
+          },
+          select: {
+            targetType: true,
+            pregnancyId: true,
+            childId: true,
+          },
         })
-      : Promise.resolve(0),
+      : Promise.resolve([]),
     clinicId
       ? prisma.clinicStaffIdentity.count({
           where: { clinicId, isActive: true },
         })
       : Promise.resolve(0),
+    clinicId && user.role === UserRole.HEALTHCARE_WORKER
+      ? prisma.correctionRequest.findMany({
+          where: {
+            responsibleClinicId: clinicId,
+            status: CorrectionRequestState.OPEN,
+          },
+          select: {
+            targetEntry: {
+              select: { targetType: true, targetId: true },
+            },
+          },
+        })
+      : Promise.resolve([]),
   ]);
+
+  const activeGrantCount = activeGrants.length;
+  const grantedPregnancyIds = new Set(
+    activeGrants
+      .filter((g) => g.targetType === GrantTargetType.PREGNANCY && g.pregnancyId)
+      .map((g) => g.pregnancyId as string),
+  );
+  const grantedChildIds = new Set(
+    activeGrants
+      .filter((g) => g.targetType === GrantTargetType.CHILD && g.childId)
+      .map((g) => g.childId as string),
+  );
+  const openCorrectionCount = openCorrectionRows.filter((row) =>
+    row.targetEntry.targetType === GrantTargetType.PREGNANCY
+      ? grantedPregnancyIds.has(row.targetEntry.targetId)
+      : grantedChildIds.has(row.targetEntry.targetId),
+  ).length;
 
   const isAccountHolder = user.role === UserRole.CLINIC_ACCOUNT_HOLDER;
   const roleLabel = isAccountHolder
@@ -197,13 +239,16 @@ export default async function ClinicWorkspacePage() {
               </div>
             </Link>
 
-            <article className="mh-card-soft flex flex-col justify-between p-6">
+            <Link
+              href="/clinic/records"
+              className="mh-card-soft flex flex-col justify-between p-6 transition-colors hover:bg-[var(--surface-lilac)]/50"
+            >
               <div>
                 <div className="flex items-center justify-between gap-2">
                   <div className="inline-flex h-11 w-11 items-center justify-center rounded-2xl bg-[var(--surface-lavender)] text-[var(--brand-royal)]">
                     <FolderHeart className="h-5 w-5" aria-hidden="true" />
                   </div>
-                  <span className="inline-flex items-center rounded-full bg-[var(--surface-lilac)] px-2.5 py-0.5 text-xs font-semibold text-[var(--brand-plum)]">
+                  <span className="inline-flex items-center rounded-full bg-[var(--surface-lavender)] px-2.5 py-0.5 text-xs font-semibold text-[var(--brand-plum)]">
                     {activeGrantCount} {en.clinicStaff.statusActive.toLowerCase()}
                   </span>
                 </div>
@@ -214,20 +259,24 @@ export default async function ClinicWorkspacePage() {
                   {en.clinicHome.cards.grantedRecordsBody}
                 </p>
               </div>
-              <p className="mt-5 inline-flex w-fit items-center rounded-full bg-[var(--surface-lilac)] px-3 py-1 text-xs font-semibold text-[var(--brand-plum)]">
-                {en.common.comingSoon}
-              </p>
-            </article>
+              <div className="mt-5 flex items-center justify-between text-xs font-semibold text-[var(--brand-purple)]">
+                <span>{en.clinicRecords.readOnlyBadge}</span>
+                <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              </div>
+            </Link>
           </div>
         ) : (
           <div className="mt-4 grid gap-5 sm:grid-cols-2">
-            <article className="mh-card-soft flex flex-col justify-between p-6">
+            <Link
+              href="/clinic/records"
+              className="mh-card-soft flex flex-col justify-between p-6 transition-colors hover:bg-[var(--surface-lilac)]/50"
+            >
               <div>
                 <div className="flex items-center justify-between gap-2">
                   <div className="inline-flex h-11 w-11 items-center justify-center rounded-2xl bg-[var(--surface-lavender)] text-[var(--brand-royal)]">
                     <FolderHeart className="h-5 w-5" aria-hidden="true" />
                   </div>
-                  <span className="inline-flex items-center rounded-full bg-[var(--surface-lilac)] px-2.5 py-0.5 text-xs font-semibold text-[var(--brand-plum)]">
+                  <span className="inline-flex items-center rounded-full bg-[var(--surface-lavender)] px-2.5 py-0.5 text-xs font-semibold text-[var(--brand-plum)]">
                     {activeGrantCount} {en.clinicStaff.statusActive.toLowerCase()}
                   </span>
                 </div>
@@ -238,15 +287,28 @@ export default async function ClinicWorkspacePage() {
                   {en.clinicHome.cards.grantedRecordsBody}
                 </p>
               </div>
-              <p className="mt-5 inline-flex w-fit items-center rounded-full bg-[var(--surface-lilac)] px-3 py-1 text-xs font-semibold text-[var(--brand-plum)]">
-                {en.common.comingSoon}
-              </p>
-            </article>
+              <div className="mt-5 flex items-center justify-between text-xs font-semibold text-[var(--brand-purple)]">
+                <span>{en.clinicRecords.navLabel}</span>
+                <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              </div>
+            </Link>
 
-            <article className="mh-card-soft flex flex-col justify-between p-6">
+            <Link
+              href="/clinic/correction-requests"
+              className="mh-card-soft flex flex-col justify-between p-6 transition-colors hover:bg-[var(--surface-lilac)]/50"
+            >
               <div>
-                <div className="inline-flex h-11 w-11 items-center justify-center rounded-2xl bg-[var(--surface-lavender)] text-[var(--brand-royal)]">
-                  <ClipboardCheck className="h-5 w-5" aria-hidden="true" />
+                <div className="flex items-center justify-between gap-2">
+                  <div className="inline-flex h-11 w-11 items-center justify-center rounded-2xl bg-[var(--surface-lavender)] text-[var(--brand-royal)]">
+                    <ClipboardCheck className="h-5 w-5" aria-hidden="true" />
+                  </div>
+                  {openCorrectionCount > 0 ? (
+                    <span className="inline-flex items-center rounded-full bg-[var(--brand-purple)] px-2.5 py-0.5 text-xs font-semibold text-white">
+                      {openCorrectionCount === 1
+                        ? en.clinicRecords.openCountSingular
+                        : `${openCorrectionCount} ${en.clinicRecords.openCountPlural}`}
+                    </span>
+                  ) : null}
                 </div>
                 <h3 className="mt-4 text-lg font-bold text-[var(--brand-plum)]">
                   {en.clinicHome.cards.correctionRequestsTitle}
@@ -255,10 +317,11 @@ export default async function ClinicWorkspacePage() {
                   {en.clinicHome.cards.correctionRequestsBody}
                 </p>
               </div>
-              <p className="mt-5 inline-flex w-fit items-center rounded-full bg-[var(--surface-lilac)] px-3 py-1 text-xs font-semibold text-[var(--brand-plum)]">
-                {en.common.comingSoon}
-              </p>
-            </article>
+              <div className="mt-5 flex items-center justify-between text-xs font-semibold text-[var(--brand-purple)]">
+                <span>{en.clinicRecords.correctionsNavLabel}</span>
+                <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              </div>
+            </Link>
           </div>
         )}
       </section>
