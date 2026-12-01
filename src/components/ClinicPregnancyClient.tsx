@@ -140,6 +140,15 @@ interface ClinicPregnancyData {
     email: string;
     phone: string | null;
   };
+  obstetricSummary?: {
+    entryId: string;
+    gravida: number | null;
+    parity: number | null;
+    origin: RecordOrigin;
+    authorName: string;
+    clinicName: string | null;
+    verificationStatus: VerificationStatus;
+  } | null;
   gestationalEstimate: GestationalEstimate | null;
   datingEntries: ClinicDatingEntry[];
   ancContacts: ClinicAncContact[];
@@ -1005,6 +1014,29 @@ export function ClinicPregnancyClient({
             </dd>
           </div>
         </dl>
+
+        {data.obstetricSummary ? (
+          <div className="mt-4 rounded-2xl border border-[#230A49]/10 bg-white p-3.5 text-xs">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="font-bold text-[var(--brand-plum)]">
+                {en.obstetric.heading}
+              </span>
+              <span className="font-semibold text-[var(--text-charcoal)]">
+                {en.obstetric.gravidaLabel}:{" "}
+                {data.obstetricSummary.gravida ?? en.obstetric.notRecorded} ·{" "}
+                {en.obstetric.parityLabel}:{" "}
+                {data.obstetricSummary.parity ?? en.obstetric.notRecorded}
+              </span>
+            </div>
+            <p className="mt-1.5 text-[var(--text-muted)]">
+              {data.obstetricSummary.origin === "CLINIC_RECORDED"
+                ? `${en.pregnancy.provenance.sourceClinic}${data.obstetricSummary.clinicName ? ` · ${data.obstetricSummary.clinicName}` : ""}`
+                : en.pregnancy.provenance.sourceMother}{" "}
+              · {en.pregnancy.provenance.authorPrefix}:{" "}
+              {data.obstetricSummary.authorName}
+            </p>
+          </div>
+        ) : null}
 
         {isActive && data.gestationalEstimate ? (
           <div className="mt-4 rounded-2xl bg-[var(--surface-lilac)] p-4">

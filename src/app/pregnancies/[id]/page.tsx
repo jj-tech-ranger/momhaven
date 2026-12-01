@@ -1,4 +1,5 @@
 import { notFound, redirect } from "next/navigation";
+import type { SerializedObstetricSummary } from "@/components/MotherObstetricForm";
 import { MotherShell } from "@/components/MotherShell";
 import {
   PregnancyDetailClient,
@@ -44,100 +45,134 @@ export default async function PregnancyDetailPage({
     notFound();
   }
 
-  const episode = await prisma.pregnancyEpisode.findFirst({
-    where: {
-      id,
-      motherId,
-    },
-    include: {
-      datingEntries: {
-        orderBy: {
-          entry: { entryTimestamp: "desc" },
-        },
-        include: {
-          entry: {
-            include: {
-              authorUser: {
-                select: {
-                  email: true,
-                  mother: { select: { fullName: true } },
-                  clinicStaffIdentity: { select: { fullName: true } },
-                  clinicFacility: { select: { name: true } },
-                },
-              },
-              creatingClinic: { select: { name: true } },
-              verificationEvent: {
-                include: {
-                  verifierStaff: { select: { fullName: true } },
-                },
-              },
-            },
-          },
-        },
+  const [episode, currentObstetric] = await Promise.all([
+    prisma.pregnancyEpisode.findFirst({
+      where: {
+        id,
+        motherId,
       },
-      ancContacts: {
-        orderBy: [{ contactDate: "asc" }, { contactNumber: "asc" }],
-        include: {
-          entry: {
-            include: {
-              authorUser: {
-                select: {
-                  email: true,
-                  mother: { select: { fullName: true } },
-                  clinicStaffIdentity: { select: { fullName: true } },
-                  clinicFacility: { select: { name: true } },
-                },
-              },
-              creatingClinic: { select: { name: true } },
-              verificationEvent: {
-                include: {
-                  verifierStaff: { select: { fullName: true } },
-                },
-              },
-            },
+      include: {
+        datingEntries: {
+          orderBy: {
+            entry: { entryTimestamp: "desc" },
           },
-        },
-      },
-      birthEvent: {
-        include: {
-          newbornOutcomes: {
-            orderBy: { outcomeIndex: "asc" },
-            include: {
-              childProfileProposal: true,
-              childProfile: { select: { id: true } },
-            },
-          },
-          birthReports: {
-            orderBy: { entry: { entryTimestamp: "asc" } },
-            include: {
-              entry: {
-                include: {
-                  authorUser: {
-                    select: {
-                      email: true,
-                      mother: { select: { fullName: true } },
-                      clinicStaffIdentity: { select: { fullName: true } },
-                      clinicFacility: { select: { name: true } },
-                    },
+          include: {
+            entry: {
+              include: {
+                authorUser: {
+                  select: {
+                    email: true,
+                    mother: { select: { fullName: true } },
+                    clinicStaffIdentity: { select: { fullName: true } },
+                    clinicFacility: { select: { name: true } },
                   },
-                  creatingClinic: { select: { name: true } },
-                  verificationEvent: {
-                    include: {
-                      verifierStaff: { select: { fullName: true } },
-                    },
+                },
+                creatingClinic: { select: { name: true } },
+                verificationEvent: {
+                  include: {
+                    verifierStaff: { select: { fullName: true } },
                   },
                 },
               },
             },
           },
         },
+        ancContacts: {
+          orderBy: [{ contactDate: "asc" }, { contactNumber: "asc" }],
+          include: {
+            entry: {
+              include: {
+                authorUser: {
+                  select: {
+                    email: true,
+                    mother: { select: { fullName: true } },
+                    clinicStaffIdentity: { select: { fullName: true } },
+                    clinicFacility: { select: { name: true } },
+                  },
+                },
+                creatingClinic: { select: { name: true } },
+                verificationEvent: {
+                  include: {
+                    verifierStaff: { select: { fullName: true } },
+                  },
+                },
+              },
+            },
+          },
+        },
+        birthEvent: {
+          include: {
+            newbornOutcomes: {
+              orderBy: { outcomeIndex: "asc" },
+              include: {
+                childProfileProposal: true,
+                childProfile: { select: { id: true } },
+              },
+            },
+            birthReports: {
+              orderBy: { entry: { entryTimestamp: "asc" } },
+              include: {
+                entry: {
+                  include: {
+                    authorUser: {
+                      select: {
+                        email: true,
+                        mother: { select: { fullName: true } },
+                        clinicStaffIdentity: { select: { fullName: true } },
+                        clinicFacility: { select: { name: true } },
+                      },
+                    },
+                    creatingClinic: { select: { name: true } },
+                    verificationEvent: {
+                      include: {
+                        verifierStaff: { select: { fullName: true } },
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        },
       },
-    },
-  });
+    }),
+    prisma.maternalObstetricEntry.findFirst({
+      where: {
+        motherId,
+        isCurrent: true,
+      },
+      include: {
+        entry: {
+          include: {
+            authorUser: {
+              select: {
+                email: true,
+                mother: { select: { fullName: true } },
+                clinicStaffIdentity: { select: { fullName: true } },
+                clinicFacility: { select: { name: true } },
+              },
+            },
+            creatingClinic: { select: { name: true } },
+          },
+        },
+      },
+    }),
+  ]);
 
   if (!episode) {
     notFound();
   }
+
+  const obstetricSummary: SerializedObstetricSummary | null = currentObstetric
+    ? {
+        entryId: currentObstetric.entryId,
+        gravida: currentObstetric.gravida,
+        parity: currentObstetric.parity,
+        origin: currentObstetric.entry.origin,
+        authorName: resolveAuthorName(currentObstetric.entry.authorUser),
+        clinicName: currentObstetric.entry.creatingClinic?.name ?? null,
+      }
+    : null;
 
   const gestationalEstimate = computeEstimateFromDatingEntries(
     episode.currentState,
@@ -257,6 +292,7 @@ export default async function PregnancyDetailPage({
         datingEntries={datingEntries}
         ancContacts={ancContacts}
         birthInfo={birthInfo}
+        obstetricSummary={obstetricSummary}
       />
     </MotherShell>
   );

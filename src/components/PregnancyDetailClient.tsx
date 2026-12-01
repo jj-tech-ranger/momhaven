@@ -25,6 +25,7 @@ import type {
   ProposalState,
   RecordOrigin,
 } from "@/generated/prisma/client";
+import type { SerializedObstetricSummary } from "@/components/MotherObstetricForm";
 import { en } from "@/lib/i18n";
 import type { GestationalEstimate, VerificationStatus } from "@/lib/pregnancy";
 
@@ -113,6 +114,7 @@ interface PregnancyDetailClientProps {
   datingEntries: ReadonlyArray<SerializedDatingEntry>;
   ancContacts: ReadonlyArray<SerializedAncContact>;
   birthInfo: SerializedBirthInfo | null;
+  obstetricSummary?: SerializedObstetricSummary | null;
 }
 
 interface ApiErrorShape {
@@ -327,6 +329,7 @@ export function PregnancyDetailClient({
   datingEntries,
   ancContacts,
   birthInfo,
+  obstetricSummary = null,
 }: PregnancyDetailClientProps) {
   const router = useRouter();
   const isActive = pregnancy.currentState === "ACTIVE";
@@ -637,6 +640,29 @@ export function PregnancyDetailClient({
             ? ` · ${en.pregnancy.detail.closedPrefix}: ${pregnancy.closedAt}`
             : ""}
         </p>
+
+        {obstetricSummary ? (
+          <div className="mt-4 rounded-2xl border border-[#230A49]/10 bg-[var(--surface-lilac)]/50 p-3.5 text-xs">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="font-bold text-[var(--brand-plum)]">
+                {en.obstetric.heading}
+              </span>
+              <span className="font-semibold text-[var(--text-charcoal)]">
+                {en.obstetric.gravidaLabel}:{" "}
+                {obstetricSummary.gravida ?? en.obstetric.notRecorded} ·{" "}
+                {en.obstetric.parityLabel}:{" "}
+                {obstetricSummary.parity ?? en.obstetric.notRecorded}
+              </span>
+            </div>
+            <p className="mt-1 text-[var(--text-muted)]">
+              {obstetricSummary.origin === "CLINIC_RECORDED"
+                ? `${en.pregnancy.provenance.sourceClinic}${obstetricSummary.clinicName ? ` · ${obstetricSummary.clinicName}` : ""}`
+                : en.pregnancy.provenance.sourceMother}{" "}
+              · {en.pregnancy.provenance.authorPrefix}:{" "}
+              {obstetricSummary.authorName}
+            </p>
+          </div>
+        ) : null}
 
         {!isActive ? (
           <div className="mt-4 rounded-2xl bg-[var(--surface-lilac)] px-4 py-3 text-sm font-medium text-[var(--brand-plum)]">

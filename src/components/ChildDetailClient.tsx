@@ -286,6 +286,618 @@ function ClinicCorrectionRequestControl({
   );
 }
 
+function MotherImmunizationCorrectionControl({
+  imm,
+  onSaved,
+}: {
+  imm: SerializedChildImmunization;
+  onSaved: (message: string) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const [antigen, setAntigen] = useState<ImmunizationAntigen>(imm.antigen);
+  const [doseLabel, setDoseLabel] = useState(imm.doseLabel);
+  const [dateGiven, setDateGiven] = useState(imm.dateGiven);
+  const [nextVisitDate, setNextVisitDate] = useState(imm.nextVisitDate ?? "");
+  const [correctionReason, setCorrectionReason] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (saving) return;
+    setSaving(true);
+    setError(null);
+
+    try {
+      const response = await fetch(
+        `/api/mother/entries/${imm.entryId}/correct`,
+        {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({
+            correctionReason: correctionReason.trim(),
+            payload: {
+              antigen,
+              doseLabel: doseLabel.trim(),
+              dateGiven: dateGiven.trim(),
+              nextVisitDate:
+                nextVisitDate.trim().length > 0 ? nextVisitDate.trim() : null,
+            },
+          }),
+        },
+      );
+
+      if (response.ok) {
+        setOpen(false);
+        setCorrectionReason("");
+        onSaved(en.childDetail.correctOwnSavedNotice);
+        return;
+      }
+
+      const payload = (await response
+        .json()
+        .catch(() => null)) as ApiErrorShape | null;
+      setError(payload?.error?.message ?? en.common.unexpectedError);
+    } catch {
+      setError(en.common.networkError);
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <div className="mt-3">
+      {!open ? (
+        <button
+          type="button"
+          onClick={() => {
+            setAntigen(imm.antigen);
+            setDoseLabel(imm.doseLabel);
+            setDateGiven(imm.dateGiven);
+            setNextVisitDate(imm.nextVisitDate ?? "");
+            setCorrectionReason("");
+            setError(null);
+            setOpen(true);
+          }}
+          className="inline-flex min-h-9 items-center gap-1.5 rounded-full bg-[var(--surface-lilac)] px-3.5 py-1 text-xs font-semibold text-[var(--brand-plum)] transition-colors hover:bg-[var(--surface-lavender)]"
+        >
+          <PencilLine className="h-3.5 w-3.5" aria-hidden="true" />
+          <span>{en.childDetail.correctOwnButton}</span>
+        </button>
+      ) : (
+        <form
+          onSubmit={handleSubmit}
+          noValidate
+          className="space-y-3 rounded-2xl border border-[#5B21B6]/20 bg-[var(--surface-lilac)] p-3.5"
+        >
+          <p className="text-xs font-bold text-[var(--brand-plum)]">
+            {en.childDetail.correctOwnHeading}
+          </p>
+          <div aria-live="polite">
+            {error ? (
+              <div
+                role="alert"
+                className="flex items-start gap-2 rounded-xl border border-[var(--status-error-border)] bg-[var(--status-error-bg)] px-3 py-2 text-xs font-medium text-[var(--status-error-ink)]"
+              >
+                <AlertCircle
+                  className="mt-0.5 h-3.5 w-3.5 shrink-0"
+                  aria-hidden="true"
+                />
+                <span>{error}</span>
+              </div>
+            ) : null}
+          </div>
+
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div>
+              <label
+                htmlFor={`corr-imm-antigen-${imm.entryId}`}
+                className="block text-xs font-semibold text-[var(--brand-plum)]"
+              >
+                {en.childDetail.immunizations.antigenLabel}
+              </label>
+              <select
+                id={`corr-imm-antigen-${imm.entryId}`}
+                value={antigen}
+                onChange={(e) =>
+                  setAntigen(e.target.value as ImmunizationAntigen)
+                }
+                className="mh-input mt-1"
+              >
+                {ALLOWED_ANTIGEN_OPTIONS.map((item) => (
+                  <option key={item} value={item}>
+                    {en.childDetail.antigens[item]}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label
+                htmlFor={`corr-imm-dose-${imm.entryId}`}
+                className="block text-xs font-semibold text-[var(--brand-plum)]"
+              >
+                {en.childDetail.immunizations.doseLabel}
+              </label>
+              <input
+                id={`corr-imm-dose-${imm.entryId}`}
+                type="text"
+                required
+                value={doseLabel}
+                onChange={(e) => setDoseLabel(e.target.value)}
+                className="mh-input mt-1"
+              />
+            </div>
+            <div>
+              <label
+                htmlFor={`corr-imm-date-${imm.entryId}`}
+                className="block text-xs font-semibold text-[var(--brand-plum)]"
+              >
+                {en.childDetail.immunizations.dateGivenLabel}
+              </label>
+              <input
+                id={`corr-imm-date-${imm.entryId}`}
+                type="date"
+                required
+                value={dateGiven}
+                onChange={(e) => setDateGiven(e.target.value)}
+                className="mh-input mt-1"
+              />
+            </div>
+            <div>
+              <label
+                htmlFor={`corr-imm-next-${imm.entryId}`}
+                className="block text-xs font-semibold text-[var(--brand-plum)]"
+              >
+                {en.childDetail.immunizations.nextVisitLabel}
+              </label>
+              <input
+                id={`corr-imm-next-${imm.entryId}`}
+                type="date"
+                value={nextVisitDate}
+                onChange={(e) => setNextVisitDate(e.target.value)}
+                className="mh-input mt-1"
+              />
+            </div>
+          </div>
+
+          <div>
+            <label
+              htmlFor={`corr-imm-reason-${imm.entryId}`}
+              className="block text-xs font-semibold text-[var(--brand-plum)]"
+            >
+              {en.childDetail.correctOwnReasonLabel}
+            </label>
+            <input
+              id={`corr-imm-reason-${imm.entryId}`}
+              type="text"
+              required
+              value={correctionReason}
+              onChange={(e) => setCorrectionReason(e.target.value)}
+              placeholder={en.childDetail.correctOwnReasonPlaceholder}
+              className="mh-input mt-1"
+            />
+          </div>
+
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="submit"
+              disabled={saving}
+              className="mh-btn-primary text-xs"
+            >
+              {saving
+                ? en.childDetail.correctOwnSavingButton
+                : en.childDetail.correctOwnSaveButton}
+            </button>
+            <button
+              type="button"
+              disabled={saving}
+              onClick={() => setOpen(false)}
+              className="inline-flex min-h-10 items-center justify-center rounded-full bg-white px-4 py-1.5 text-xs font-semibold text-[var(--brand-plum)] hover:bg-[var(--surface-lavender)]"
+            >
+              {en.childDetail.correctOwnCancelButton}
+            </button>
+          </div>
+        </form>
+      )}
+    </div>
+  );
+}
+
+function MotherGrowthCorrectionControl({
+  point,
+  onSaved,
+}: {
+  point: GrowthPlotPoint;
+  onSaved: (message: string) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const [measuredDate, setMeasuredDate] = useState(point.measuredDate);
+  const [weightKg, setWeightKg] = useState(
+    point.weightKg !== null ? String(point.weightKg) : "",
+  );
+  const [lengthHeightCm, setLengthHeightCm] = useState(
+    point.lengthHeightCm !== null ? String(point.lengthHeightCm) : "",
+  );
+  const [correctionReason, setCorrectionReason] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (saving) return;
+    setSaving(true);
+    setError(null);
+
+    try {
+      const parsedWeight =
+        weightKg.trim().length > 0 ? Number(weightKg.trim()) : null;
+      const parsedLength =
+        lengthHeightCm.trim().length > 0 ? Number(lengthHeightCm.trim()) : null;
+
+      const response = await fetch(
+        `/api/mother/entries/${point.entryId}/correct`,
+        {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({
+            correctionReason: correctionReason.trim(),
+            payload: {
+              measuredDate: measuredDate.trim(),
+              weightKg:
+                parsedWeight !== null && Number.isFinite(parsedWeight)
+                  ? parsedWeight
+                  : null,
+              lengthHeightCm:
+                parsedLength !== null && Number.isFinite(parsedLength)
+                  ? parsedLength
+                  : null,
+            },
+          }),
+        },
+      );
+
+      if (response.ok) {
+        setOpen(false);
+        setCorrectionReason("");
+        onSaved(en.childDetail.correctOwnSavedNotice);
+        return;
+      }
+
+      const payload = (await response
+        .json()
+        .catch(() => null)) as ApiErrorShape | null;
+      setError(payload?.error?.message ?? en.common.unexpectedError);
+    } catch {
+      setError(en.common.networkError);
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <div className="mt-3">
+      {!open ? (
+        <button
+          type="button"
+          onClick={() => {
+            setMeasuredDate(point.measuredDate);
+            setWeightKg(point.weightKg !== null ? String(point.weightKg) : "");
+            setLengthHeightCm(
+              point.lengthHeightCm !== null ? String(point.lengthHeightCm) : "",
+            );
+            setCorrectionReason("");
+            setError(null);
+            setOpen(true);
+          }}
+          className="inline-flex min-h-9 items-center gap-1.5 rounded-full bg-[var(--surface-lilac)] px-3.5 py-1 text-xs font-semibold text-[var(--brand-plum)] transition-colors hover:bg-[var(--surface-lavender)]"
+        >
+          <PencilLine className="h-3.5 w-3.5" aria-hidden="true" />
+          <span>{en.childDetail.correctOwnButton}</span>
+        </button>
+      ) : (
+        <form
+          onSubmit={handleSubmit}
+          noValidate
+          className="space-y-3 rounded-2xl border border-[#5B21B6]/20 bg-[var(--surface-lilac)] p-3.5"
+        >
+          <p className="text-xs font-bold text-[var(--brand-plum)]">
+            {en.childDetail.correctOwnHeading}
+          </p>
+          <div aria-live="polite">
+            {error ? (
+              <div
+                role="alert"
+                className="flex items-start gap-2 rounded-xl border border-[var(--status-error-border)] bg-[var(--status-error-bg)] px-3 py-2 text-xs font-medium text-[var(--status-error-ink)]"
+              >
+                <AlertCircle
+                  className="mt-0.5 h-3.5 w-3.5 shrink-0"
+                  aria-hidden="true"
+                />
+                <span>{error}</span>
+              </div>
+            ) : null}
+          </div>
+
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+            <div>
+              <label
+                htmlFor={`corr-growth-date-${point.entryId}`}
+                className="block text-xs font-semibold text-[var(--brand-plum)]"
+              >
+                {en.childDetail.growth.measuredDateLabel}
+              </label>
+              <input
+                id={`corr-growth-date-${point.entryId}`}
+                type="date"
+                required
+                value={measuredDate}
+                onChange={(e) => setMeasuredDate(e.target.value)}
+                className="mh-input mt-1"
+              />
+            </div>
+            <div>
+              <label
+                htmlFor={`corr-growth-weight-${point.entryId}`}
+                className="block text-xs font-semibold text-[var(--brand-plum)]"
+              >
+                {en.childDetail.growth.colWeight}
+              </label>
+              <input
+                id={`corr-growth-weight-${point.entryId}`}
+                type="number"
+                inputMode="decimal"
+                min="0.1"
+                max="60"
+                step="0.01"
+                value={weightKg}
+                onChange={(e) => setWeightKg(e.target.value)}
+                className="mh-input mt-1"
+              />
+            </div>
+            <div>
+              <label
+                htmlFor={`corr-growth-length-${point.entryId}`}
+                className="block text-xs font-semibold text-[var(--brand-plum)]"
+              >
+                {en.childDetail.growth.colLength}
+              </label>
+              <input
+                id={`corr-growth-length-${point.entryId}`}
+                type="number"
+                inputMode="decimal"
+                min="10"
+                max="160"
+                step="0.1"
+                value={lengthHeightCm}
+                onChange={(e) => setLengthHeightCm(e.target.value)}
+                className="mh-input mt-1"
+              />
+            </div>
+          </div>
+
+          <div>
+            <label
+              htmlFor={`corr-growth-reason-${point.entryId}`}
+              className="block text-xs font-semibold text-[var(--brand-plum)]"
+            >
+              {en.childDetail.correctOwnReasonLabel}
+            </label>
+            <input
+              id={`corr-growth-reason-${point.entryId}`}
+              type="text"
+              required
+              value={correctionReason}
+              onChange={(e) => setCorrectionReason(e.target.value)}
+              placeholder={en.childDetail.correctOwnReasonPlaceholder}
+              className="mh-input mt-1"
+            />
+          </div>
+
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="submit"
+              disabled={saving}
+              className="mh-btn-primary text-xs"
+            >
+              {saving
+                ? en.childDetail.correctOwnSavingButton
+                : en.childDetail.correctOwnSaveButton}
+            </button>
+            <button
+              type="button"
+              disabled={saving}
+              onClick={() => setOpen(false)}
+              className="inline-flex min-h-10 items-center justify-center rounded-full bg-white px-4 py-1.5 text-xs font-semibold text-[var(--brand-plum)] hover:bg-[var(--surface-lavender)]"
+            >
+              {en.childDetail.correctOwnCancelButton}
+            </button>
+          </div>
+        </form>
+      )}
+    </div>
+  );
+}
+
+function MotherLifecycleCorrectionControl({
+  item,
+  entryId,
+  onSaved,
+}: {
+  item: SerializedChildLifecycleItem;
+  entryId: string;
+  onSaved: (message: string) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const [state, setState] = useState<"ACTIVE" | "DECEASED">(
+    item.state === "DECEASED" ? "ACTIVE" : "DECEASED",
+  );
+  const [effectiveDate, setEffectiveDate] = useState(item.effectiveDate);
+  const [correctionReason, setCorrectionReason] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (saving) return;
+    setSaving(true);
+    setError(null);
+
+    try {
+      const response = await fetch(`/api/mother/entries/${entryId}/correct`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          correctionReason: correctionReason.trim(),
+          payload: {
+            state,
+            effectiveDate: effectiveDate.trim(),
+          },
+        }),
+      });
+
+      if (response.ok) {
+        setOpen(false);
+        setCorrectionReason("");
+        onSaved(en.childDetail.correctOwnSavedNotice);
+        return;
+      }
+
+      const payload = (await response
+        .json()
+        .catch(() => null)) as ApiErrorShape | null;
+      setError(payload?.error?.message ?? en.common.unexpectedError);
+    } catch {
+      setError(en.common.networkError);
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <div className="mt-3">
+      {!open ? (
+        <button
+          type="button"
+          onClick={() => {
+            setState(item.state === "DECEASED" ? "ACTIVE" : "DECEASED");
+            setEffectiveDate(item.effectiveDate);
+            setCorrectionReason("");
+            setError(null);
+            setOpen(true);
+          }}
+          className="inline-flex min-h-9 items-center gap-1.5 rounded-full bg-[var(--surface-lilac)] px-3.5 py-1 text-xs font-semibold text-[var(--brand-plum)] transition-colors hover:bg-[var(--surface-lavender)]"
+        >
+          <PencilLine className="h-3.5 w-3.5" aria-hidden="true" />
+          <span>{en.childDetail.correctOwnButton}</span>
+        </button>
+      ) : (
+        <form
+          onSubmit={handleSubmit}
+          noValidate
+          className="space-y-3 rounded-2xl border border-[#5B21B6]/20 bg-[var(--surface-lilac)] p-3.5"
+        >
+          <p className="text-xs font-bold text-[var(--brand-plum)]">
+            {en.childDetail.correctOwnHeading}
+          </p>
+          <p className="text-xs leading-relaxed text-[var(--text-muted)]">
+            {en.childDetail.correctOwnReversalNote}
+          </p>
+          <div aria-live="polite">
+            {error ? (
+              <div
+                role="alert"
+                className="flex items-start gap-2 rounded-xl border border-[var(--status-error-border)] bg-[var(--status-error-bg)] px-3 py-2 text-xs font-medium text-[var(--status-error-ink)]"
+              >
+                <AlertCircle
+                  className="mt-0.5 h-3.5 w-3.5 shrink-0"
+                  aria-hidden="true"
+                />
+                <span>{error}</span>
+              </div>
+            ) : null}
+          </div>
+
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div>
+              <label
+                htmlFor={`corr-life-state-${entryId}`}
+                className="block text-xs font-semibold text-[var(--brand-plum)]"
+              >
+                {en.childDetail.correctOwnStateLabel}
+              </label>
+              <select
+                id={`corr-life-state-${entryId}`}
+                value={state}
+                onChange={(e) =>
+                  setState(e.target.value as "ACTIVE" | "DECEASED")
+                }
+                className="mh-input mt-1"
+              >
+                <option value="ACTIVE">{en.children.states.ACTIVE}</option>
+                <option value="DECEASED">{en.children.states.DECEASED}</option>
+              </select>
+            </div>
+            <div>
+              <label
+                htmlFor={`corr-life-date-${entryId}`}
+                className="block text-xs font-semibold text-[var(--brand-plum)]"
+              >
+                {en.childDetail.correctOwnEffectiveDateLabel}
+              </label>
+              <input
+                id={`corr-life-date-${entryId}`}
+                type="date"
+                required
+                value={effectiveDate}
+                onChange={(e) => setEffectiveDate(e.target.value)}
+                className="mh-input mt-1"
+              />
+            </div>
+          </div>
+
+          <div>
+            <label
+              htmlFor={`corr-life-reason-${entryId}`}
+              className="block text-xs font-semibold text-[var(--brand-plum)]"
+            >
+              {en.childDetail.correctOwnReasonLabel}
+            </label>
+            <input
+              id={`corr-life-reason-${entryId}`}
+              type="text"
+              required
+              value={correctionReason}
+              onChange={(e) => setCorrectionReason(e.target.value)}
+              placeholder={en.childDetail.correctOwnReasonPlaceholder}
+              className="mh-input mt-1"
+            />
+          </div>
+
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="submit"
+              disabled={saving}
+              className="mh-btn-primary text-xs"
+            >
+              {saving
+                ? en.childDetail.correctOwnSavingButton
+                : en.childDetail.correctOwnSaveButton}
+            </button>
+            <button
+              type="button"
+              disabled={saving}
+              onClick={() => setOpen(false)}
+              className="inline-flex min-h-10 items-center justify-center rounded-full bg-white px-4 py-1.5 text-xs font-semibold text-[var(--brand-plum)] hover:bg-[var(--surface-lavender)]"
+            >
+              {en.childDetail.correctOwnCancelButton}
+            </button>
+          </div>
+        </form>
+      )}
+    </div>
+  );
+}
+
 export function ChildDetailClient({
   child,
   lifecycleHistory,
@@ -849,6 +1461,14 @@ export function ChildDetailClient({
                       entryId={imm.entryId}
                       onSubmitted={(msg) => setStatusNotice(msg)}
                     />
+                  ) : imm.origin === "MOTHER_REPORTED" ? (
+                    <MotherImmunizationCorrectionControl
+                      imm={imm}
+                      onSaved={(msg) => {
+                        setStatusNotice(msg);
+                        router.refresh();
+                      }}
+                    />
                   ) : null}
                 </article>
               ))}
@@ -1070,6 +1690,48 @@ export function ChildDetailClient({
                       ))}
                   </div>
                 ) : null}
+
+                {growthMeasurements.some(
+                  (m) => m.origin === "MOTHER_REPORTED",
+                ) ? (
+                  <div className="space-y-2.5 pt-1">
+                    {growthMeasurements
+                      .filter((m) => m.origin === "MOTHER_REPORTED")
+                      .map((m) => (
+                        <article
+                          key={m.entryId}
+                          className="rounded-2xl border border-[#230A49]/10 bg-white p-4"
+                        >
+                          <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                            <span className="font-bold text-[var(--brand-plum)]">
+                              {m.measuredDate} ({m.elapsedAgeLabel})
+                            </span>
+                            <span className="font-semibold text-[var(--text-charcoal)]">
+                              {m.weightKg !== null ? `${m.weightKg} kg` : "—"} ·{" "}
+                              {m.lengthHeightCm !== null
+                                ? `${m.lengthHeightCm} cm`
+                                : "—"}
+                            </span>
+                          </div>
+                          <div className="mt-2">
+                            <ProvenancePills
+                              origin={m.origin}
+                              authorName={m.authorName}
+                              clinicName={m.clinicName}
+                              verificationStatus={m.verificationStatus}
+                            />
+                          </div>
+                          <MotherGrowthCorrectionControl
+                            point={m}
+                            onSaved={(msg) => {
+                              setStatusNotice(msg);
+                              router.refresh();
+                            }}
+                          />
+                        </article>
+                      ))}
+                  </div>
+                ) : null}
               </div>
             )}
           </div>
@@ -1124,6 +1786,17 @@ export function ChildDetailClient({
                     <ClinicCorrectionRequestControl
                       entryId={item.entryId}
                       onSubmitted={(msg) => setStatusNotice(msg)}
+                    />
+                  ) : item.origin === "MOTHER_REPORTED" &&
+                    item.isCurrent &&
+                    item.entryId ? (
+                    <MotherLifecycleCorrectionControl
+                      item={item}
+                      entryId={item.entryId}
+                      onSaved={(msg) => {
+                        setStatusNotice(msg);
+                        router.refresh();
+                      }}
                     />
                   ) : null}
                 </article>

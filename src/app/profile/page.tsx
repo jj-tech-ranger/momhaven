@@ -3,13 +3,20 @@ import {
   Building2,
   ChevronRight,
   ClipboardCheck,
+  HelpCircle,
+  KeyRound,
   Share2,
   SlidersHorizontal,
   UserCircle2,
 } from "lucide-react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import {
+  MotherObstetricForm,
+  type SerializedObstetricSummary,
+} from "@/components/MotherObstetricForm";
 import { MotherShell } from "@/components/MotherShell";
+import { SignOutButton } from "@/components/SignOutButton";
 import {
   CorrectionRequestState,
   GrantState,
@@ -17,7 +24,7 @@ import {
   UserRole,
 } from "@/generated/prisma/client";
 import { en } from "@/lib/i18n";
-import { formatDateOnly } from "@/lib/pregnancy";
+import { formatDateOnly, resolveAuthorName } from "@/lib/pregnancy";
 import { prisma } from "@/lib/prisma";
 import { getServerSessionUser } from "@/lib/server-auth";
 
@@ -39,6 +46,7 @@ export default async function MotherProfilePage() {
 
   const [
     mother,
+    currentObstetric,
     activeClinicCount,
     activeGrantCount,
     unreadCount,
@@ -50,6 +58,27 @@ export default async function MotherProfilePage() {
         fullName: true,
         dateOfBirth: true,
         phone: true,
+      },
+    }),
+    prisma.maternalObstetricEntry.findFirst({
+      where: {
+        motherId,
+        isCurrent: true,
+      },
+      include: {
+        entry: {
+          include: {
+            authorUser: {
+              select: {
+                email: true,
+                mother: { select: { fullName: true } },
+                clinicStaffIdentity: { select: { fullName: true } },
+                clinicFacility: { select: { name: true } },
+              },
+            },
+            creatingClinic: { select: { name: true } },
+          },
+        },
       },
     }),
     prisma.clinicRelationship.count({
@@ -77,6 +106,17 @@ export default async function MotherProfilePage() {
       },
     }),
   ]);
+
+  const serializedObstetric: SerializedObstetricSummary | null = currentObstetric
+    ? {
+        entryId: currentObstetric.entryId,
+        gravida: currentObstetric.gravida,
+        parity: currentObstetric.parity,
+        origin: currentObstetric.entry.origin,
+        authorName: resolveAuthorName(currentObstetric.entry.authorUser),
+        clinicName: currentObstetric.entry.creatingClinic?.name ?? null,
+      }
+    : null;
 
   return (
     <MotherShell activeTab="profile">
@@ -134,6 +174,8 @@ export default async function MotherProfilePage() {
               </dd>
             </div>
           </dl>
+
+          <MotherObstetricForm current={serializedObstetric} />
         </section>
 
         <section aria-labelledby="profile-access-heading" className="space-y-3">
@@ -280,6 +322,52 @@ export default async function MotherProfilePage() {
               aria-hidden="true"
             />
           </Link>
+
+          <Link
+            href="/help"
+            className="mh-card-soft flex items-center gap-4 p-5 transition-colors hover:bg-[var(--surface-lilac)]/60"
+          >
+            <div className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[var(--surface-lavender)] text-[var(--brand-royal)]">
+              <HelpCircle className="h-5 w-5" aria-hidden="true" />
+            </div>
+            <div className="min-w-0 flex-1">
+              <h3 className="text-base font-bold text-[var(--brand-plum)]">
+                {en.help.profileCardTitle}
+              </h3>
+              <p className="mt-1 text-xs leading-relaxed text-[var(--text-muted)]">
+                {en.help.profileCardBody}
+              </p>
+            </div>
+            <ChevronRight
+              className="h-5 w-5 shrink-0 text-[var(--brand-plum)]"
+              aria-hidden="true"
+            />
+          </Link>
+        </section>
+
+        <section
+          aria-labelledby="profile-account-heading"
+          className="mh-card p-6"
+        >
+          <h2
+            id="profile-account-heading"
+            className="text-base font-bold text-[var(--brand-plum)]"
+          >
+            {en.help.accountSettingsHeading}
+          </h2>
+          <p className="mt-1 text-xs leading-relaxed text-[var(--text-muted)]">
+            {en.help.resetPasswordHint}
+          </p>
+          <div className="mt-4 flex flex-wrap items-center gap-3">
+            <Link
+              href="/forgot-password"
+              className="inline-flex min-h-11 items-center gap-2 rounded-full border border-[#230A49]/20 bg-white px-4 py-2 text-sm font-semibold text-[var(--brand-plum)] transition-colors hover:bg-[var(--surface-lilac)]"
+            >
+              <KeyRound className="h-4 w-4" aria-hidden="true" />
+              <span>{en.help.resetPasswordLink}</span>
+            </Link>
+            <SignOutButton className="inline-flex min-h-11 items-center justify-center rounded-full bg-[var(--surface-lilac)] px-5 py-2 text-sm font-semibold text-[var(--brand-plum)] transition-colors hover:bg-[var(--surface-lavender)] disabled:cursor-not-allowed disabled:opacity-60" />
+          </div>
         </section>
       </div>
     </MotherShell>

@@ -770,7 +770,18 @@
       "deathSavingButton": "Saving...",
       "cancelButton": "Cancel",
       "deathSavedNotice": "Child status updated and planned reminders cancelled."
-    }
+    },
+    "correctOwnButton": "Correct entry",
+    "correctOwnHeading": "Correct your entry",
+    "correctOwnReasonLabel": "Reason for correction",
+    "correctOwnReasonPlaceholder": "e.g. Updated from child health booklet",
+    "correctOwnSaveButton": "Save correction",
+    "correctOwnSavingButton": "Saving...",
+    "correctOwnCancelButton": "Cancel",
+    "correctOwnSavedNotice": "Correction saved. Your original entry remains preserved in history.",
+    "correctOwnStateLabel": "Child status",
+    "correctOwnEffectiveDateLabel": "Effective date",
+    "correctOwnReversalNote": "Reversing a deceased status back to active does not restore reminders that were already cancelled."
   },
   "clinicRecords": {
     "navLabel": "Granted Records",
@@ -1014,5 +1025,47 @@
       "EXPIRED": "Date passed"
     },
     "cancelButton": "Cancel"
+  },
+  "obstetric": {
+    "heading": "Obstetric summary",
+    "subtitle": "Optional total number of pregnancies (gravida) and births (parity).",
+    "addButton": "Add gravida & parity",
+    "updateButton": "Update gravida & parity",
+    "gravidaLabel": "Gravida (pregnancies)",
+    "parityLabel": "Parity (births)",
+    "notRecorded": "Not recorded",
+    "emptyText": "No gravida or parity recorded yet.",
+    "reasonLabel": "Reason for update",
+    "reasonPlaceholder": "e.g. Updated after clinic review",
+    "saveButton": "Save obstetric summary",
+    "savingButton": "Saving...",
+    "cancelButton": "Cancel",
+    "savedNotice": "Obstetric summary saved. Earlier entries remain in history."
+  },
+  "help": {
+    "profileCardTitle": "Help & support",
+    "profileCardBody": "Learn how MomHaven works, what record labels mean, and how sharing stays in your control.",
+    "accountSettingsHeading": "Account settings",
+    "resetPasswordLink": "Reset password",
+    "resetPasswordHint": "Use the password reset flow to set a new password for your account.",
+    "backToProfile": "Back to Profile",
+    "title": "Help & support",
+    "subtitle": "Plain-English guide to keeping your records, managing clinic sharing, and reading entry labels in MomHaven.",
+    "howItWorksHeading": "How MomHaven works",
+    "recordsTitle": "Your maternal and child records",
+    "recordsBody": "MomHaven lets you keep pregnancy dating, antenatal visits, birth reports, child immunizations, and child growth measurements in one private record. Past entries are preserved when corrections are made so your full history stays intact.",
+    "sharingTitle": "Clinic connections and sharing",
+    "sharingBody": "Clinics can only see a pregnancy or child record after you approve a clinic connection and actively share that record with them. You can stop sharing or end a clinic connection at any time, and access ends immediately.",
+    "remindersTitle": "Visit reminders",
+    "remindersBody": "You can create personal reminders or view next-visit reminders added by a connected clinic on a shared record. You control your in-app and email reminder settings, including quiet hours and opting out.",
+    "labelsHeading": "Understanding entry labels",
+    "motherReportedLabel": "Mother-reported",
+    "motherReportedBody": "Information you entered yourself in your MomHaven account. You can add a linked correction to your own entries if something needs updating.",
+    "clinicRecordedLabel": "Clinic-recorded",
+    "clinicRecordedBody": "Information entered by a healthcare worker at a clinic you shared a record with. If something looks incorrect, you can send a correction request to that clinic.",
+    "verifiedLabel": "Verified",
+    "verifiedBody": "A clinic-recorded entry that has been reviewed and marked as verified by that clinic's designated verifier. New clinic entries start as unverified until reviewed.",
+    "careNoticeHeading": "Record-keeping notice",
+    "careNoticeBody": "MomHaven is a personal record-keeping tool designed to help you organise your pregnancy and child health history. It does not provide medical advice, clinical interpretation, or diagnoses, and it does not replace care from a qualified healthcare professional."
   }
 }

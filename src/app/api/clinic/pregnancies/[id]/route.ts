@@ -186,6 +186,33 @@ export async function GET(request: Request, context: RouteContext) {
         return null;
       }
 
+      const currentObstetric = await tx.maternalObstetricEntry.findFirst({
+        where: {
+          motherId: episode.mother.id,
+          isCurrent: true,
+        },
+        include: {
+          entry: {
+            include: {
+              authorUser: {
+                select: {
+                  email: true,
+                  mother: { select: { fullName: true } },
+                  clinicStaffIdentity: { select: { fullName: true } },
+                  clinicFacility: { select: { name: true } },
+                },
+              },
+              creatingClinic: { select: { name: true } },
+              verificationEvent: {
+                include: {
+                  verifierStaff: { select: { fullName: true } },
+                },
+              },
+            },
+          },
+        },
+      });
+
       const correctionRequests = await tx.correctionRequest.findMany({
         where: {
           responsibleClinicId: clinicId,
@@ -234,6 +261,20 @@ export async function GET(request: Request, context: RouteContext) {
           email: episode.mother.user.email,
           phone: episode.mother.phone,
         },
+        obstetricSummary: currentObstetric
+          ? {
+              entryId: currentObstetric.entryId,
+              gravida: currentObstetric.gravida,
+              parity: currentObstetric.parity,
+              origin: currentObstetric.entry.origin,
+              authorName: resolveAuthorName(currentObstetric.entry.authorUser),
+              clinicName: currentObstetric.entry.creatingClinic?.name ?? null,
+              verificationStatus: deriveVerificationStatus(
+                currentObstetric.entry.origin,
+                currentObstetric.entry.verificationEvent !== null,
+              ),
+            }
+          : null,
         gestationalEstimate,
         datingEntries: episode.datingEntries.map((d) => ({
           id: d.id,
