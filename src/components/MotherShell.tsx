@@ -37,7 +37,7 @@ const NAV_ITEMS: ReadonlyArray<NavItem> = [
   {
     id: "reminders",
     label: en.motherNav.reminders,
-    href: "/home#reminders",
+    href: "/reminders",
     icon: Bell,
   },
   {
@@ -61,6 +61,12 @@ function resolveActiveTab(
       pathname.startsWith("/children/")
     ) {
       return "journey";
+    }
+    if (
+      pathname === "/reminders" ||
+      pathname.startsWith("/reminders/")
+    ) {
+      return "reminders";
     }
     if (
       pathname === "/profile" ||

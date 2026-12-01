@@ -1,6 +1,7 @@
 import {
   ArrowRight,
   Building2,
+  CalendarClock,
   ClipboardCheck,
   FolderHeart,
   Users,
@@ -266,7 +267,7 @@ export default async function ClinicWorkspacePage() {
             </Link>
           </div>
         ) : (
-          <div className="mt-4 grid gap-5 sm:grid-cols-2">
+          <div className="mt-4 grid gap-5 sm:grid-cols-3">
             <Link
               href="/clinic/records"
               className="mh-card-soft flex flex-col justify-between p-6 transition-colors hover:bg-[var(--surface-lilac)]/50"
@@ -319,6 +320,27 @@ export default async function ClinicWorkspacePage() {
               </div>
               <div className="mt-5 flex items-center justify-between text-xs font-semibold text-[var(--brand-purple)]">
                 <span>{en.clinicRecords.correctionsNavLabel}</span>
+                <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              </div>
+            </Link>
+
+            <Link
+              href="/clinic/reminders"
+              className="mh-card-soft flex flex-col justify-between p-6 transition-colors hover:bg-[var(--surface-lilac)]/50"
+            >
+              <div>
+                <div className="inline-flex h-11 w-11 items-center justify-center rounded-2xl bg-[var(--surface-lavender)] text-[var(--brand-royal)]">
+                  <CalendarClock className="h-5 w-5" aria-hidden="true" />
+                </div>
+                <h3 className="mt-4 text-lg font-bold text-[var(--brand-plum)]">
+                  {en.clinicReminders.cardTitle}
+                </h3>
+                <p className="mt-2 text-sm leading-relaxed text-[var(--text-muted)]">
+                  {en.clinicReminders.cardBody}
+                </p>
+              </div>
+              <div className="mt-5 flex items-center justify-between text-xs font-semibold text-[var(--brand-purple)]">
+                <span>{en.clinicReminders.navLabel}</span>
                 <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </div>
             </Link>

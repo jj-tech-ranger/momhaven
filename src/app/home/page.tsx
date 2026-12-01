@@ -14,14 +14,18 @@ import {
   PregnancyState,
   ProposalState,
   RecordOrigin,
+  ReminderPlanState,
   UserRole,
 } from "@/generated/prisma/client";
+import { todayInNairobi } from "@/lib/clock";
 import { en } from "@/lib/i18n";
 import {
   computeEstimateFromDatingEntries,
   formatDateOnly,
+  parseIsoDateOnly,
 } from "@/lib/pregnancy";
 import { prisma } from "@/lib/prisma";
+import { toNairobiDateIso, toNairobiTimeHHMM } from "@/lib/reminders";
 import { getServerSessionUser } from "@/lib/server-auth";
 
 function extractFirstName(fullName: string | undefined, fallback: string): string {
@@ -43,55 +47,79 @@ export default async function MotherHomePage() {
     redirect("/clinic");
   }
 
-  const [mother, activePregnancy, confirmedChildrenCount, pendingProposalsCount] =
-    await Promise.all([
-      user.motherId
-        ? prisma.mother.findUnique({
-            where: { id: user.motherId },
-            select: { fullName: true },
-          })
-        : Promise.resolve(null),
-      user.motherId
-        ? prisma.pregnancyEpisode.findFirst({
-            where: {
-              motherId: user.motherId,
-              currentState: PregnancyState.ACTIVE,
-            },
-            include: {
-              datingEntries: {
-                where: { isCurrent: true },
-                include: {
-                  entry: {
-                    include: {
-                      creatingClinic: { select: { name: true } },
-                    },
+  const todayUtcMidnight = parseIsoDateOnly(todayInNairobi());
+  const nairobiTodayStartUtc = todayUtcMidnight
+    ? new Date(todayUtcMidnight.getTime() - 3 * 60 * 60 * 1000)
+    : new Date();
+
+  const [
+    mother,
+    activePregnancy,
+    confirmedChildrenCount,
+    pendingProposalsCount,
+    nextReminder,
+  ] = await Promise.all([
+    user.motherId
+      ? prisma.mother.findUnique({
+          where: { id: user.motherId },
+          select: { fullName: true },
+        })
+      : Promise.resolve(null),
+    user.motherId
+      ? prisma.pregnancyEpisode.findFirst({
+          where: {
+            motherId: user.motherId,
+            currentState: PregnancyState.ACTIVE,
+          },
+          include: {
+            datingEntries: {
+              where: { isCurrent: true },
+              include: {
+                entry: {
+                  include: {
+                    creatingClinic: { select: { name: true } },
                   },
                 },
               },
-              _count: {
-                select: {
-                  ancContacts: {
-                    where: { isCurrent: true },
-                  },
+            },
+            _count: {
+              select: {
+                ancContacts: {
+                  where: { isCurrent: true },
                 },
               },
             },
-          })
-        : Promise.resolve(null),
-      user.motherId
-        ? prisma.childProfile.count({
-            where: { motherId: user.motherId },
-          })
-        : Promise.resolve(0),
-      user.motherId
-        ? prisma.childProfileProposal.count({
-            where: {
-              motherId: user.motherId,
-              state: ProposalState.PENDING,
-            },
-          })
-        : Promise.resolve(0),
-    ]);
+          },
+        })
+      : Promise.resolve(null),
+    user.motherId
+      ? prisma.childProfile.count({
+          where: { motherId: user.motherId },
+        })
+      : Promise.resolve(0),
+    user.motherId
+      ? prisma.childProfileProposal.count({
+          where: {
+            motherId: user.motherId,
+            state: ProposalState.PENDING,
+          },
+        })
+      : Promise.resolve(0),
+    user.motherId
+      ? prisma.reminderPlan.findFirst({
+          where: {
+            motherId: user.motherId,
+            state: ReminderPlanState.PLANNED,
+            motherCompletion: null,
+            visitScheduledFor: { gte: nairobiTodayStartUtc },
+          },
+          orderBy: { visitScheduledFor: "asc" },
+          include: {
+            creatingClinic: { select: { name: true } },
+          },
+        })
+      : Promise.resolve(null),
+  ]);
 
   const firstName = extractFirstName(mother?.fullName, user.email);
 
@@ -131,7 +159,7 @@ export default async function MotherHomePage() {
       icon: Baby,
     },
     {
-      href: "#reminders",
+      href: "/reminders",
       label: en.motherHome.quickActions.reminders,
       icon: Bell,
     },
@@ -358,15 +386,50 @@ export default async function MotherHomePage() {
               <Calendar className="h-5 w-5" aria-hidden="true" />
             </div>
             <div className="min-w-0 flex-1">
-              <h2 className="text-lg font-bold text-[var(--brand-plum)]">
-                {en.motherHome.reminderCard.title}
-              </h2>
-              <p className="mt-1 text-sm font-semibold text-[var(--text-charcoal)]">
-                {en.motherHome.reminderCard.emptyTitle}
-              </p>
-              <p className="mt-1 text-sm leading-relaxed text-[var(--text-muted)]">
-                {en.motherHome.reminderCard.emptyBody}
-              </p>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 className="text-lg font-bold text-[var(--brand-plum)]">
+                  {en.motherHome.reminderCard.title}
+                </h2>
+                {nextReminder ? (
+                  <span className="inline-flex items-center rounded-full bg-[var(--surface-lavender)] px-2.5 py-0.5 text-xs font-semibold text-[var(--brand-plum)]">
+                    {nextReminder.creatingClinic
+                      ? `${en.reminders.sourceClinic} · ${nextReminder.creatingClinic.name}`
+                      : en.reminders.sourceMother}
+                  </span>
+                ) : null}
+              </div>
+
+              {nextReminder ? (
+                <div className="mt-2 space-y-1.5">
+                  <p className="text-sm font-bold text-[var(--brand-plum)]">
+                    {nextReminder.title}
+                  </p>
+                  <p className="text-xs font-semibold text-[var(--text-charcoal)]">
+                    {toNairobiDateIso(nextReminder.visitScheduledFor)} ·{" "}
+                    {toNairobiTimeHHMM(nextReminder.visitScheduledFor)}{" "}
+                    {en.reminders.eatLabel}
+                  </p>
+                </div>
+              ) : (
+                <>
+                  <p className="mt-1 text-sm font-semibold text-[var(--text-charcoal)]">
+                    {en.motherHome.reminderCard.emptyTitle}
+                  </p>
+                  <p className="mt-1 text-sm leading-relaxed text-[var(--text-muted)]">
+                    {en.motherHome.reminderCard.emptyBody}
+                  </p>
+                </>
+              )}
+
+              <div className="mt-3.5">
+                <Link
+                  href="/reminders"
+                  className="inline-flex items-center gap-1.5 text-xs font-bold text-[var(--brand-purple)] hover:text-[var(--brand-plum)]"
+                >
+                  <span>{en.reminders.openRemindersCta}</span>
+                  <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                </Link>
+              </div>
             </div>
           </div>
         </section>

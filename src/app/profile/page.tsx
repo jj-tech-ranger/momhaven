@@ -4,6 +4,7 @@ import {
   ChevronRight,
   ClipboardCheck,
   Share2,
+  SlidersHorizontal,
   UserCircle2,
 } from "lucide-react";
 import Link from "next/link";
@@ -221,6 +222,27 @@ export default async function MotherProfilePage() {
               </div>
               <p className="mt-1 text-xs leading-relaxed text-[var(--text-muted)]">
                 {en.motherCorrections.profileCardBody}
+              </p>
+            </div>
+            <ChevronRight
+              className="h-5 w-5 shrink-0 text-[var(--brand-plum)]"
+              aria-hidden="true"
+            />
+          </Link>
+
+          <Link
+            href="/reminders/preferences"
+            className="mh-card-soft flex items-center gap-4 p-5 transition-colors hover:bg-[var(--surface-lilac)]/60"
+          >
+            <div className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[var(--surface-lavender)] text-[var(--brand-royal)]">
+              <SlidersHorizontal className="h-5 w-5" aria-hidden="true" />
+            </div>
+            <div className="min-w-0 flex-1">
+              <h3 className="text-base font-bold text-[var(--brand-plum)]">
+                {en.reminderPrefs.profileCardTitle}
+              </h3>
+              <p className="mt-1 text-xs leading-relaxed text-[var(--text-muted)]">
+                {en.reminderPrefs.profileCardBody}
               </p>
             </div>
             <ChevronRight

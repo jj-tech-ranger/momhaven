@@ -43,6 +43,10 @@ export function ClinicShell({
           href: "/clinic/correction-requests",
           label: en.clinicRecords.correctionsNavLabel,
         },
+        {
+          href: "/clinic/reminders",
+          label: en.clinicReminders.navLabel,
+        },
       ];
 
   return (
