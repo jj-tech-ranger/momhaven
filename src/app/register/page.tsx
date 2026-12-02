@@ -56,7 +56,7 @@ export default function RegisterPage() {
         }),
       });
 
-      if (response.status === 201 || response.status === 200) {
+      if (response.ok) {
         router.push("/verify-email?sent=1");
         return;
       }
@@ -341,15 +341,26 @@ export default function RegisterPage() {
             </button>
           </form>
 
-          <p className="mt-6 border-t border-purple-950/10 pt-5 text-center text-sm text-[var(--text-muted)]">
-            {en.register.alreadyHaveAccount}{" "}
-            <Link
-              href="/login"
-              className="font-semibold text-[var(--brand-purple)] underline underline-offset-4 hover:text-[var(--brand-plum)]"
-            >
-              {en.register.signInLink}
-            </Link>
-          </p>
+          <div className="mt-6 space-y-2 border-t border-purple-950/10 pt-5 text-center text-sm text-[var(--text-muted)]">
+            <p>
+              {en.register.alreadyHaveAccount}{" "}
+              <Link
+                href="/login"
+                className="font-semibold text-[var(--brand-purple)] underline underline-offset-4 hover:text-[var(--brand-plum)]"
+              >
+                {en.register.signInLink}
+              </Link>
+            </p>
+            <p>
+              {en.register.needVerificationPrompt}{" "}
+              <Link
+                href="/verify-email"
+                className="font-semibold text-[var(--brand-purple)] underline underline-offset-4 hover:text-[var(--brand-plum)]"
+              >
+                {en.register.resendVerificationLink}
+              </Link>
+            </p>
+          </div>
         </section>
       </main>
     </div>

@@ -10,7 +10,14 @@ import { verifySameOrigin } from "@/lib/auth-guard";
 import { systemClock } from "@/lib/clock";
 import { hashPassword, hashToken } from "@/lib/crypto";
 import { prisma } from "@/lib/prisma";
+import {
+  checkRateLimit,
+  getClientIp,
+  rateLimitExceededResponse,
+} from "@/lib/rate-limit";
 import { buildClearSessionCookie } from "@/lib/session";
+
+const RATE_WINDOW_MS = 60_000;
 
 const passwordResetConfirmSchema = z.object({
   token: z.string().trim().min(1, "Reset token is required."),
@@ -30,6 +37,16 @@ export async function POST(request: Request) {
       "This request could not be processed.",
       403,
     );
+  }
+
+  const clientIp = getClientIp(request);
+  const ipLimit = checkRateLimit({
+    key: `auth:pw-reset-confirm:ip:${clientIp}`,
+    limit: 10,
+    windowMs: RATE_WINDOW_MS,
+  });
+  if (!ipLimit.allowed) {
+    return rateLimitExceededResponse(ipLimit.retryAfterSeconds);
   }
 
   let body: unknown;

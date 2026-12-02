@@ -1,6 +1,11 @@
 import { Resend } from "resend";
 
-export type EmailDeliveryMode = "resend" | "console" | "blocked_allowlist";
+export type EmailDeliveryMode =
+  | "resend"
+  | "console"
+  | "blocked_allowlist"
+  | "unconfigured"
+  | "error";
 
 export interface SendNeutralEmailParams {
   to: string;
@@ -18,6 +23,16 @@ export interface NeutralEmailContent {
   text: string;
 }
 
+export type TestEmailObserver = (params: SendNeutralEmailParams) => void;
+
+let testEmailObserver: TestEmailObserver | null = null;
+
+export function setTestEmailObserver(observer: TestEmailObserver | null): void {
+  if (process.env.NODE_ENV === "test") {
+    testEmailObserver = observer;
+  }
+}
+
 function parseAllowlist(rawValue: string | undefined): Set<string> {
   if (!rawValue) {
     return new Set<string>();
@@ -31,12 +46,24 @@ function parseAllowlist(rawValue: string | undefined): Set<string> {
   );
 }
 
+function redactAuthLinksForConsole(text: string): string {
+  if (/https?:\/\/|token=/i.test(text)) {
+    return "[redacted auth link]";
+  }
+  return text;
+}
+
 export async function sendNeutralEmail(
   params: SendNeutralEmailParams,
 ): Promise<SendNeutralEmailResult> {
+  if (process.env.NODE_ENV === "test" && testEmailObserver) {
+    testEmailObserver(params);
+  }
+
   const apiKey = process.env.RESEND_API_KEY?.trim() ?? "";
   const from = process.env.RESEND_FROM_EMAIL?.trim() ?? "";
   const isSyntheticMode = process.env.SYNTHETIC_MODE === "true";
+  const isProduction = process.env.NODE_ENV === "production";
 
   if (apiKey.length > 0 && from.length > 0) {
     if (isSyntheticMode) {
@@ -49,23 +76,40 @@ export async function sendNeutralEmail(
       }
     }
 
-    const resend = new Resend(apiKey);
-    const result = await resend.emails.send({
-      from,
-      to: params.to,
-      subject: params.subject,
-      text: params.text,
-    });
+    try {
+      const resend = new Resend(apiKey);
+      const result = await resend.emails.send({
+        from,
+        to: params.to,
+        subject: params.subject,
+        text: params.text,
+      });
 
-    if (result.error) {
-      throw new Error(`Email delivery failed: ${result.error.message}`);
+      if (result.error) {
+        console.error(
+          `[MomHaven Email Error] Provider rejected message for ${params.to}: ${result.error.name}`,
+        );
+        return { delivered: false, mode: "error" };
+      }
+
+      return { delivered: true, mode: "resend" };
+    } catch {
+      console.error(
+        `[MomHaven Email Error] Unexpected transport failure for ${params.to}.`,
+      );
+      return { delivered: false, mode: "error" };
     }
+  }
 
-    return { delivered: true, mode: "resend" };
+  if (isProduction) {
+    console.error(
+      "[MomHaven Email Error] Email transport is unconfigured in production.",
+    );
+    return { delivered: false, mode: "unconfigured" };
   }
 
   console.info(
-    `[MomHaven Dev Email] To: ${params.to} | Subject: ${params.subject} | Body: ${params.text}`,
+    `[MomHaven Dev Email] To: ${params.to} | Subject: ${params.subject} | Body: ${redactAuthLinksForConsole(params.text)}`,
   );
   return { delivered: true, mode: "console" };
 }

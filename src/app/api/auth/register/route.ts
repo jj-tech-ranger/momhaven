@@ -16,10 +16,16 @@ import { systemClock, todayInNairobi } from "@/lib/clock";
 import { generateOpaqueToken, hashPassword, hashToken } from "@/lib/crypto";
 import { buildVerificationEmail, sendNeutralEmail } from "@/lib/email";
 import { prisma } from "@/lib/prisma";
+import {
+  checkRateLimit,
+  getClientIp,
+  rateLimitExceededResponse,
+} from "@/lib/rate-limit";
 
 const VERIFICATION_TOKEN_TTL_MS = 24 * 60 * 60 * 1000;
-const NEUTRAL_EXISTING_MESSAGE =
-  "If your details can be registered, we have sent a verification link to your email.";
+const RATE_WINDOW_MS = 60_000;
+const NEUTRAL_REGISTRATION_MESSAGE =
+  "If your details are eligible, a verification email has been sent. Please check your inbox.";
 
 function isValidCalendarDate(dateString: string): boolean {
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateString);
@@ -87,6 +93,16 @@ export async function POST(request: Request) {
     );
   }
 
+  const clientIp = getClientIp(request);
+  const ipLimit = checkRateLimit({
+    key: `auth:register:ip:${clientIp}`,
+    limit: 10,
+    windowMs: RATE_WINDOW_MS,
+  });
+  if (!ipLimit.allowed) {
+    return rateLimitExceededResponse(ipLimit.retryAfterSeconds);
+  }
+
   let body: unknown;
   try {
     body = await request.json();
@@ -106,6 +122,15 @@ export async function POST(request: Request) {
 
   const { fullName, dateOfBirth, email, phone, password, inviteCode } =
     parsed.data;
+
+  const emailLimit = checkRateLimit({
+    key: `auth:register:email:${email}`,
+    limit: 5,
+    windowMs: RATE_WINDOW_MS,
+  });
+  if (!emailLimit.allowed) {
+    return rateLimitExceededResponse(emailLimit.retryAfterSeconds);
+  }
 
   if (process.env.SYNTHETIC_MODE === "true") {
     const expectedInviteCode = process.env.DEMO_INVITE_CODE?.trim() ?? "";
@@ -129,7 +154,7 @@ export async function POST(request: Request) {
   });
 
   if (existingUser) {
-    return jsonOk({ message: NEUTRAL_EXISTING_MESSAGE });
+    return jsonOk({ message: NEUTRAL_REGISTRATION_MESSAGE });
   }
 
   const passwordHash = await hashPassword(password);
@@ -194,7 +219,7 @@ export async function POST(request: Request) {
       error instanceof Prisma.PrismaClientKnownRequestError &&
       error.code === "P2002"
     ) {
-      return jsonOk({ message: NEUTRAL_EXISTING_MESSAGE });
+      return jsonOk({ message: NEUTRAL_REGISTRATION_MESSAGE });
     }
     if (error instanceof AuditWriteError) {
       return jsonError(
@@ -212,11 +237,5 @@ export async function POST(request: Request) {
     ...buildVerificationEmail(verifyUrl),
   });
 
-  return jsonOk(
-    {
-      message:
-        "Account created. Please check your email to confirm your address.",
-    },
-    { status: 201 },
-  );
+  return jsonOk({ message: NEUTRAL_REGISTRATION_MESSAGE });
 }

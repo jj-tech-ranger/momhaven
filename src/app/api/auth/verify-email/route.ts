@@ -10,6 +10,13 @@ import { verifySameOrigin } from "@/lib/auth-guard";
 import { systemClock } from "@/lib/clock";
 import { hashToken } from "@/lib/crypto";
 import { prisma } from "@/lib/prisma";
+import {
+  checkRateLimit,
+  getClientIp,
+  rateLimitExceededResponse,
+} from "@/lib/rate-limit";
+
+const RATE_WINDOW_MS = 60_000;
 
 const verifyEmailSchema = z.object({
   token: z.string().trim().min(1, "Verification token is required."),
@@ -24,6 +31,16 @@ export async function POST(request: Request) {
       "This request could not be processed.",
       403,
     );
+  }
+
+  const clientIp = getClientIp(request);
+  const ipLimit = checkRateLimit({
+    key: `auth:verify-email:ip:${clientIp}`,
+    limit: 15,
+    windowMs: RATE_WINDOW_MS,
+  });
+  if (!ipLimit.allowed) {
+    return rateLimitExceededResponse(ipLimit.retryAfterSeconds);
   }
 
   let body: unknown;

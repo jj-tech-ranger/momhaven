@@ -10,10 +10,17 @@ import { verifySameOrigin } from "@/lib/auth-guard";
 import { verifyPassword } from "@/lib/crypto";
 import { prisma } from "@/lib/prisma";
 import {
+  checkRateLimit,
+  getClientIp,
+  rateLimitExceededResponse,
+} from "@/lib/rate-limit";
+import {
   buildSessionCookie,
   createSession,
   revokeSessionByToken,
 } from "@/lib/session";
+
+const RATE_WINDOW_MS = 60_000;
 
 const loginSchema = z.object({
   email: z.string().trim().toLowerCase().email("Enter a valid email address."),
@@ -30,6 +37,16 @@ export async function POST(request: Request) {
       "This request could not be processed.",
       403,
     );
+  }
+
+  const clientIp = getClientIp(request);
+  const ipLimit = checkRateLimit({
+    key: `auth:login:ip:${clientIp}`,
+    limit: 20,
+    windowMs: RATE_WINDOW_MS,
+  });
+  if (!ipLimit.allowed) {
+    return rateLimitExceededResponse(ipLimit.retryAfterSeconds);
   }
 
   let body: unknown;
@@ -50,6 +67,15 @@ export async function POST(request: Request) {
   }
 
   const { email, password } = parsed.data;
+  const emailLimit = checkRateLimit({
+    key: `auth:login:email:${email}`,
+    limit: 8,
+    windowMs: RATE_WINDOW_MS,
+  });
+  if (!emailLimit.allowed) {
+    return rateLimitExceededResponse(emailLimit.retryAfterSeconds);
+  }
+
   const faultHeader = request.headers.get("x-test-fault-secret");
 
   const user = await prisma.userAccount.findUnique({
