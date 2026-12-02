@@ -127,6 +127,11 @@ export type MaternalObstetricEntry = Prisma.MaternalObstetricEntryModel
  */
 export type PregnancyEpisode = Prisma.PregnancyEpisodeModel
 /**
+ * Model MaternalBookingProfile
+ * 
+ */
+export type MaternalBookingProfile = Prisma.MaternalBookingProfileModel
+/**
  * Model PregnancyDatingEntry
  * 
  */

@@ -35,6 +35,9 @@ export type AncContactAvgAggregateOutputType = {
   muacCm: runtime.Decimal | null
   fundalHeightCm: runtime.Decimal | null
   fetalHeartRate: number | null
+  phq2Q1: number | null
+  phq2Q2: number | null
+  phq2Score: number | null
 }
 
 export type AncContactSumAggregateOutputType = {
@@ -46,6 +49,9 @@ export type AncContactSumAggregateOutputType = {
   muacCm: runtime.Decimal | null
   fundalHeightCm: runtime.Decimal | null
   fetalHeartRate: number | null
+  phq2Q1: number | null
+  phq2Q2: number | null
+  phq2Score: number | null
 }
 
 export type AncContactMinAggregateOutputType = {
@@ -68,6 +74,15 @@ export type AncContactMinAggregateOutputType = {
   fetalHeartRate: number | null
   fetalMovement: boolean | null
   nextVisitDate: Date | null
+  urinalysisDone: boolean | null
+  pallorPresent: boolean | null
+  opocusDone: boolean | null
+  phq2Q1: number | null
+  phq2Q2: number | null
+  phq2Score: number | null
+  dangerSignsAction: string | null
+  clinicalNotes: string | null
+  referralNotes: string | null
 }
 
 export type AncContactMaxAggregateOutputType = {
@@ -90,6 +105,15 @@ export type AncContactMaxAggregateOutputType = {
   fetalHeartRate: number | null
   fetalMovement: boolean | null
   nextVisitDate: Date | null
+  urinalysisDone: boolean | null
+  pallorPresent: boolean | null
+  opocusDone: boolean | null
+  phq2Q1: number | null
+  phq2Q2: number | null
+  phq2Score: number | null
+  dangerSignsAction: string | null
+  clinicalNotes: string | null
+  referralNotes: string | null
 }
 
 export type AncContactCountAggregateOutputType = {
@@ -112,6 +136,17 @@ export type AncContactCountAggregateOutputType = {
   fetalHeartRate: number
   fetalMovement: number
   nextVisitDate: number
+  urinalysisDone: number
+  urinalysisFindings: number
+  pallorPresent: number
+  opocusDone: number
+  phq2Q1: number
+  phq2Q2: number
+  phq2Score: number
+  dangerSigns: number
+  dangerSignsAction: number
+  clinicalNotes: number
+  referralNotes: number
   _all: number
 }
 
@@ -125,6 +160,9 @@ export type AncContactAvgAggregateInputType = {
   muacCm?: true
   fundalHeightCm?: true
   fetalHeartRate?: true
+  phq2Q1?: true
+  phq2Q2?: true
+  phq2Score?: true
 }
 
 export type AncContactSumAggregateInputType = {
@@ -136,6 +174,9 @@ export type AncContactSumAggregateInputType = {
   muacCm?: true
   fundalHeightCm?: true
   fetalHeartRate?: true
+  phq2Q1?: true
+  phq2Q2?: true
+  phq2Score?: true
 }
 
 export type AncContactMinAggregateInputType = {
@@ -158,6 +199,15 @@ export type AncContactMinAggregateInputType = {
   fetalHeartRate?: true
   fetalMovement?: true
   nextVisitDate?: true
+  urinalysisDone?: true
+  pallorPresent?: true
+  opocusDone?: true
+  phq2Q1?: true
+  phq2Q2?: true
+  phq2Score?: true
+  dangerSignsAction?: true
+  clinicalNotes?: true
+  referralNotes?: true
 }
 
 export type AncContactMaxAggregateInputType = {
@@ -180,6 +230,15 @@ export type AncContactMaxAggregateInputType = {
   fetalHeartRate?: true
   fetalMovement?: true
   nextVisitDate?: true
+  urinalysisDone?: true
+  pallorPresent?: true
+  opocusDone?: true
+  phq2Q1?: true
+  phq2Q2?: true
+  phq2Score?: true
+  dangerSignsAction?: true
+  clinicalNotes?: true
+  referralNotes?: true
 }
 
 export type AncContactCountAggregateInputType = {
@@ -202,6 +261,17 @@ export type AncContactCountAggregateInputType = {
   fetalHeartRate?: true
   fetalMovement?: true
   nextVisitDate?: true
+  urinalysisDone?: true
+  urinalysisFindings?: true
+  pallorPresent?: true
+  opocusDone?: true
+  phq2Q1?: true
+  phq2Q2?: true
+  phq2Score?: true
+  dangerSigns?: true
+  dangerSignsAction?: true
+  clinicalNotes?: true
+  referralNotes?: true
   _all?: true
 }
 
@@ -311,6 +381,17 @@ export type AncContactGroupByOutputType = {
   fetalHeartRate: number | null
   fetalMovement: boolean | null
   nextVisitDate: Date | null
+  urinalysisDone: boolean | null
+  urinalysisFindings: runtime.JsonValue | null
+  pallorPresent: boolean | null
+  opocusDone: boolean | null
+  phq2Q1: number | null
+  phq2Q2: number | null
+  phq2Score: number | null
+  dangerSigns: runtime.JsonValue | null
+  dangerSignsAction: string | null
+  clinicalNotes: string | null
+  referralNotes: string | null
   _count: AncContactCountAggregateOutputType | null
   _avg: AncContactAvgAggregateOutputType | null
   _sum: AncContactSumAggregateOutputType | null
@@ -356,6 +437,17 @@ export type AncContactWhereInput = {
   fetalHeartRate?: Prisma.IntNullableFilter<"AncContact"> | number | null
   fetalMovement?: Prisma.BoolNullableFilter<"AncContact"> | boolean | null
   nextVisitDate?: Prisma.DateTimeNullableFilter<"AncContact"> | Date | string | null
+  urinalysisDone?: Prisma.BoolNullableFilter<"AncContact"> | boolean | null
+  urinalysisFindings?: Prisma.JsonNullableFilter<"AncContact">
+  pallorPresent?: Prisma.BoolNullableFilter<"AncContact"> | boolean | null
+  opocusDone?: Prisma.BoolNullableFilter<"AncContact"> | boolean | null
+  phq2Q1?: Prisma.IntNullableFilter<"AncContact"> | number | null
+  phq2Q2?: Prisma.IntNullableFilter<"AncContact"> | number | null
+  phq2Score?: Prisma.IntNullableFilter<"AncContact"> | number | null
+  dangerSigns?: Prisma.JsonNullableFilter<"AncContact">
+  dangerSignsAction?: Prisma.StringNullableFilter<"AncContact"> | string | null
+  clinicalNotes?: Prisma.StringNullableFilter<"AncContact"> | string | null
+  referralNotes?: Prisma.StringNullableFilter<"AncContact"> | string | null
   entry?: Prisma.XOR<Prisma.RecordEntryScalarRelationFilter, Prisma.RecordEntryWhereInput>
   pregnancy?: Prisma.XOR<Prisma.PregnancyEpisodeScalarRelationFilter, Prisma.PregnancyEpisodeWhereInput>
 }
@@ -380,6 +472,17 @@ export type AncContactOrderByWithRelationInput = {
   fetalHeartRate?: Prisma.SortOrderInput | Prisma.SortOrder
   fetalMovement?: Prisma.SortOrderInput | Prisma.SortOrder
   nextVisitDate?: Prisma.SortOrderInput | Prisma.SortOrder
+  urinalysisDone?: Prisma.SortOrderInput | Prisma.SortOrder
+  urinalysisFindings?: Prisma.SortOrderInput | Prisma.SortOrder
+  pallorPresent?: Prisma.SortOrderInput | Prisma.SortOrder
+  opocusDone?: Prisma.SortOrderInput | Prisma.SortOrder
+  phq2Q1?: Prisma.SortOrderInput | Prisma.SortOrder
+  phq2Q2?: Prisma.SortOrderInput | Prisma.SortOrder
+  phq2Score?: Prisma.SortOrderInput | Prisma.SortOrder
+  dangerSigns?: Prisma.SortOrderInput | Prisma.SortOrder
+  dangerSignsAction?: Prisma.SortOrderInput | Prisma.SortOrder
+  clinicalNotes?: Prisma.SortOrderInput | Prisma.SortOrder
+  referralNotes?: Prisma.SortOrderInput | Prisma.SortOrder
   entry?: Prisma.RecordEntryOrderByWithRelationInput
   pregnancy?: Prisma.PregnancyEpisodeOrderByWithRelationInput
 }
@@ -407,6 +510,17 @@ export type AncContactWhereUniqueInput = Prisma.AtLeast<{
   fetalHeartRate?: Prisma.IntNullableFilter<"AncContact"> | number | null
   fetalMovement?: Prisma.BoolNullableFilter<"AncContact"> | boolean | null
   nextVisitDate?: Prisma.DateTimeNullableFilter<"AncContact"> | Date | string | null
+  urinalysisDone?: Prisma.BoolNullableFilter<"AncContact"> | boolean | null
+  urinalysisFindings?: Prisma.JsonNullableFilter<"AncContact">
+  pallorPresent?: Prisma.BoolNullableFilter<"AncContact"> | boolean | null
+  opocusDone?: Prisma.BoolNullableFilter<"AncContact"> | boolean | null
+  phq2Q1?: Prisma.IntNullableFilter<"AncContact"> | number | null
+  phq2Q2?: Prisma.IntNullableFilter<"AncContact"> | number | null
+  phq2Score?: Prisma.IntNullableFilter<"AncContact"> | number | null
+  dangerSigns?: Prisma.JsonNullableFilter<"AncContact">
+  dangerSignsAction?: Prisma.StringNullableFilter<"AncContact"> | string | null
+  clinicalNotes?: Prisma.StringNullableFilter<"AncContact"> | string | null
+  referralNotes?: Prisma.StringNullableFilter<"AncContact"> | string | null
   entry?: Prisma.XOR<Prisma.RecordEntryScalarRelationFilter, Prisma.RecordEntryWhereInput>
   pregnancy?: Prisma.XOR<Prisma.PregnancyEpisodeScalarRelationFilter, Prisma.PregnancyEpisodeWhereInput>
 }, "id" | "entryId">
@@ -431,6 +545,17 @@ export type AncContactOrderByWithAggregationInput = {
   fetalHeartRate?: Prisma.SortOrderInput | Prisma.SortOrder
   fetalMovement?: Prisma.SortOrderInput | Prisma.SortOrder
   nextVisitDate?: Prisma.SortOrderInput | Prisma.SortOrder
+  urinalysisDone?: Prisma.SortOrderInput | Prisma.SortOrder
+  urinalysisFindings?: Prisma.SortOrderInput | Prisma.SortOrder
+  pallorPresent?: Prisma.SortOrderInput | Prisma.SortOrder
+  opocusDone?: Prisma.SortOrderInput | Prisma.SortOrder
+  phq2Q1?: Prisma.SortOrderInput | Prisma.SortOrder
+  phq2Q2?: Prisma.SortOrderInput | Prisma.SortOrder
+  phq2Score?: Prisma.SortOrderInput | Prisma.SortOrder
+  dangerSigns?: Prisma.SortOrderInput | Prisma.SortOrder
+  dangerSignsAction?: Prisma.SortOrderInput | Prisma.SortOrder
+  clinicalNotes?: Prisma.SortOrderInput | Prisma.SortOrder
+  referralNotes?: Prisma.SortOrderInput | Prisma.SortOrder
   _count?: Prisma.AncContactCountOrderByAggregateInput
   _avg?: Prisma.AncContactAvgOrderByAggregateInput
   _max?: Prisma.AncContactMaxOrderByAggregateInput
@@ -461,6 +586,17 @@ export type AncContactScalarWhereWithAggregatesInput = {
   fetalHeartRate?: Prisma.IntNullableWithAggregatesFilter<"AncContact"> | number | null
   fetalMovement?: Prisma.BoolNullableWithAggregatesFilter<"AncContact"> | boolean | null
   nextVisitDate?: Prisma.DateTimeNullableWithAggregatesFilter<"AncContact"> | Date | string | null
+  urinalysisDone?: Prisma.BoolNullableWithAggregatesFilter<"AncContact"> | boolean | null
+  urinalysisFindings?: Prisma.JsonNullableWithAggregatesFilter<"AncContact">
+  pallorPresent?: Prisma.BoolNullableWithAggregatesFilter<"AncContact"> | boolean | null
+  opocusDone?: Prisma.BoolNullableWithAggregatesFilter<"AncContact"> | boolean | null
+  phq2Q1?: Prisma.IntNullableWithAggregatesFilter<"AncContact"> | number | null
+  phq2Q2?: Prisma.IntNullableWithAggregatesFilter<"AncContact"> | number | null
+  phq2Score?: Prisma.IntNullableWithAggregatesFilter<"AncContact"> | number | null
+  dangerSigns?: Prisma.JsonNullableWithAggregatesFilter<"AncContact">
+  dangerSignsAction?: Prisma.StringNullableWithAggregatesFilter<"AncContact"> | string | null
+  clinicalNotes?: Prisma.StringNullableWithAggregatesFilter<"AncContact"> | string | null
+  referralNotes?: Prisma.StringNullableWithAggregatesFilter<"AncContact"> | string | null
 }
 
 export type AncContactCreateInput = {
@@ -481,6 +617,17 @@ export type AncContactCreateInput = {
   fetalHeartRate?: number | null
   fetalMovement?: boolean | null
   nextVisitDate?: Date | string | null
+  urinalysisDone?: boolean | null
+  urinalysisFindings?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  pallorPresent?: boolean | null
+  opocusDone?: boolean | null
+  phq2Q1?: number | null
+  phq2Q2?: number | null
+  phq2Score?: number | null
+  dangerSigns?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  dangerSignsAction?: string | null
+  clinicalNotes?: string | null
+  referralNotes?: string | null
   entry: Prisma.RecordEntryCreateNestedOneWithoutAncContactInput
   pregnancy: Prisma.PregnancyEpisodeCreateNestedOneWithoutAncContactsInput
 }
@@ -505,6 +652,17 @@ export type AncContactUncheckedCreateInput = {
   fetalHeartRate?: number | null
   fetalMovement?: boolean | null
   nextVisitDate?: Date | string | null
+  urinalysisDone?: boolean | null
+  urinalysisFindings?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  pallorPresent?: boolean | null
+  opocusDone?: boolean | null
+  phq2Q1?: number | null
+  phq2Q2?: number | null
+  phq2Score?: number | null
+  dangerSigns?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  dangerSignsAction?: string | null
+  clinicalNotes?: string | null
+  referralNotes?: string | null
 }
 
 export type AncContactUpdateInput = {
@@ -525,6 +683,17 @@ export type AncContactUpdateInput = {
   fetalHeartRate?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   fetalMovement?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
   nextVisitDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  urinalysisDone?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
+  urinalysisFindings?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  pallorPresent?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
+  opocusDone?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
+  phq2Q1?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  phq2Q2?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  phq2Score?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  dangerSigns?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  dangerSignsAction?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  clinicalNotes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  referralNotes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   entry?: Prisma.RecordEntryUpdateOneRequiredWithoutAncContactNestedInput
   pregnancy?: Prisma.PregnancyEpisodeUpdateOneRequiredWithoutAncContactsNestedInput
 }
@@ -549,6 +718,17 @@ export type AncContactUncheckedUpdateInput = {
   fetalHeartRate?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   fetalMovement?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
   nextVisitDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  urinalysisDone?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
+  urinalysisFindings?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  pallorPresent?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
+  opocusDone?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
+  phq2Q1?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  phq2Q2?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  phq2Score?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  dangerSigns?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  dangerSignsAction?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  clinicalNotes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  referralNotes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
 }
 
 export type AncContactCreateManyInput = {
@@ -571,6 +751,17 @@ export type AncContactCreateManyInput = {
   fetalHeartRate?: number | null
   fetalMovement?: boolean | null
   nextVisitDate?: Date | string | null
+  urinalysisDone?: boolean | null
+  urinalysisFindings?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  pallorPresent?: boolean | null
+  opocusDone?: boolean | null
+  phq2Q1?: number | null
+  phq2Q2?: number | null
+  phq2Score?: number | null
+  dangerSigns?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  dangerSignsAction?: string | null
+  clinicalNotes?: string | null
+  referralNotes?: string | null
 }
 
 export type AncContactUpdateManyMutationInput = {
@@ -591,6 +782,17 @@ export type AncContactUpdateManyMutationInput = {
   fetalHeartRate?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   fetalMovement?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
   nextVisitDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  urinalysisDone?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
+  urinalysisFindings?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  pallorPresent?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
+  opocusDone?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
+  phq2Q1?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  phq2Q2?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  phq2Score?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  dangerSigns?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  dangerSignsAction?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  clinicalNotes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  referralNotes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
 }
 
 export type AncContactUncheckedUpdateManyInput = {
@@ -613,6 +815,17 @@ export type AncContactUncheckedUpdateManyInput = {
   fetalHeartRate?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   fetalMovement?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
   nextVisitDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  urinalysisDone?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
+  urinalysisFindings?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  pallorPresent?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
+  opocusDone?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
+  phq2Q1?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  phq2Q2?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  phq2Score?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  dangerSigns?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  dangerSignsAction?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  clinicalNotes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  referralNotes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
 }
 
 export type AncContactNullableScalarRelationFilter = {
@@ -650,6 +863,17 @@ export type AncContactCountOrderByAggregateInput = {
   fetalHeartRate?: Prisma.SortOrder
   fetalMovement?: Prisma.SortOrder
   nextVisitDate?: Prisma.SortOrder
+  urinalysisDone?: Prisma.SortOrder
+  urinalysisFindings?: Prisma.SortOrder
+  pallorPresent?: Prisma.SortOrder
+  opocusDone?: Prisma.SortOrder
+  phq2Q1?: Prisma.SortOrder
+  phq2Q2?: Prisma.SortOrder
+  phq2Score?: Prisma.SortOrder
+  dangerSigns?: Prisma.SortOrder
+  dangerSignsAction?: Prisma.SortOrder
+  clinicalNotes?: Prisma.SortOrder
+  referralNotes?: Prisma.SortOrder
 }
 
 export type AncContactAvgOrderByAggregateInput = {
@@ -661,6 +885,9 @@ export type AncContactAvgOrderByAggregateInput = {
   muacCm?: Prisma.SortOrder
   fundalHeightCm?: Prisma.SortOrder
   fetalHeartRate?: Prisma.SortOrder
+  phq2Q1?: Prisma.SortOrder
+  phq2Q2?: Prisma.SortOrder
+  phq2Score?: Prisma.SortOrder
 }
 
 export type AncContactMaxOrderByAggregateInput = {
@@ -683,6 +910,15 @@ export type AncContactMaxOrderByAggregateInput = {
   fetalHeartRate?: Prisma.SortOrder
   fetalMovement?: Prisma.SortOrder
   nextVisitDate?: Prisma.SortOrder
+  urinalysisDone?: Prisma.SortOrder
+  pallorPresent?: Prisma.SortOrder
+  opocusDone?: Prisma.SortOrder
+  phq2Q1?: Prisma.SortOrder
+  phq2Q2?: Prisma.SortOrder
+  phq2Score?: Prisma.SortOrder
+  dangerSignsAction?: Prisma.SortOrder
+  clinicalNotes?: Prisma.SortOrder
+  referralNotes?: Prisma.SortOrder
 }
 
 export type AncContactMinOrderByAggregateInput = {
@@ -705,6 +941,15 @@ export type AncContactMinOrderByAggregateInput = {
   fetalHeartRate?: Prisma.SortOrder
   fetalMovement?: Prisma.SortOrder
   nextVisitDate?: Prisma.SortOrder
+  urinalysisDone?: Prisma.SortOrder
+  pallorPresent?: Prisma.SortOrder
+  opocusDone?: Prisma.SortOrder
+  phq2Q1?: Prisma.SortOrder
+  phq2Q2?: Prisma.SortOrder
+  phq2Score?: Prisma.SortOrder
+  dangerSignsAction?: Prisma.SortOrder
+  clinicalNotes?: Prisma.SortOrder
+  referralNotes?: Prisma.SortOrder
 }
 
 export type AncContactSumOrderByAggregateInput = {
@@ -716,6 +961,9 @@ export type AncContactSumOrderByAggregateInput = {
   muacCm?: Prisma.SortOrder
   fundalHeightCm?: Prisma.SortOrder
   fetalHeartRate?: Prisma.SortOrder
+  phq2Q1?: Prisma.SortOrder
+  phq2Q2?: Prisma.SortOrder
+  phq2Score?: Prisma.SortOrder
 }
 
 export type AncContactCreateNestedOneWithoutEntryInput = {
@@ -800,18 +1048,6 @@ export type IntFieldUpdateOperationsInput = {
   divide?: number
 }
 
-export type NullableDecimalFieldUpdateOperationsInput = {
-  set?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
-  increment?: runtime.Decimal | runtime.DecimalJsLike | number | string
-  decrement?: runtime.Decimal | runtime.DecimalJsLike | number | string
-  multiply?: runtime.Decimal | runtime.DecimalJsLike | number | string
-  divide?: runtime.Decimal | runtime.DecimalJsLike | number | string
-}
-
-export type NullableBoolFieldUpdateOperationsInput = {
-  set?: boolean | null
-}
-
 export type AncContactCreateWithoutEntryInput = {
   id?: string
   origin: $Enums.RecordOrigin
@@ -830,6 +1066,17 @@ export type AncContactCreateWithoutEntryInput = {
   fetalHeartRate?: number | null
   fetalMovement?: boolean | null
   nextVisitDate?: Date | string | null
+  urinalysisDone?: boolean | null
+  urinalysisFindings?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  pallorPresent?: boolean | null
+  opocusDone?: boolean | null
+  phq2Q1?: number | null
+  phq2Q2?: number | null
+  phq2Score?: number | null
+  dangerSigns?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  dangerSignsAction?: string | null
+  clinicalNotes?: string | null
+  referralNotes?: string | null
   pregnancy: Prisma.PregnancyEpisodeCreateNestedOneWithoutAncContactsInput
 }
 
@@ -852,6 +1099,17 @@ export type AncContactUncheckedCreateWithoutEntryInput = {
   fetalHeartRate?: number | null
   fetalMovement?: boolean | null
   nextVisitDate?: Date | string | null
+  urinalysisDone?: boolean | null
+  urinalysisFindings?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  pallorPresent?: boolean | null
+  opocusDone?: boolean | null
+  phq2Q1?: number | null
+  phq2Q2?: number | null
+  phq2Score?: number | null
+  dangerSigns?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  dangerSignsAction?: string | null
+  clinicalNotes?: string | null
+  referralNotes?: string | null
 }
 
 export type AncContactCreateOrConnectWithoutEntryInput = {
@@ -888,6 +1146,17 @@ export type AncContactUpdateWithoutEntryInput = {
   fetalHeartRate?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   fetalMovement?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
   nextVisitDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  urinalysisDone?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
+  urinalysisFindings?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  pallorPresent?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
+  opocusDone?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
+  phq2Q1?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  phq2Q2?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  phq2Score?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  dangerSigns?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  dangerSignsAction?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  clinicalNotes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  referralNotes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   pregnancy?: Prisma.PregnancyEpisodeUpdateOneRequiredWithoutAncContactsNestedInput
 }
 
@@ -910,6 +1179,17 @@ export type AncContactUncheckedUpdateWithoutEntryInput = {
   fetalHeartRate?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   fetalMovement?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
   nextVisitDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  urinalysisDone?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
+  urinalysisFindings?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  pallorPresent?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
+  opocusDone?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
+  phq2Q1?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  phq2Q2?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  phq2Score?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  dangerSigns?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  dangerSignsAction?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  clinicalNotes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  referralNotes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
 }
 
 export type AncContactCreateWithoutPregnancyInput = {
@@ -930,6 +1210,17 @@ export type AncContactCreateWithoutPregnancyInput = {
   fetalHeartRate?: number | null
   fetalMovement?: boolean | null
   nextVisitDate?: Date | string | null
+  urinalysisDone?: boolean | null
+  urinalysisFindings?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  pallorPresent?: boolean | null
+  opocusDone?: boolean | null
+  phq2Q1?: number | null
+  phq2Q2?: number | null
+  phq2Score?: number | null
+  dangerSigns?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  dangerSignsAction?: string | null
+  clinicalNotes?: string | null
+  referralNotes?: string | null
   entry: Prisma.RecordEntryCreateNestedOneWithoutAncContactInput
 }
 
@@ -952,6 +1243,17 @@ export type AncContactUncheckedCreateWithoutPregnancyInput = {
   fetalHeartRate?: number | null
   fetalMovement?: boolean | null
   nextVisitDate?: Date | string | null
+  urinalysisDone?: boolean | null
+  urinalysisFindings?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  pallorPresent?: boolean | null
+  opocusDone?: boolean | null
+  phq2Q1?: number | null
+  phq2Q2?: number | null
+  phq2Score?: number | null
+  dangerSigns?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  dangerSignsAction?: string | null
+  clinicalNotes?: string | null
+  referralNotes?: string | null
 }
 
 export type AncContactCreateOrConnectWithoutPregnancyInput = {
@@ -1003,6 +1305,17 @@ export type AncContactScalarWhereInput = {
   fetalHeartRate?: Prisma.IntNullableFilter<"AncContact"> | number | null
   fetalMovement?: Prisma.BoolNullableFilter<"AncContact"> | boolean | null
   nextVisitDate?: Prisma.DateTimeNullableFilter<"AncContact"> | Date | string | null
+  urinalysisDone?: Prisma.BoolNullableFilter<"AncContact"> | boolean | null
+  urinalysisFindings?: Prisma.JsonNullableFilter<"AncContact">
+  pallorPresent?: Prisma.BoolNullableFilter<"AncContact"> | boolean | null
+  opocusDone?: Prisma.BoolNullableFilter<"AncContact"> | boolean | null
+  phq2Q1?: Prisma.IntNullableFilter<"AncContact"> | number | null
+  phq2Q2?: Prisma.IntNullableFilter<"AncContact"> | number | null
+  phq2Score?: Prisma.IntNullableFilter<"AncContact"> | number | null
+  dangerSigns?: Prisma.JsonNullableFilter<"AncContact">
+  dangerSignsAction?: Prisma.StringNullableFilter<"AncContact"> | string | null
+  clinicalNotes?: Prisma.StringNullableFilter<"AncContact"> | string | null
+  referralNotes?: Prisma.StringNullableFilter<"AncContact"> | string | null
 }
 
 export type AncContactCreateManyPregnancyInput = {
@@ -1024,6 +1337,17 @@ export type AncContactCreateManyPregnancyInput = {
   fetalHeartRate?: number | null
   fetalMovement?: boolean | null
   nextVisitDate?: Date | string | null
+  urinalysisDone?: boolean | null
+  urinalysisFindings?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  pallorPresent?: boolean | null
+  opocusDone?: boolean | null
+  phq2Q1?: number | null
+  phq2Q2?: number | null
+  phq2Score?: number | null
+  dangerSigns?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  dangerSignsAction?: string | null
+  clinicalNotes?: string | null
+  referralNotes?: string | null
 }
 
 export type AncContactUpdateWithoutPregnancyInput = {
@@ -1044,6 +1368,17 @@ export type AncContactUpdateWithoutPregnancyInput = {
   fetalHeartRate?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   fetalMovement?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
   nextVisitDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  urinalysisDone?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
+  urinalysisFindings?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  pallorPresent?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
+  opocusDone?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
+  phq2Q1?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  phq2Q2?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  phq2Score?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  dangerSigns?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  dangerSignsAction?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  clinicalNotes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  referralNotes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   entry?: Prisma.RecordEntryUpdateOneRequiredWithoutAncContactNestedInput
 }
 
@@ -1066,6 +1401,17 @@ export type AncContactUncheckedUpdateWithoutPregnancyInput = {
   fetalHeartRate?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   fetalMovement?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
   nextVisitDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  urinalysisDone?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
+  urinalysisFindings?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  pallorPresent?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
+  opocusDone?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
+  phq2Q1?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  phq2Q2?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  phq2Score?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  dangerSigns?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  dangerSignsAction?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  clinicalNotes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  referralNotes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
 }
 
 export type AncContactUncheckedUpdateManyWithoutPregnancyInput = {
@@ -1087,6 +1433,17 @@ export type AncContactUncheckedUpdateManyWithoutPregnancyInput = {
   fetalHeartRate?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   fetalMovement?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
   nextVisitDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  urinalysisDone?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
+  urinalysisFindings?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  pallorPresent?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
+  opocusDone?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
+  phq2Q1?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  phq2Q2?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  phq2Score?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  dangerSigns?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  dangerSignsAction?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  clinicalNotes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  referralNotes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
 }
 
 
@@ -1111,6 +1468,17 @@ export type AncContactSelect<ExtArgs extends runtime.Types.Extensions.InternalAr
   fetalHeartRate?: boolean
   fetalMovement?: boolean
   nextVisitDate?: boolean
+  urinalysisDone?: boolean
+  urinalysisFindings?: boolean
+  pallorPresent?: boolean
+  opocusDone?: boolean
+  phq2Q1?: boolean
+  phq2Q2?: boolean
+  phq2Score?: boolean
+  dangerSigns?: boolean
+  dangerSignsAction?: boolean
+  clinicalNotes?: boolean
+  referralNotes?: boolean
   entry?: boolean | Prisma.RecordEntryDefaultArgs<ExtArgs>
   pregnancy?: boolean | Prisma.PregnancyEpisodeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["ancContact"]>
@@ -1135,6 +1503,17 @@ export type AncContactSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Ex
   fetalHeartRate?: boolean
   fetalMovement?: boolean
   nextVisitDate?: boolean
+  urinalysisDone?: boolean
+  urinalysisFindings?: boolean
+  pallorPresent?: boolean
+  opocusDone?: boolean
+  phq2Q1?: boolean
+  phq2Q2?: boolean
+  phq2Score?: boolean
+  dangerSigns?: boolean
+  dangerSignsAction?: boolean
+  clinicalNotes?: boolean
+  referralNotes?: boolean
   entry?: boolean | Prisma.RecordEntryDefaultArgs<ExtArgs>
   pregnancy?: boolean | Prisma.PregnancyEpisodeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["ancContact"]>
@@ -1159,6 +1538,17 @@ export type AncContactSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Ex
   fetalHeartRate?: boolean
   fetalMovement?: boolean
   nextVisitDate?: boolean
+  urinalysisDone?: boolean
+  urinalysisFindings?: boolean
+  pallorPresent?: boolean
+  opocusDone?: boolean
+  phq2Q1?: boolean
+  phq2Q2?: boolean
+  phq2Score?: boolean
+  dangerSigns?: boolean
+  dangerSignsAction?: boolean
+  clinicalNotes?: boolean
+  referralNotes?: boolean
   entry?: boolean | Prisma.RecordEntryDefaultArgs<ExtArgs>
   pregnancy?: boolean | Prisma.PregnancyEpisodeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["ancContact"]>
@@ -1183,9 +1573,20 @@ export type AncContactSelectScalar = {
   fetalHeartRate?: boolean
   fetalMovement?: boolean
   nextVisitDate?: boolean
+  urinalysisDone?: boolean
+  urinalysisFindings?: boolean
+  pallorPresent?: boolean
+  opocusDone?: boolean
+  phq2Q1?: boolean
+  phq2Q2?: boolean
+  phq2Score?: boolean
+  dangerSigns?: boolean
+  dangerSignsAction?: boolean
+  clinicalNotes?: boolean
+  referralNotes?: boolean
 }
 
-export type AncContactOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "entryId" | "pregnancyId" | "origin" | "contactNumber" | "contactDate" | "isCurrent" | "recordedGestation" | "weightKg" | "bpSystolic" | "bpDiastolic" | "hbGDl" | "muacCm" | "fundalHeightCm" | "presentation" | "lie" | "fetalHeartRate" | "fetalMovement" | "nextVisitDate", ExtArgs["result"]["ancContact"]>
+export type AncContactOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "entryId" | "pregnancyId" | "origin" | "contactNumber" | "contactDate" | "isCurrent" | "recordedGestation" | "weightKg" | "bpSystolic" | "bpDiastolic" | "hbGDl" | "muacCm" | "fundalHeightCm" | "presentation" | "lie" | "fetalHeartRate" | "fetalMovement" | "nextVisitDate" | "urinalysisDone" | "urinalysisFindings" | "pallorPresent" | "opocusDone" | "phq2Q1" | "phq2Q2" | "phq2Score" | "dangerSigns" | "dangerSignsAction" | "clinicalNotes" | "referralNotes", ExtArgs["result"]["ancContact"]>
 export type AncContactInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   entry?: boolean | Prisma.RecordEntryDefaultArgs<ExtArgs>
   pregnancy?: boolean | Prisma.PregnancyEpisodeDefaultArgs<ExtArgs>
@@ -1225,6 +1626,17 @@ export type $AncContactPayload<ExtArgs extends runtime.Types.Extensions.Internal
     fetalHeartRate: number | null
     fetalMovement: boolean | null
     nextVisitDate: Date | null
+    urinalysisDone: boolean | null
+    urinalysisFindings: runtime.JsonValue | null
+    pallorPresent: boolean | null
+    opocusDone: boolean | null
+    phq2Q1: number | null
+    phq2Q2: number | null
+    phq2Score: number | null
+    dangerSigns: runtime.JsonValue | null
+    dangerSignsAction: string | null
+    clinicalNotes: string | null
+    referralNotes: string | null
   }, ExtArgs["result"]["ancContact"]>
   composites: {}
 }
@@ -1669,6 +2081,17 @@ export interface AncContactFieldRefs {
   readonly fetalHeartRate: Prisma.FieldRef<"AncContact", 'Int'>
   readonly fetalMovement: Prisma.FieldRef<"AncContact", 'Boolean'>
   readonly nextVisitDate: Prisma.FieldRef<"AncContact", 'DateTime'>
+  readonly urinalysisDone: Prisma.FieldRef<"AncContact", 'Boolean'>
+  readonly urinalysisFindings: Prisma.FieldRef<"AncContact", 'Json'>
+  readonly pallorPresent: Prisma.FieldRef<"AncContact", 'Boolean'>
+  readonly opocusDone: Prisma.FieldRef<"AncContact", 'Boolean'>
+  readonly phq2Q1: Prisma.FieldRef<"AncContact", 'Int'>
+  readonly phq2Q2: Prisma.FieldRef<"AncContact", 'Int'>
+  readonly phq2Score: Prisma.FieldRef<"AncContact", 'Int'>
+  readonly dangerSigns: Prisma.FieldRef<"AncContact", 'Json'>
+  readonly dangerSignsAction: Prisma.FieldRef<"AncContact", 'String'>
+  readonly clinicalNotes: Prisma.FieldRef<"AncContact", 'String'>
+  readonly referralNotes: Prisma.FieldRef<"AncContact", 'String'>
 }
     
 

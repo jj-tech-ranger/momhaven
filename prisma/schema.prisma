@@ -71,6 +71,7 @@ enum RecordOrigin {
 
 enum RecordType {
   MATERNAL_OBSTETRIC
+  MATERNAL_BOOKING_PROFILE
   PREGNANCY_DATING
   ANC_CONTACT
   BIRTH_REPORT
@@ -428,6 +429,7 @@ model RecordEntry {
   correctionRequestsAsLinked CorrectionRequest[]         @relation("CorrectionRequestLinked")
   verificationEvent          VerificationEvent?
   maternalObstetricEntry     MaternalObstetricEntry?
+  maternalBookingProfile     MaternalBookingProfile?
   pregnancyDatingEntry       PregnancyDatingEntry?
   pregnancyStateHistory      PregnancyStateHistory[]
   ancContact                 AncContact?
@@ -498,14 +500,69 @@ model PregnancyEpisode {
   createdAt    DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
   closedAt     DateTime?      @map("closed_at") @db.Timestamptz(6)
 
-  mother             Mother                  @relation(fields: [motherId], references: [id], onDelete: Restrict)
+  mother             Mother                   @relation(fields: [motherId], references: [id], onDelete: Restrict)
   recordAccessGrants RecordAccessGrant[]
+  bookingProfiles    MaternalBookingProfile[]
   datingEntries      PregnancyDatingEntry[]
   stateHistory       PregnancyStateHistory[]
   ancContacts        AncContact[]
   birthEvent         BirthEvent?
 
   @@map("pregnancy_episodes")
+}
+
+model MaternalBookingProfile {
+  id                      String   @id @default(uuid()) @db.Uuid
+  entryId                 String   @unique @map("entry_id") @db.Uuid
+  pregnancyId             String   @map("pregnancy_id") @db.Uuid
+  isCurrent               Boolean  @default(true) @map("is_current")
+  ancNumber               String?  @map("anc_number")
+  pncNumber               String?  @map("pnc_number")
+  groupAnc                Boolean? @map("group_anc")
+  bookingHeightCm         Decimal? @map("booking_height_cm") @db.Decimal(5, 1)
+  bookingWeightKg         Decimal? @map("booking_weight_kg") @db.Decimal(5, 2)
+  bookingBmi              Decimal? @map("booking_bmi") @db.Decimal(4, 1)
+  maritalStatus           String?  @map("marital_status")
+  county                  String?
+  subCounty               String?  @map("sub_county")
+  ward                    String?
+  chuName                 String?  @map("chu_name")
+  educationLevel          String?  @map("education_level")
+  nextOfKinName           String?  @map("next_of_kin_name")
+  nextOfKinRelationship   String?  @map("next_of_kin_relationship")
+  nextOfKinPhone          String?  @map("next_of_kin_phone")
+  surgicalHistory         String?  @map("surgical_history")
+  hasDiabetes             Boolean? @map("has_diabetes")
+  hasHypertension         Boolean? @map("has_hypertension")
+  hasBloodTransfusion     Boolean? @map("has_blood_transfusion")
+  hasTbHistory            Boolean? @map("has_tb_history")
+  hasMentalIllnessHistory Boolean? @map("has_mental_illness_history")
+  drugAllergies           String?  @map("drug_allergies")
+  otherAllergies          String?  @map("other_allergies")
+  familyMultiplePregnancy Boolean? @map("family_multiple_pregnancy")
+  familyHistoryOther      String?  @map("family_history_other")
+  preconceptionCare       Boolean? @map("preconception_care")
+  preconceptionNotes      String?  @map("preconception_notes")
+  previousPregnancies     Json?    @map("previous_pregnancies")
+  generalExam             String?  @map("general_exam")
+  bookingBpSystolic       Int?     @map("booking_bp_systolic")
+  bookingBpDiastolic      Int?     @map("booking_bp_diastolic")
+  bookingPulseBpm         Int?     @map("booking_pulse_bpm")
+  cvsExam                 String?  @map("cvs_exam")
+  respiratoryExam         String?  @map("respiratory_exam")
+  breastExam              String?  @map("breast_exam")
+  abdominalExam           String?  @map("abdominal_exam")
+  genitalExam             String?  @map("genital_exam")
+  phq2Q1                  Int?     @map("phq2_q1")
+  phq2Q2                  Int?     @map("phq2_q2")
+  phq2Score               Int?     @map("phq2_score")
+  phq2Action              String?  @map("phq2_action")
+
+  entry     RecordEntry      @relation(fields: [entryId], references: [id], onDelete: Restrict)
+  pregnancy PregnancyEpisode @relation(fields: [pregnancyId], references: [id], onDelete: Restrict)
+
+  @@index([pregnancyId])
+  @@map("maternal_booking_profiles")
 }
 
 model PregnancyDatingEntry {
@@ -554,9 +611,20 @@ model AncContact {
   fundalHeightCm    Decimal?     @map("fundal_height_cm") @db.Decimal(4, 1)
   presentation      String?
   lie               String?
-  fetalHeartRate    Int?         @map("fetal_heart_rate")
-  fetalMovement     Boolean?     @map("fetal_movement")
-  nextVisitDate     DateTime?    @map("next_visit_date") @db.Date
+  fetalHeartRate     Int?         @map("fetal_heart_rate")
+  fetalMovement      Boolean?     @map("fetal_movement")
+  nextVisitDate      DateTime?    @map("next_visit_date") @db.Date
+  urinalysisDone     Boolean?     @map("urinalysis_done")
+  urinalysisFindings Json?        @map("urinalysis_findings")
+  pallorPresent      Boolean?     @map("pallor_present")
+  opocusDone         Boolean?     @map("opocus_done")
+  phq2Q1             Int?         @map("phq2_q1")
+  phq2Q2             Int?         @map("phq2_q2")
+  phq2Score          Int?         @map("phq2_score")
+  dangerSigns        Json?        @map("danger_signs")
+  dangerSignsAction  String?      @map("danger_signs_action")
+  clinicalNotes      String?      @map("clinical_notes")
+  referralNotes      String?      @map("referral_notes")
 
   entry     RecordEntry      @relation(fields: [entryId], references: [id], onDelete: Restrict)
   pregnancy PregnancyEpisode @relation(fields: [pregnancyId], references: [id], onDelete: Restrict)

@@ -81,6 +81,7 @@ export type RecordOrigin = (typeof RecordOrigin)[keyof typeof RecordOrigin]
 
 export const RecordType = {
   MATERNAL_OBSTETRIC: 'MATERNAL_OBSTETRIC',
+  MATERNAL_BOOKING_PROFILE: 'MATERNAL_BOOKING_PROFILE',
   PREGNANCY_DATING: 'PREGNANCY_DATING',
   ANC_CONTACT: 'ANC_CONTACT',
   BIRTH_REPORT: 'BIRTH_REPORT',

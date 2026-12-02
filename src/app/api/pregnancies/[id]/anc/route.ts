@@ -8,6 +8,12 @@ import {
   RecordType,
   UserRole,
 } from "@/generated/prisma/client";
+import {
+  ANC_MAX_CONTACT_NUMBER,
+  ANC_MIN_CONTACT_NUMBER,
+  parseStoredDangerSigns,
+  parseStoredUrinalysisFindings,
+} from "@/lib/anc-handbook";
 import { jsonError, jsonOk, zodFieldErrors } from "@/lib/api";
 import {
   AuditWriteError,
@@ -40,9 +46,17 @@ const createMotherAncSchema = z
   .object({
     contactNumber: z
       .number()
-      .int("Contact number must be a whole number between 1 and 8.")
-      .min(1, "Contact number must be between 1 and 8.")
-      .max(8, "Contact number must be between 1 and 8."),
+      .int(
+        `Contact number must be a whole number between ${ANC_MIN_CONTACT_NUMBER} and ${ANC_MAX_CONTACT_NUMBER}.`,
+      )
+      .min(
+        ANC_MIN_CONTACT_NUMBER,
+        `Contact number must be between ${ANC_MIN_CONTACT_NUMBER} and ${ANC_MAX_CONTACT_NUMBER}.`,
+      )
+      .max(
+        ANC_MAX_CONTACT_NUMBER,
+        `Contact number must be between ${ANC_MIN_CONTACT_NUMBER} and ${ANC_MAX_CONTACT_NUMBER}.`,
+      ),
     contactDate: z
       .string()
       .trim()
@@ -134,6 +148,19 @@ export async function GET(request: Request, context: RouteContext) {
     lie: contact.lie,
     fetalHeartRate: contact.fetalHeartRate,
     fetalMovement: contact.fetalMovement,
+    urinalysisDone: contact.urinalysisDone,
+    urinalysisFindings: parseStoredUrinalysisFindings(
+      contact.urinalysisFindings,
+    ),
+    pallorPresent: contact.pallorPresent,
+    opocusDone: contact.opocusDone,
+    phq2Q1: contact.phq2Q1,
+    phq2Q2: contact.phq2Q2,
+    phq2Score: contact.phq2Score,
+    dangerSigns: parseStoredDangerSigns(contact.dangerSigns),
+    dangerSignsAction: contact.dangerSignsAction,
+    clinicalNotes: contact.clinicalNotes,
+    referralNotes: contact.referralNotes,
     authorName: resolveAuthorName(contact.entry.authorUser),
     clinicName: contact.entry.creatingClinic?.name ?? null,
     verificationStatus: deriveVerificationStatus(

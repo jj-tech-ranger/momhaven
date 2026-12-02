@@ -18,6 +18,8 @@ import {
   ClinicCorrectionRequestControl,
   ProvenancePills,
 } from "@/components/ClinicalProvenanceControls";
+import { MaternalBookingProfileSummaryCard } from "@/components/MaternalBookingProfileSection";
+import { MaternalWeightPlot } from "@/components/MaternalWeightPlot";
 import type { SerializedObstetricSummary } from "@/components/MotherObstetricForm";
 import type {
   BirthOutcome,
@@ -26,6 +28,16 @@ import type {
   ProposalState,
   RecordOrigin,
 } from "@/generated/prisma/client";
+import {
+  ANC_CONTACT_NUMBERS,
+  buildMaternalWeightPlotPoints,
+  DANGER_SIGN_CODES,
+  DANGER_SIGN_LABELS,
+  type DangerSignsMap,
+  type SerializedMaternalBookingProfile,
+  URINALYSIS_FINDING_LABELS,
+  type UrinalysisFindingCode,
+} from "@/lib/anc-handbook";
 import { en } from "@/lib/i18n";
 import type { GestationalEstimate, VerificationStatus } from "@/lib/pregnancy";
 
@@ -71,6 +83,17 @@ export interface SerializedAncContact {
   lie: string | null;
   fetalHeartRate: number | null;
   fetalMovement: boolean | null;
+  urinalysisDone: boolean | null;
+  urinalysisFindings: UrinalysisFindingCode[] | null;
+  pallorPresent: boolean | null;
+  opocusDone: boolean | null;
+  phq2Q1: number | null;
+  phq2Q2: number | null;
+  phq2Score: number | null;
+  dangerSigns: DangerSignsMap | null;
+  dangerSignsAction: string | null;
+  clinicalNotes: string | null;
+  referralNotes: string | null;
   authorName: string;
   clinicName: string | null;
   verificationStatus: VerificationStatus;
@@ -111,6 +134,7 @@ export interface SerializedBirthInfo {
 interface PregnancyDetailClientProps {
   pregnancy: SerializedPregnancyEpisode;
   gestationalEstimate: GestationalEstimate | null;
+  maternalBookingProfiles?: ReadonlyArray<SerializedMaternalBookingProfile>;
   datingEntries: ReadonlyArray<SerializedDatingEntry>;
   ancContacts: ReadonlyArray<SerializedAncContact>;
   birthInfo: SerializedBirthInfo | null;
@@ -124,11 +148,10 @@ interface ApiErrorShape {
   };
 }
 
-const CONTACT_NUMBERS = [1, 2, 3, 4, 5, 6, 7, 8] as const;
-
 export function PregnancyDetailClient({
   pregnancy,
   gestationalEstimate,
+  maternalBookingProfiles = [],
   datingEntries,
   ancContacts,
   birthInfo,
@@ -160,8 +183,28 @@ export function PregnancyDetailClient({
   const currentClinicDating =
     currentDating.find((entry) => entry.origin === "CLINIC_RECORDED") ?? null;
 
+  const currentBookingProfile =
+    maternalBookingProfiles.find((p) => p.isCurrent) ?? null;
+  const historyBookingProfiles = maternalBookingProfiles.filter(
+    (p) => !p.isCurrent,
+  );
+
   const currentAnc = ancContacts.filter((entry) => entry.isCurrent);
   const historyAnc = ancContacts.filter((entry) => !entry.isCurrent);
+
+  const basisLmpDate =
+    gestationalEstimate?.basisLmpDate ??
+    currentClinicDating?.lmpDate ??
+    currentMotherDating?.lmpDate ??
+    null;
+
+  const maternalWeightPoints = buildMaternalWeightPlotPoints({
+    bookingProfiles: maternalBookingProfiles,
+    ancContacts,
+    basisLmpDate,
+    bookingLabel: en.clinicClinical.maternalWeightPlot.bookingSourceLabel,
+    contactPrefix: en.pregnancy.detail.contactPrefix,
+  });
 
   const usedMotherNumbers = new Set(
     currentAnc
@@ -169,10 +212,11 @@ export function PregnancyDetailClient({
       .map((entry) => entry.contactNumber),
   );
   const firstAvailableContactNumber =
-    CONTACT_NUMBERS.find((num) => !usedMotherNumbers.has(num)) ?? 1;
+    ANC_CONTACT_NUMBERS.find((num) => !usedMotherNumbers.has(num)) ?? 1;
 
   // Global status message
   const [statusNotice, setStatusNotice] = useState<string | null>(null);
+  const [showBookingHistory, setShowBookingHistory] = useState(false);
 
   // Dating update form state
   const [showDatingForm, setShowDatingForm] = useState(false);
@@ -949,6 +993,65 @@ export function PregnancyDetailClient({
         ) : null}
       </section>
 
+      {/* Maternal Booking Profile & 1st-Visit Exam (Read-only Clinic Record) */}
+      <section className="mh-card p-6">
+        <h2 className="text-lg font-bold text-[var(--brand-plum)]">
+          {en.clinicClinical.bookingProfile.heading}
+        </h2>
+        <p className="mt-1 text-xs leading-relaxed text-[var(--text-muted)]">
+          {en.clinicClinical.bookingProfile.subtitle}
+        </p>
+
+        {currentBookingProfile ? (
+          <div className="mt-4">
+            <MaternalBookingProfileSummaryCard
+              profile={currentBookingProfile}
+              mode="mother"
+              onMotherCorrectionRequested={(msg) => setStatusNotice(msg)}
+            />
+          </div>
+        ) : (
+          <p className="mt-3 text-sm text-[var(--text-muted)]">
+            {en.clinicClinical.bookingProfile.emptyMother}
+          </p>
+        )}
+
+        {historyBookingProfiles.length > 0 ? (
+          <div className="mt-4 border-t border-[#230A49]/10 pt-3">
+            <button
+              type="button"
+              onClick={() => setShowBookingHistory((prev) => !prev)}
+              aria-expanded={showBookingHistory}
+              className="inline-flex min-h-10 items-center gap-1.5 text-xs font-semibold text-[var(--brand-purple)] hover:text-[var(--brand-plum)]"
+            >
+              {showBookingHistory ? (
+                <ChevronUp className="h-4 w-4" aria-hidden="true" />
+              ) : (
+                <ChevronDown className="h-4 w-4" aria-hidden="true" />
+              )}
+              <span>
+                {en.pregnancy.detail.previousVersionsHeading} (
+                {historyBookingProfiles.length})
+              </span>
+            </button>
+            {showBookingHistory ? (
+              <div className="mt-3 space-y-3">
+                {historyBookingProfiles.map((profile) => (
+                  <MaternalBookingProfileSummaryCard
+                    key={profile.entryId}
+                    profile={profile}
+                    mode="mother"
+                  />
+                ))}
+              </div>
+            ) : null}
+          </div>
+        ) : null}
+      </section>
+
+      {/* Maternal Weight Progression Plot */}
+      <MaternalWeightPlot points={maternalWeightPoints} />
+
       {/* Antenatal Visits (ANC) Section */}
       <section className="mh-card p-6">
         <div className="flex flex-wrap items-start justify-between gap-3">
@@ -978,13 +1081,16 @@ export function PregnancyDetailClient({
           ) : null}
         </div>
 
-        {/* Strict 3-Field Mother ANC Form */}
+        {/* Strict 3-Field Mother ANC Form (My ANC Visit Diary) */}
         {isActive && showAncForm ? (
           <form
             onSubmit={handleAddAncSubmit}
             noValidate
             className="mt-5 space-y-4 rounded-2xl border border-[#5B21B6]/20 bg-[var(--surface-lilac)] p-4"
           >
+            <p className="text-xs font-bold uppercase tracking-wider text-[var(--brand-plum)]">
+              {en.pregnancy.detail.motherDiaryHeading}
+            </p>
             <div aria-live="polite">
               {ancError ? (
                 <div
@@ -1014,7 +1120,7 @@ export function PregnancyDetailClient({
                 aria-invalid={Boolean(ancFieldErrors.contactNumber?.length)}
                 className="mh-input mt-1.5"
               >
-                {CONTACT_NUMBERS.map((num) => (
+                {ANC_CONTACT_NUMBERS.map((num) => (
                   <option key={num} value={num}>
                     {en.pregnancy.detail.contactPrefix} {num}
                   </option>
@@ -1176,7 +1282,57 @@ export function PregnancyDetailClient({
                     value: contact.fetalMovement ? m.yes : m.no,
                   });
                 }
+                if (contact.pallorPresent !== null) {
+                  clinicMeasurements.push({
+                    label: m.pallor,
+                    value: contact.pallorPresent
+                      ? m.pallorPresent
+                      : m.pallorAbsent,
+                  });
+                }
+                if (contact.urinalysisDone !== null) {
+                  clinicMeasurements.push({
+                    label: m.urinalysis,
+                    value: contact.urinalysisDone
+                      ? m.urinalysisDone
+                      : m.urinalysisNotDone,
+                  });
+                }
+                if (
+                  contact.urinalysisFindings &&
+                  contact.urinalysisFindings.length > 0
+                ) {
+                  clinicMeasurements.push({
+                    label: m.urinalysisFindings,
+                    value: contact.urinalysisFindings
+                      .map((code) => URINALYSIS_FINDING_LABELS[code])
+                      .join(", "),
+                  });
+                }
+                if (contact.opocusDone !== null) {
+                  clinicMeasurements.push({
+                    label: m.opocus,
+                    value: contact.opocusDone ? m.opocusDone : m.opocusNotDone,
+                  });
+                }
+                if (contact.phq2Score !== null) {
+                  clinicMeasurements.push({
+                    label: m.phq2Score,
+                    value: `${contact.phq2Score} / 6`,
+                  });
+                }
               }
+
+              const presentDangerSigns = contact.dangerSigns
+                ? DANGER_SIGN_CODES.filter(
+                    (code) => contact.dangerSigns?.[code] === "PRESENT",
+                  )
+                : [];
+              const absentDangerSigns = contact.dangerSigns
+                ? DANGER_SIGN_CODES.filter(
+                    (code) => contact.dangerSigns?.[code] === "ABSENT",
+                  )
+                : [];
 
               return (
                 <article
@@ -1184,10 +1340,20 @@ export function PregnancyDetailClient({
                   className="rounded-2xl border border-[#230A49]/10 bg-white p-4"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <h3 className="text-base font-bold text-[var(--brand-plum)]">
-                      {en.pregnancy.detail.contactPrefix}{" "}
-                      {contact.contactNumber}
-                    </h3>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h3 className="text-base font-bold text-[var(--brand-plum)]">
+                        {en.pregnancy.detail.contactPrefix}{" "}
+                        {contact.contactNumber}
+                      </h3>
+                      <span className="inline-flex items-center rounded-full bg-[var(--surface-lavender)] px-2.5 py-0.5 text-[11px] font-semibold text-[var(--brand-plum)]">
+                        {isClinic
+                          ? en.pregnancy.detail.clinicAssessmentHeading
+                          : en.pregnancy.detail.motherDiaryHeading}
+                      </span>
+                      <span className="inline-flex items-center rounded-full border border-[#230A49]/15 bg-white px-2 py-0.5 text-[11px] font-semibold text-[var(--brand-plum)]">
+                        {en.pregnancy.detail.currentBadge}
+                      </span>
+                    </div>
                     <span className="text-xs font-semibold text-[var(--text-charcoal)]">
                       {contact.contactDate}
                     </span>
@@ -1220,23 +1386,104 @@ export function PregnancyDetailClient({
                     </p>
                   ) : null}
 
-                  {isClinic && clinicMeasurements.length > 0 ? (
-                    <div className="mt-3 rounded-xl bg-[var(--surface-lilac)] p-3">
+                  {isClinic &&
+                  (clinicMeasurements.length > 0 ||
+                    contact.dangerSigns ||
+                    contact.clinicalNotes ||
+                    contact.referralNotes) ? (
+                    <div className="mt-3 space-y-2.5 rounded-xl bg-[var(--surface-lilac)] p-3">
                       <p className="text-xs font-bold text-[var(--brand-plum)]">
                         {en.pregnancy.detail.clinicMeasurementsHeading}
                       </p>
-                      <dl className="mt-2 grid grid-cols-2 gap-2 text-xs">
-                        {clinicMeasurements.map((item) => (
-                          <div key={item.label}>
-                            <dt className="font-medium text-[var(--brand-plum)]">
-                              {item.label}
-                            </dt>
-                            <dd className="font-semibold text-[var(--text-charcoal)]">
-                              {item.value}
-                            </dd>
-                          </div>
-                        ))}
-                      </dl>
+                      {clinicMeasurements.length > 0 ? (
+                        <dl className="grid grid-cols-2 gap-2 text-xs">
+                          {clinicMeasurements.map((item) => (
+                            <div key={item.label}>
+                              <dt className="font-medium text-[var(--brand-plum)]">
+                                {item.label}
+                              </dt>
+                              <dd className="font-semibold text-[var(--text-charcoal)]">
+                                {item.value}
+                              </dd>
+                            </div>
+                          ))}
+                        </dl>
+                      ) : null}
+
+                      {contact.phq2Score !== null && contact.phq2Score >= 3 ? (
+                        <p className="rounded-lg bg-white px-2.5 py-1.5 text-xs font-semibold text-[var(--brand-plum)]">
+                          {en.pregnancy.detail.measurements.phq2ReferralPrompt}
+                        </p>
+                      ) : null}
+
+                      {contact.dangerSigns ? (
+                        <div className="rounded-lg bg-white p-2.5 text-xs">
+                          <p className="font-bold text-[var(--brand-plum)]">
+                            {
+                              en.pregnancy.detail.measurements
+                                .dangerSignsHeading
+                            }
+                          </p>
+                          {presentDangerSigns.length > 0 ? (
+                            <p className="mt-1 text-[var(--text-charcoal)]">
+                              <strong className="text-[var(--brand-plum)]">
+                                {
+                                  en.clinicClinical.ancFields.dangerSignStates
+                                    .PRESENT
+                                }
+                                :
+                              </strong>{" "}
+                              {presentDangerSigns
+                                .map((c) => DANGER_SIGN_LABELS[c])
+                                .join(", ")}
+                            </p>
+                          ) : null}
+                          {absentDangerSigns.length > 0 ? (
+                            <p className="mt-1 text-[var(--text-muted)]">
+                              <strong>
+                                {
+                                  en.clinicClinical.ancFields.dangerSignStates
+                                    .ABSENT
+                                }
+                                :
+                              </strong>{" "}
+                              {absentDangerSigns
+                                .map((c) => DANGER_SIGN_LABELS[c])
+                                .join(", ")}
+                            </p>
+                          ) : null}
+                          {contact.dangerSignsAction ? (
+                            <p className="mt-1 text-[var(--text-charcoal)]">
+                              <strong className="text-[var(--brand-plum)]">
+                                {
+                                  en.pregnancy.detail.measurements
+                                    .dangerSignsAction
+                                }
+                                :
+                              </strong>{" "}
+                              {contact.dangerSignsAction}
+                            </p>
+                          ) : null}
+                        </div>
+                      ) : null}
+
+                      {contact.clinicalNotes ? (
+                        <p className="text-xs text-[var(--text-charcoal)]">
+                          <strong className="text-[var(--brand-plum)]">
+                            {en.pregnancy.detail.measurements.clinicalNotes}:
+                          </strong>{" "}
+                          {contact.clinicalNotes}
+                        </p>
+                      ) : null}
+
+                      {contact.referralNotes ? (
+                        <p className="text-xs text-[var(--text-charcoal)]">
+                          <strong className="text-[var(--brand-plum)]">
+                            {en.pregnancy.detail.measurements.referralNotes}:
+                          </strong>{" "}
+                          {contact.referralNotes}
+                        </p>
+                      ) : null}
                     </div>
                   ) : null}
 
@@ -1303,7 +1550,7 @@ export function PregnancyDetailClient({
                           }
                           className="mh-input mt-1"
                         >
-                          {CONTACT_NUMBERS.map((num) => (
+                          {ANC_CONTACT_NUMBERS.map((num) => (
                             <option key={num} value={num}>
                               {en.pregnancy.detail.contactPrefix} {num}
                             </option>

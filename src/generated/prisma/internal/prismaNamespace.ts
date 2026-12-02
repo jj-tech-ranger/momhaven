@@ -414,6 +414,7 @@ export const ModelName = {
   VerificationEvent: 'VerificationEvent',
   MaternalObstetricEntry: 'MaternalObstetricEntry',
   PregnancyEpisode: 'PregnancyEpisode',
+  MaternalBookingProfile: 'MaternalBookingProfile',
   PregnancyDatingEntry: 'PregnancyDatingEntry',
   PregnancyStateHistory: 'PregnancyStateHistory',
   AncContact: 'AncContact',
@@ -448,7 +449,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "userAccount" | "authToken" | "userSession" | "mother" | "clinicFacility" | "clinicStaffIdentity" | "staffLoginStatusHistory" | "clinicRelationship" | "clinicRelationshipStateHistory" | "recordAccessGrant" | "recordAccessGrantStateHistory" | "inAppNotification" | "recordEntry" | "correctionRequest" | "verificationEvent" | "maternalObstetricEntry" | "pregnancyEpisode" | "pregnancyDatingEntry" | "pregnancyStateHistory" | "ancContact" | "birthEvent" | "newbornOutcome" | "birthReport" | "childProfileProposal" | "childProfile" | "childProfileEntry" | "duplicateChildResolution" | "childLifecycleHistory" | "immunizationAdministration" | "growthMeasurement" | "reminderPlan" | "reminderPreference" | "reminderDeliveryAttempt" | "motherCompletion" | "clinicAttendance" | "auditEvent"
+    modelProps: "userAccount" | "authToken" | "userSession" | "mother" | "clinicFacility" | "clinicStaffIdentity" | "staffLoginStatusHistory" | "clinicRelationship" | "clinicRelationshipStateHistory" | "recordAccessGrant" | "recordAccessGrantStateHistory" | "inAppNotification" | "recordEntry" | "correctionRequest" | "verificationEvent" | "maternalObstetricEntry" | "pregnancyEpisode" | "maternalBookingProfile" | "pregnancyDatingEntry" | "pregnancyStateHistory" | "ancContact" | "birthEvent" | "newbornOutcome" | "birthReport" | "childProfileProposal" | "childProfile" | "childProfileEntry" | "duplicateChildResolution" | "childLifecycleHistory" | "immunizationAdministration" | "growthMeasurement" | "reminderPlan" | "reminderPreference" | "reminderDeliveryAttempt" | "motherCompletion" | "clinicAttendance" | "auditEvent"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -1707,6 +1708,80 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         count: {
           args: Prisma.PregnancyEpisodeCountArgs<ExtArgs>
           result: runtime.Types.Utils.Optional<Prisma.PregnancyEpisodeCountAggregateOutputType> | number
+        }
+      }
+    }
+    MaternalBookingProfile: {
+      payload: Prisma.$MaternalBookingProfilePayload<ExtArgs>
+      fields: Prisma.MaternalBookingProfileFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.MaternalBookingProfileFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$MaternalBookingProfilePayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.MaternalBookingProfileFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$MaternalBookingProfilePayload>
+        }
+        findFirst: {
+          args: Prisma.MaternalBookingProfileFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$MaternalBookingProfilePayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.MaternalBookingProfileFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$MaternalBookingProfilePayload>
+        }
+        findMany: {
+          args: Prisma.MaternalBookingProfileFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$MaternalBookingProfilePayload>[]
+        }
+        create: {
+          args: Prisma.MaternalBookingProfileCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$MaternalBookingProfilePayload>
+        }
+        createMany: {
+          args: Prisma.MaternalBookingProfileCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.MaternalBookingProfileCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$MaternalBookingProfilePayload>[]
+        }
+        delete: {
+          args: Prisma.MaternalBookingProfileDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$MaternalBookingProfilePayload>
+        }
+        update: {
+          args: Prisma.MaternalBookingProfileUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$MaternalBookingProfilePayload>
+        }
+        deleteMany: {
+          args: Prisma.MaternalBookingProfileDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.MaternalBookingProfileUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.MaternalBookingProfileUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$MaternalBookingProfilePayload>[]
+        }
+        upsert: {
+          args: Prisma.MaternalBookingProfileUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$MaternalBookingProfilePayload>
+        }
+        aggregate: {
+          args: Prisma.MaternalBookingProfileAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateMaternalBookingProfile>
+        }
+        groupBy: {
+          args: Prisma.MaternalBookingProfileGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.MaternalBookingProfileGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.MaternalBookingProfileCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.MaternalBookingProfileCountAggregateOutputType> | number
         }
       }
     }
@@ -3378,6 +3453,57 @@ export const PregnancyEpisodeScalarFieldEnum = {
 export type PregnancyEpisodeScalarFieldEnum = (typeof PregnancyEpisodeScalarFieldEnum)[keyof typeof PregnancyEpisodeScalarFieldEnum]
 
 
+export const MaternalBookingProfileScalarFieldEnum = {
+  id: 'id',
+  entryId: 'entryId',
+  pregnancyId: 'pregnancyId',
+  isCurrent: 'isCurrent',
+  ancNumber: 'ancNumber',
+  pncNumber: 'pncNumber',
+  groupAnc: 'groupAnc',
+  bookingHeightCm: 'bookingHeightCm',
+  bookingWeightKg: 'bookingWeightKg',
+  bookingBmi: 'bookingBmi',
+  maritalStatus: 'maritalStatus',
+  county: 'county',
+  subCounty: 'subCounty',
+  ward: 'ward',
+  chuName: 'chuName',
+  educationLevel: 'educationLevel',
+  nextOfKinName: 'nextOfKinName',
+  nextOfKinRelationship: 'nextOfKinRelationship',
+  nextOfKinPhone: 'nextOfKinPhone',
+  surgicalHistory: 'surgicalHistory',
+  hasDiabetes: 'hasDiabetes',
+  hasHypertension: 'hasHypertension',
+  hasBloodTransfusion: 'hasBloodTransfusion',
+  hasTbHistory: 'hasTbHistory',
+  hasMentalIllnessHistory: 'hasMentalIllnessHistory',
+  drugAllergies: 'drugAllergies',
+  otherAllergies: 'otherAllergies',
+  familyMultiplePregnancy: 'familyMultiplePregnancy',
+  familyHistoryOther: 'familyHistoryOther',
+  preconceptionCare: 'preconceptionCare',
+  preconceptionNotes: 'preconceptionNotes',
+  previousPregnancies: 'previousPregnancies',
+  generalExam: 'generalExam',
+  bookingBpSystolic: 'bookingBpSystolic',
+  bookingBpDiastolic: 'bookingBpDiastolic',
+  bookingPulseBpm: 'bookingPulseBpm',
+  cvsExam: 'cvsExam',
+  respiratoryExam: 'respiratoryExam',
+  breastExam: 'breastExam',
+  abdominalExam: 'abdominalExam',
+  genitalExam: 'genitalExam',
+  phq2Q1: 'phq2Q1',
+  phq2Q2: 'phq2Q2',
+  phq2Score: 'phq2Score',
+  phq2Action: 'phq2Action'
+} as const
+
+export type MaternalBookingProfileScalarFieldEnum = (typeof MaternalBookingProfileScalarFieldEnum)[keyof typeof MaternalBookingProfileScalarFieldEnum]
+
+
 export const PregnancyDatingEntryScalarFieldEnum = {
   id: 'id',
   entryId: 'entryId',
@@ -3421,7 +3547,18 @@ export const AncContactScalarFieldEnum = {
   lie: 'lie',
   fetalHeartRate: 'fetalHeartRate',
   fetalMovement: 'fetalMovement',
-  nextVisitDate: 'nextVisitDate'
+  nextVisitDate: 'nextVisitDate',
+  urinalysisDone: 'urinalysisDone',
+  urinalysisFindings: 'urinalysisFindings',
+  pallorPresent: 'pallorPresent',
+  opocusDone: 'opocusDone',
+  phq2Q1: 'phq2Q1',
+  phq2Q2: 'phq2Q2',
+  phq2Score: 'phq2Score',
+  dangerSigns: 'dangerSigns',
+  dangerSignsAction: 'dangerSignsAction',
+  clinicalNotes: 'clinicalNotes',
+  referralNotes: 'referralNotes'
 } as const
 
 export type AncContactScalarFieldEnum = (typeof AncContactScalarFieldEnum)[keyof typeof AncContactScalarFieldEnum]
@@ -3653,6 +3790,14 @@ export const SortOrder = {
 export type SortOrder = (typeof SortOrder)[keyof typeof SortOrder]
 
 
+export const NullableJsonNullValueInput = {
+  DbNull: DbNull,
+  JsonNull: JsonNull
+} as const
+
+export type NullableJsonNullValueInput = (typeof NullableJsonNullValueInput)[keyof typeof NullableJsonNullValueInput]
+
+
 export const QueryMode = {
   default: 'default',
   insensitive: 'insensitive'
@@ -3667,6 +3812,15 @@ export const NullsOrder = {
 } as const
 
 export type NullsOrder = (typeof NullsOrder)[keyof typeof NullsOrder]
+
+
+export const JsonNullValueFilter = {
+  DbNull: DbNull,
+  JsonNull: JsonNull,
+  AnyNull: AnyNull
+} as const
+
+export type JsonNullValueFilter = (typeof JsonNullValueFilter)[keyof typeof JsonNullValueFilter]
 
 
 
@@ -3889,6 +4043,20 @@ export type DecimalFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel,
  * Reference to a field of type 'Decimal[]'
  */
 export type ListDecimalFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Decimal[]'>
+    
+
+
+/**
+ * Reference to a field of type 'Json'
+ */
+export type JsonFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Json'>
+    
+
+
+/**
+ * Reference to a field of type 'QueryMode'
+ */
+export type EnumQueryModeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'QueryMode'>
     
 
 
@@ -4213,6 +4381,7 @@ export type GlobalOmitConfig = {
   verificationEvent?: Prisma.VerificationEventOmit
   maternalObstetricEntry?: Prisma.MaternalObstetricEntryOmit
   pregnancyEpisode?: Prisma.PregnancyEpisodeOmit
+  maternalBookingProfile?: Prisma.MaternalBookingProfileOmit
   pregnancyDatingEntry?: Prisma.PregnancyDatingEntryOmit
   pregnancyStateHistory?: Prisma.PregnancyStateHistoryOmit
   ancContact?: Prisma.AncContactOmit

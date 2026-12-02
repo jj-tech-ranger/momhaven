@@ -6,12 +6,25 @@ import {
   ChildState,
   GrantTargetType,
   PregnancyState,
+  Prisma,
   ProposalState,
   RecordOrigin,
   RecordType,
   ReminderPlanState,
   UserRole,
 } from "@/generated/prisma/client";
+import {
+  ANC_MAX_CONTACT_NUMBER,
+  ANC_MIN_CONTACT_NUMBER,
+  computeBmi,
+  computePhq2Score,
+  dangerSignsSchema,
+  maternalBookingProfileFieldsSchema,
+  parseStoredDangerSigns,
+  parseStoredPreviousPregnancies,
+  parseStoredUrinalysisFindings,
+  urinalysisFindingsSchema,
+} from "@/lib/anc-handbook";
 import { jsonError, jsonOk, zodFieldErrors } from "@/lib/api";
 import {
   AuditWriteError,
@@ -27,7 +40,7 @@ import {
   isOnOrAfterSixthBirthday,
 } from "@/lib/child";
 import { assertActiveClinicGrant } from "@/lib/clinic-access";
-import { systemClock } from "@/lib/clock";
+import { systemClock, todayInNairobi } from "@/lib/clock";
 import {
   formatDateOnly,
   isFutureInNairobi,
@@ -60,10 +73,21 @@ const pregnancyDatingPayloadSchema = z.object({
   eddDate: optionalDateString,
 });
 
+const maternalBookingProfilePayloadSchema =
+  maternalBookingProfileFieldsSchema.extend({
+    recordType: z.literal("MATERNAL_BOOKING_PROFILE"),
+    pregnancyId: z.string().uuid("Invalid pregnancy ID."),
+    bookingDate: optionalDateString,
+  });
+
 const ancContactPayloadSchema = z.object({
   recordType: z.literal("ANC_CONTACT"),
   pregnancyId: z.string().uuid("Invalid pregnancy ID."),
-  contactNumber: z.number().int().min(1).max(8),
+  contactNumber: z
+    .number()
+    .int()
+    .min(ANC_MIN_CONTACT_NUMBER)
+    .max(ANC_MAX_CONTACT_NUMBER),
   contactDate: z
     .string()
     .trim()
@@ -87,6 +111,16 @@ const ancContactPayloadSchema = z.object({
   fetalHeartRate: z.number().int().min(40).max(250).optional().nullable(),
   fetalMovement: z.boolean().optional().nullable(),
   nextVisitDate: optionalDateString,
+  urinalysisDone: z.boolean().optional().nullable(),
+  urinalysisFindings: urinalysisFindingsSchema,
+  pallorPresent: z.boolean().optional().nullable(),
+  opocusDone: z.boolean().optional().nullable(),
+  phq2Q1: z.number().int().min(0).max(3).optional().nullable(),
+  phq2Q2: z.number().int().min(0).max(3).optional().nullable(),
+  dangerSigns: dangerSignsSchema,
+  dangerSignsAction: optionalShortText(500),
+  clinicalNotes: optionalShortText(2000),
+  referralNotes: optionalShortText(1000),
 });
 
 const birthNewbornSchema = z.object({
@@ -171,6 +205,7 @@ const childLifecyclePayloadSchema = z.object({
 });
 
 const clinicEntrySchema = z.discriminatedUnion("recordType", [
+  maternalBookingProfilePayloadSchema,
   pregnancyDatingPayloadSchema,
   ancContactPayloadSchema,
   birthReportPayloadSchema,
@@ -231,12 +266,14 @@ export async function POST(request: Request) {
   const data = parsed.data;
   const faultHeader = request.headers.get("x-test-fault-secret");
   const targetType =
+    data.recordType === "MATERNAL_BOOKING_PROFILE" ||
     data.recordType === "PREGNANCY_DATING" ||
     data.recordType === "ANC_CONTACT" ||
     data.recordType === "BIRTH_REPORT"
       ? GrantTargetType.PREGNANCY
       : GrantTargetType.CHILD;
   const targetId =
+    data.recordType === "MATERNAL_BOOKING_PROFILE" ||
     data.recordType === "PREGNANCY_DATING" ||
     data.recordType === "ANC_CONTACT" ||
     data.recordType === "BIRTH_REPORT"
@@ -404,6 +441,208 @@ export async function POST(request: Request) {
       return jsonOk(result, { status: 201 });
     }
 
+    if (data.recordType === "MATERNAL_BOOKING_PROFILE") {
+      const bookingDateIso = data.bookingDate ?? todayInNairobi();
+      const bookingDateObj = parseIsoDateOnly(bookingDateIso);
+      if (!bookingDateObj || isFutureInNairobi(bookingDateIso)) {
+        return jsonError(
+          "VALIDATION_ERROR",
+          "Please check the highlighted fields.",
+          400,
+          {
+            bookingDate: ["Enter a valid booking date not in the future."],
+          },
+        );
+      }
+
+      const hasQ1 = data.phq2Q1 !== null && data.phq2Q1 !== undefined;
+      const hasQ2 = data.phq2Q2 !== null && data.phq2Q2 !== undefined;
+      if (hasQ1 !== hasQ2) {
+        return jsonError(
+          "VALIDATION_ERROR",
+          "Please answer both PHQ-2 questions or leave both blank.",
+          400,
+          {
+            [hasQ1 ? "phq2Q2" : "phq2Q1"]: [
+              "Please answer both PHQ-2 questions.",
+            ],
+          },
+        );
+      }
+
+      const bookingBmi = computeBmi(data.bookingWeightKg, data.bookingHeightCm);
+      const phq2Result = computePhq2Score(data.phq2Q1, data.phq2Q2);
+
+      const result = await runAuditedTransaction(async (tx) => {
+        const pregnancy = await tx.pregnancyEpisode.findUnique({
+          where: { id: data.pregnancyId },
+          select: { id: true, currentState: true },
+        });
+        if (!pregnancy) {
+          throw new DomainConflictError(
+            "FORBIDDEN",
+            "You do not have access to this.",
+            403,
+          );
+        }
+        if (pregnancy.currentState !== PregnancyState.ACTIVE) {
+          throw new DomainConflictError(
+            "PREGNANCY_NOT_ACTIVE",
+            "Booking profiles can only be added to an active pregnancy.",
+            409,
+          );
+        }
+
+        await tx.maternalBookingProfile.updateMany({
+          where: { pregnancyId: pregnancy.id, isCurrent: true },
+          data: { isCurrent: false },
+        });
+
+        const recordEntry = await tx.recordEntry.create({
+          data: {
+            recordType: RecordType.MATERNAL_BOOKING_PROFILE,
+            targetType: GrantTargetType.PREGNANCY,
+            targetId: pregnancy.id,
+            origin: RecordOrigin.CLINIC_RECORDED,
+            authorUserId: auth.user.userId,
+            creatingClinicId: clinicId,
+            eventDate: bookingDateObj,
+          },
+        });
+
+        const profile = await tx.maternalBookingProfile.create({
+          data: {
+            entryId: recordEntry.id,
+            pregnancyId: pregnancy.id,
+            isCurrent: true,
+            ancNumber: data.ancNumber ?? null,
+            pncNumber: data.pncNumber ?? null,
+            groupAnc: data.groupAnc ?? null,
+            bookingHeightCm: data.bookingHeightCm ?? null,
+            bookingWeightKg: data.bookingWeightKg ?? null,
+            bookingBmi,
+            maritalStatus: data.maritalStatus ?? null,
+            county: data.county ?? null,
+            subCounty: data.subCounty ?? null,
+            ward: data.ward ?? null,
+            chuName: data.chuName ?? null,
+            educationLevel: data.educationLevel ?? null,
+            nextOfKinName: data.nextOfKinName ?? null,
+            nextOfKinRelationship: data.nextOfKinRelationship ?? null,
+            nextOfKinPhone: data.nextOfKinPhone ?? null,
+            surgicalHistory: data.surgicalHistory ?? null,
+            hasDiabetes: data.hasDiabetes ?? null,
+            hasHypertension: data.hasHypertension ?? null,
+            hasBloodTransfusion: data.hasBloodTransfusion ?? null,
+            hasTbHistory: data.hasTbHistory ?? null,
+            hasMentalIllnessHistory: data.hasMentalIllnessHistory ?? null,
+            drugAllergies: data.drugAllergies ?? null,
+            otherAllergies: data.otherAllergies ?? null,
+            familyMultiplePregnancy: data.familyMultiplePregnancy ?? null,
+            familyHistoryOther: data.familyHistoryOther ?? null,
+            preconceptionCare: data.preconceptionCare ?? null,
+            preconceptionNotes: data.preconceptionNotes ?? null,
+            previousPregnancies: data.previousPregnancies
+              ? (data.previousPregnancies as Prisma.InputJsonValue)
+              : Prisma.DbNull,
+            generalExam: data.generalExam ?? null,
+            bookingBpSystolic: data.bookingBpSystolic ?? null,
+            bookingBpDiastolic: data.bookingBpDiastolic ?? null,
+            bookingPulseBpm: data.bookingPulseBpm ?? null,
+            cvsExam: data.cvsExam ?? null,
+            respiratoryExam: data.respiratoryExam ?? null,
+            breastExam: data.breastExam ?? null,
+            abdominalExam: data.abdominalExam ?? null,
+            genitalExam: data.genitalExam ?? null,
+            phq2Q1: data.phq2Q1 ?? null,
+            phq2Q2: data.phq2Q2 ?? null,
+            phq2Score: phq2Result?.score ?? null,
+            phq2Action: data.phq2Action ?? null,
+          },
+        });
+
+        await writeAuditEvent(
+          tx,
+          {
+            actorUserId: auth.user.userId,
+            actorRole: UserRole.HEALTHCARE_WORKER,
+            clinicId,
+            actionType: "CLINIC_ENTRY_CREATE",
+            targetType: RecordType.MATERNAL_BOOKING_PROFILE,
+            targetId: recordEntry.id,
+            outcome: AuditOutcome.SUCCESS,
+          },
+          faultHeader,
+        );
+
+        return {
+          entryId: recordEntry.id,
+          recordType: RecordType.MATERNAL_BOOKING_PROFILE,
+          origin: RecordOrigin.CLINIC_RECORDED,
+          verificationStatus: "UNVERIFIED" as const,
+          maternalBookingProfile: {
+            id: profile.id,
+            entryId: profile.entryId,
+            pregnancyId: profile.pregnancyId,
+            isCurrent: profile.isCurrent,
+            ancNumber: profile.ancNumber,
+            pncNumber: profile.pncNumber,
+            groupAnc: profile.groupAnc,
+            bookingHeightCm:
+              profile.bookingHeightCm !== null
+                ? Number(profile.bookingHeightCm)
+                : null,
+            bookingWeightKg:
+              profile.bookingWeightKg !== null
+                ? Number(profile.bookingWeightKg)
+                : null,
+            bookingBmi:
+              profile.bookingBmi !== null ? Number(profile.bookingBmi) : null,
+            maritalStatus: profile.maritalStatus,
+            county: profile.county,
+            subCounty: profile.subCounty,
+            ward: profile.ward,
+            chuName: profile.chuName,
+            educationLevel: profile.educationLevel,
+            nextOfKinName: profile.nextOfKinName,
+            nextOfKinRelationship: profile.nextOfKinRelationship,
+            nextOfKinPhone: profile.nextOfKinPhone,
+            surgicalHistory: profile.surgicalHistory,
+            hasDiabetes: profile.hasDiabetes,
+            hasHypertension: profile.hasHypertension,
+            hasBloodTransfusion: profile.hasBloodTransfusion,
+            hasTbHistory: profile.hasTbHistory,
+            hasMentalIllnessHistory: profile.hasMentalIllnessHistory,
+            drugAllergies: profile.drugAllergies,
+            otherAllergies: profile.otherAllergies,
+            familyMultiplePregnancy: profile.familyMultiplePregnancy,
+            familyHistoryOther: profile.familyHistoryOther,
+            preconceptionCare: profile.preconceptionCare,
+            preconceptionNotes: profile.preconceptionNotes,
+            previousPregnancies: parseStoredPreviousPregnancies(
+              profile.previousPregnancies,
+            ),
+            generalExam: profile.generalExam,
+            bookingBpSystolic: profile.bookingBpSystolic,
+            bookingBpDiastolic: profile.bookingBpDiastolic,
+            bookingPulseBpm: profile.bookingPulseBpm,
+            cvsExam: profile.cvsExam,
+            respiratoryExam: profile.respiratoryExam,
+            breastExam: profile.breastExam,
+            abdominalExam: profile.abdominalExam,
+            genitalExam: profile.genitalExam,
+            phq2Q1: profile.phq2Q1,
+            phq2Q2: profile.phq2Q2,
+            phq2Score: profile.phq2Score,
+            phq2Action: profile.phq2Action,
+            eventDate: formatDateOnly(recordEntry.eventDate),
+          },
+        };
+      });
+
+      return jsonOk(result, { status: 201 });
+    }
+
     if (data.recordType === "ANC_CONTACT") {
       const contactDateObj = parseIsoDateOnly(data.contactDate);
       if (!contactDateObj) {
@@ -425,6 +664,25 @@ export async function POST(request: Request) {
           nextVisitDate: ["Next visit date cannot be before the contact date."],
         });
       }
+
+      const hasQ1 = data.phq2Q1 !== null && data.phq2Q1 !== undefined;
+      const hasQ2 = data.phq2Q2 !== null && data.phq2Q2 !== undefined;
+      if (hasQ1 !== hasQ2) {
+        return jsonError(
+          "VALIDATION_ERROR",
+          "Please answer both PHQ-2 questions or leave both blank.",
+          400,
+          {
+            [hasQ1 ? "phq2Q2" : "phq2Q1"]: [
+              "Please answer both PHQ-2 questions.",
+            ],
+          },
+        );
+      }
+
+      const phq2Result = computePhq2Score(data.phq2Q1, data.phq2Q2);
+      const urinalysisFindingsValue =
+        data.urinalysisDone === false ? null : (data.urinalysisFindings ?? null);
 
       const result = await runAuditedTransaction(async (tx) => {
         const pregnancy = await tx.pregnancyEpisode.findUnique({
@@ -496,6 +754,21 @@ export async function POST(request: Request) {
             fetalHeartRate: data.fetalHeartRate ?? null,
             fetalMovement: data.fetalMovement ?? null,
             nextVisitDate: nextVisitObj,
+            urinalysisDone: data.urinalysisDone ?? null,
+            urinalysisFindings: urinalysisFindingsValue
+              ? (urinalysisFindingsValue as Prisma.InputJsonValue)
+              : Prisma.DbNull,
+            pallorPresent: data.pallorPresent ?? null,
+            opocusDone: data.opocusDone ?? null,
+            phq2Q1: data.phq2Q1 ?? null,
+            phq2Q2: data.phq2Q2 ?? null,
+            phq2Score: phq2Result?.score ?? null,
+            dangerSigns: data.dangerSigns
+              ? (data.dangerSigns as Prisma.InputJsonValue)
+              : Prisma.DbNull,
+            dangerSignsAction: data.dangerSignsAction ?? null,
+            clinicalNotes: data.clinicalNotes ?? null,
+            referralNotes: data.referralNotes ?? null,
           },
         });
 
@@ -541,6 +814,19 @@ export async function POST(request: Request) {
             nextVisitDate: contact.nextVisitDate
               ? formatDateOnly(contact.nextVisitDate)
               : null,
+            urinalysisDone: contact.urinalysisDone,
+            urinalysisFindings: parseStoredUrinalysisFindings(
+              contact.urinalysisFindings,
+            ),
+            pallorPresent: contact.pallorPresent,
+            opocusDone: contact.opocusDone,
+            phq2Q1: contact.phq2Q1,
+            phq2Q2: contact.phq2Q2,
+            phq2Score: contact.phq2Score,
+            dangerSigns: parseStoredDangerSigns(contact.dangerSigns),
+            dangerSignsAction: contact.dangerSignsAction,
+            clinicalNotes: contact.clinicalNotes,
+            referralNotes: contact.referralNotes,
           },
         };
       });

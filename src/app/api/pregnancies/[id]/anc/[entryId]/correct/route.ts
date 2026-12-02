@@ -7,6 +7,10 @@ import {
   RecordType,
   UserRole,
 } from "@/generated/prisma/client";
+import {
+  ANC_MAX_CONTACT_NUMBER,
+  ANC_MIN_CONTACT_NUMBER,
+} from "@/lib/anc-handbook";
 import { jsonError, jsonOk, zodFieldErrors } from "@/lib/api";
 import {
   AuditWriteError,
@@ -38,9 +42,17 @@ const correctMotherAncSchema = z
   .object({
     contactNumber: z
       .number()
-      .int("Contact number must be a whole number between 1 and 8.")
-      .min(1, "Contact number must be between 1 and 8.")
-      .max(8, "Contact number must be between 1 and 8."),
+      .int(
+        `Contact number must be a whole number between ${ANC_MIN_CONTACT_NUMBER} and ${ANC_MAX_CONTACT_NUMBER}.`,
+      )
+      .min(
+        ANC_MIN_CONTACT_NUMBER,
+        `Contact number must be between ${ANC_MIN_CONTACT_NUMBER} and ${ANC_MAX_CONTACT_NUMBER}.`,
+      )
+      .max(
+        ANC_MAX_CONTACT_NUMBER,
+        `Contact number must be between ${ANC_MIN_CONTACT_NUMBER} and ${ANC_MAX_CONTACT_NUMBER}.`,
+      ),
     contactDate: z
       .string()
       .trim()

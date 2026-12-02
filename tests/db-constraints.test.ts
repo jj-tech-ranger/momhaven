@@ -28,6 +28,7 @@ const EXPECTED_TABLES: ReadonlyArray<string> = [
   "correction_requests",
   "verification_events",
   "maternal_obstetric_entries",
+  "maternal_booking_profiles",
   "pregnancy_episodes",
   "pregnancy_dating_entries",
   "pregnancy_state_history",
@@ -86,7 +87,7 @@ describe("database schema, constraints, and immutability triggers", () => {
     await pool.end();
   });
 
-  it("contains all 36 expected tables in the public schema", async () => {
+  it("contains all 37 expected tables in the public schema", async () => {
     const result = await pool.query<{ table_name: string }>(
       `SELECT table_name
        FROM information_schema.tables
@@ -96,7 +97,7 @@ describe("database schema, constraints, and immutability triggers", () => {
     const existingTables = new Set(result.rows.map((row) => row.table_name));
     const missingTables = EXPECTED_TABLES.filter((name) => !existingTables.has(name));
 
-    expect(EXPECTED_TABLES).toHaveLength(36);
+    expect(EXPECTED_TABLES).toHaveLength(37);
     expect(missingTables).toEqual([]);
   });
 
@@ -277,6 +278,146 @@ describe("database schema, constraints, and immutability triggers", () => {
         [ancContactId],
       );
       expect(ancUpdateResult.rows[0]?.is_current).toBe(false);
+
+      // 4b. anc_contacts contact_number bounds: 9 succeeds, 0 and 21 fail (23514)
+      const anc9EntryId = randomUUID();
+      await client.query(
+        `INSERT INTO record_entries (
+           id, record_type, target_type, target_id, origin, author_user_id, event_date
+         )
+         VALUES ($1, 'ANC_CONTACT', 'PREGNANCY', $2, 'MOTHER_REPORTED', $3, $4)`,
+        [anc9EntryId, pregnancyId, motherUserId, "2026-06-10"],
+      );
+
+      await client.query(
+        `INSERT INTO anc_contacts (
+           id, entry_id, pregnancy_id, origin, contact_number, contact_date
+         )
+         VALUES ($1, $2, $3, 'MOTHER_REPORTED', 9, $4)`,
+        [randomUUID(), anc9EntryId, pregnancyId, "2026-06-10"],
+      );
+
+      await expectQueryToFail(
+        client,
+        "sp_anc_contact_number_zero",
+        `INSERT INTO anc_contacts (
+           id, entry_id, pregnancy_id, origin, contact_number, contact_date
+         )
+         VALUES ($1, $2, $3, 'MOTHER_REPORTED', 0, $4)`,
+        [randomUUID(), firstCorrectionEntryId, pregnancyId, "2026-06-11"],
+        "23514",
+      );
+
+      await expectQueryToFail(
+        client,
+        "sp_anc_contact_number_twenty_one",
+        `INSERT INTO anc_contacts (
+           id, entry_id, pregnancy_id, origin, contact_number, contact_date
+         )
+         VALUES ($1, $2, $3, 'MOTHER_REPORTED', 21, $4)`,
+        [randomUUID(), firstCorrectionEntryId, pregnancyId, "2026-06-11"],
+        "23514",
+      );
+
+      // 4c. maternal_booking_profiles: single-current partial unique index (23505)
+      //     and immutability trigger (blocks clinical edits & DELETE, allows is_current true -> false)
+      const clinicHolderUserId = randomUUID();
+      const clinicId = randomUUID();
+      const bookingEntry1Id = randomUUID();
+      const bookingEntry2Id = randomUUID();
+      const bookingProfile1Id = randomUUID();
+
+      await client.query(
+        `INSERT INTO user_accounts (id, email, password_hash, role)
+         VALUES ($1, $2, $3, 'CLINIC_ACCOUNT_HOLDER')`,
+        [
+          clinicHolderUserId,
+          `db-constraint-clinic-${clinicHolderUserId}@momhaven.test`,
+          "test-hash",
+        ],
+      );
+
+      await client.query(
+        `INSERT INTO clinic_facilities (id, account_holder_user_id, name, location_summary)
+         VALUES ($1, $2, 'Constraint Test Clinic', 'Nairobi')`,
+        [clinicId, clinicHolderUserId],
+      );
+
+      await client.query(
+        `INSERT INTO record_entries (
+           id, record_type, target_type, target_id, origin, author_user_id, creating_clinic_id, event_date
+         )
+         VALUES ($1, 'MATERNAL_BOOKING_PROFILE', 'PREGNANCY', $2, 'CLINIC_RECORDED', $3, $4, $5)`,
+        [bookingEntry1Id, pregnancyId, clinicHolderUserId, clinicId, "2026-06-01"],
+      );
+
+      await client.query(
+        `INSERT INTO record_entries (
+           id, record_type, target_type, target_id, origin, author_user_id, creating_clinic_id,
+           predecessor_entry_id, event_date, correction_reason
+         )
+         VALUES ($1, 'MATERNAL_BOOKING_PROFILE', 'PREGNANCY', $2, 'CLINIC_RECORDED', $3, $4, $5, $6, $7)`,
+        [
+          bookingEntry2Id,
+          pregnancyId,
+          clinicHolderUserId,
+          clinicId,
+          bookingEntry1Id,
+          "2026-06-02",
+          "Updated booking weight",
+        ],
+      );
+
+      await client.query(
+        `INSERT INTO maternal_booking_profiles (
+           id, entry_id, pregnancy_id, is_current, anc_number, booking_weight_kg, phq2_q1, phq2_q2, phq2_score
+         )
+         VALUES ($1, $2, $3, true, 'ANC-001', 65.00, 1, 1, 2)`,
+        [bookingProfile1Id, bookingEntry1Id, pregnancyId],
+      );
+
+      // Second current booking profile for same pregnancy fails (23505)
+      await expectQueryToFail(
+        client,
+        "sp_second_current_booking_profile",
+        `INSERT INTO maternal_booking_profiles (
+           id, entry_id, pregnancy_id, is_current, anc_number
+         )
+         VALUES ($1, $2, $3, true, 'ANC-002')`,
+        [randomUUID(), bookingEntry2Id, pregnancyId],
+        "23505",
+      );
+
+      // Clinical field mutation fails (immutability trigger)
+      await expectQueryToFail(
+        client,
+        "sp_booking_profile_clinical_edit",
+        `UPDATE maternal_booking_profiles SET anc_number = 'MUTATED' WHERE id = $1`,
+        [bookingProfile1Id],
+      );
+
+      // DELETE fails (immutability trigger)
+      await expectQueryToFail(
+        client,
+        "sp_booking_profile_delete",
+        `DELETE FROM maternal_booking_profiles WHERE id = $1`,
+        [bookingProfile1Id],
+      );
+
+      // Flipping is_current true -> false succeeds and unlocks inserting the new current row
+      const bpUpdateRes = await client.query<{ is_current: boolean }>(
+        `UPDATE maternal_booking_profiles SET is_current = false WHERE id = $1 RETURNING is_current`,
+        [bookingProfile1Id],
+      );
+      expect(bpUpdateRes.rows[0]?.is_current).toBe(false);
+
+      await client.query(
+        `INSERT INTO maternal_booking_profiles (
+           id, entry_id, pregnancy_id, is_current, anc_number, booking_weight_kg
+         )
+         VALUES ($1, $2, $3, true, 'ANC-001', 66.50)`,
+        [randomUUID(), bookingEntry2Id, pregnancyId],
+      );
 
       // 5. reminder_delivery_attempts: second SENT row for same (plan_id, channel) fails (23505)
       await client.query(

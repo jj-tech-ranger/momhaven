@@ -68,6 +68,7 @@ export const ModelName = {
   VerificationEvent: 'VerificationEvent',
   MaternalObstetricEntry: 'MaternalObstetricEntry',
   PregnancyEpisode: 'PregnancyEpisode',
+  MaternalBookingProfile: 'MaternalBookingProfile',
   PregnancyDatingEntry: 'PregnancyDatingEntry',
   PregnancyStateHistory: 'PregnancyStateHistory',
   AncContact: 'AncContact',
@@ -328,6 +329,57 @@ export const PregnancyEpisodeScalarFieldEnum = {
 export type PregnancyEpisodeScalarFieldEnum = (typeof PregnancyEpisodeScalarFieldEnum)[keyof typeof PregnancyEpisodeScalarFieldEnum]
 
 
+export const MaternalBookingProfileScalarFieldEnum = {
+  id: 'id',
+  entryId: 'entryId',
+  pregnancyId: 'pregnancyId',
+  isCurrent: 'isCurrent',
+  ancNumber: 'ancNumber',
+  pncNumber: 'pncNumber',
+  groupAnc: 'groupAnc',
+  bookingHeightCm: 'bookingHeightCm',
+  bookingWeightKg: 'bookingWeightKg',
+  bookingBmi: 'bookingBmi',
+  maritalStatus: 'maritalStatus',
+  county: 'county',
+  subCounty: 'subCounty',
+  ward: 'ward',
+  chuName: 'chuName',
+  educationLevel: 'educationLevel',
+  nextOfKinName: 'nextOfKinName',
+  nextOfKinRelationship: 'nextOfKinRelationship',
+  nextOfKinPhone: 'nextOfKinPhone',
+  surgicalHistory: 'surgicalHistory',
+  hasDiabetes: 'hasDiabetes',
+  hasHypertension: 'hasHypertension',
+  hasBloodTransfusion: 'hasBloodTransfusion',
+  hasTbHistory: 'hasTbHistory',
+  hasMentalIllnessHistory: 'hasMentalIllnessHistory',
+  drugAllergies: 'drugAllergies',
+  otherAllergies: 'otherAllergies',
+  familyMultiplePregnancy: 'familyMultiplePregnancy',
+  familyHistoryOther: 'familyHistoryOther',
+  preconceptionCare: 'preconceptionCare',
+  preconceptionNotes: 'preconceptionNotes',
+  previousPregnancies: 'previousPregnancies',
+  generalExam: 'generalExam',
+  bookingBpSystolic: 'bookingBpSystolic',
+  bookingBpDiastolic: 'bookingBpDiastolic',
+  bookingPulseBpm: 'bookingPulseBpm',
+  cvsExam: 'cvsExam',
+  respiratoryExam: 'respiratoryExam',
+  breastExam: 'breastExam',
+  abdominalExam: 'abdominalExam',
+  genitalExam: 'genitalExam',
+  phq2Q1: 'phq2Q1',
+  phq2Q2: 'phq2Q2',
+  phq2Score: 'phq2Score',
+  phq2Action: 'phq2Action'
+} as const
+
+export type MaternalBookingProfileScalarFieldEnum = (typeof MaternalBookingProfileScalarFieldEnum)[keyof typeof MaternalBookingProfileScalarFieldEnum]
+
+
 export const PregnancyDatingEntryScalarFieldEnum = {
   id: 'id',
   entryId: 'entryId',
@@ -371,7 +423,18 @@ export const AncContactScalarFieldEnum = {
   lie: 'lie',
   fetalHeartRate: 'fetalHeartRate',
   fetalMovement: 'fetalMovement',
-  nextVisitDate: 'nextVisitDate'
+  nextVisitDate: 'nextVisitDate',
+  urinalysisDone: 'urinalysisDone',
+  urinalysisFindings: 'urinalysisFindings',
+  pallorPresent: 'pallorPresent',
+  opocusDone: 'opocusDone',
+  phq2Q1: 'phq2Q1',
+  phq2Q2: 'phq2Q2',
+  phq2Score: 'phq2Score',
+  dangerSigns: 'dangerSigns',
+  dangerSignsAction: 'dangerSignsAction',
+  clinicalNotes: 'clinicalNotes',
+  referralNotes: 'referralNotes'
 } as const
 
 export type AncContactScalarFieldEnum = (typeof AncContactScalarFieldEnum)[keyof typeof AncContactScalarFieldEnum]
@@ -603,6 +666,14 @@ export const SortOrder = {
 export type SortOrder = (typeof SortOrder)[keyof typeof SortOrder]
 
 
+export const NullableJsonNullValueInput = {
+  DbNull: DbNull,
+  JsonNull: JsonNull
+} as const
+
+export type NullableJsonNullValueInput = (typeof NullableJsonNullValueInput)[keyof typeof NullableJsonNullValueInput]
+
+
 export const QueryMode = {
   default: 'default',
   insensitive: 'insensitive'
@@ -617,4 +688,13 @@ export const NullsOrder = {
 } as const
 
 export type NullsOrder = (typeof NullsOrder)[keyof typeof NullsOrder]
+
+
+export const JsonNullValueFilter = {
+  DbNull: DbNull,
+  JsonNull: JsonNull,
+  AnyNull: AnyNull
+} as const
+
+export type JsonNullValueFilter = (typeof JsonNullValueFilter)[keyof typeof JsonNullValueFilter]
 

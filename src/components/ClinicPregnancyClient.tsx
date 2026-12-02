@@ -23,6 +23,22 @@ import {
   useRef,
   useState,
 } from "react";
+import {
+  ClinicAncExpandedFields,
+  createEmptyExpandedAncDraft,
+  type ExpandedAncDraft,
+  expandedAncDraftFromEntry,
+  serializeExpandedAncDraft,
+} from "@/components/ClinicAncExpandedFields";
+import {
+  bookingDraftFromProfile,
+  type BookingProfileDraft,
+  createEmptyBookingProfileDraft,
+  MaternalBookingProfileForm,
+  MaternalBookingProfileSummaryCard,
+  serializeBookingProfileDraft,
+} from "@/components/MaternalBookingProfileSection";
+import { MaternalWeightPlot } from "@/components/MaternalWeightPlot";
 import type {
   BirthOutcome,
   ChildSex,
@@ -33,6 +49,16 @@ import type {
   RecordType,
   UserRole,
 } from "@/generated/prisma/client";
+import {
+  ANC_CONTACT_NUMBERS,
+  buildMaternalWeightPlotPoints,
+  DANGER_SIGN_CODES,
+  DANGER_SIGN_LABELS,
+  type DangerSignsMap,
+  type SerializedMaternalBookingProfile,
+  URINALYSIS_FINDING_LABELS,
+  type UrinalysisFindingCode,
+} from "@/lib/anc-handbook";
 import { en } from "@/lib/i18n";
 import type { GestationalEstimate, VerificationStatus } from "@/lib/pregnancy";
 
@@ -74,6 +100,17 @@ interface ClinicAncContact {
   lie: string | null;
   fetalHeartRate: number | null;
   fetalMovement: boolean | null;
+  urinalysisDone: boolean | null;
+  urinalysisFindings: UrinalysisFindingCode[] | null;
+  pallorPresent: boolean | null;
+  opocusDone: boolean | null;
+  phq2Q1: number | null;
+  phq2Q2: number | null;
+  phq2Score: number | null;
+  dangerSigns: DangerSignsMap | null;
+  dangerSignsAction: string | null;
+  clinicalNotes: string | null;
+  referralNotes: string | null;
   authorName: string;
   clinicName: string | null;
   verificationStatus: VerificationStatus;
@@ -150,6 +187,7 @@ interface ClinicPregnancyData {
     verificationStatus: VerificationStatus;
   } | null;
   gestationalEstimate: GestationalEstimate | null;
+  maternalBookingProfiles?: SerializedMaternalBookingProfile[];
   datingEntries: ClinicDatingEntry[];
   ancContacts: ClinicAncContact[];
   birthEvent: {
@@ -186,8 +224,6 @@ interface ClinicPregnancyClientProps {
   initialCorrectEntryId?: string | null;
   initialRequestId?: string | null;
 }
-
-const CONTACT_NUMBERS = [1, 2, 3, 4, 5, 6, 7, 8] as const;
 
 function parseOptionalNumber(raw: string): number | null {
   const trimmed = raw.trim();
@@ -295,13 +331,21 @@ export function ClinicPregnancyClient({
   const [statusNotice, setStatusNotice] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
 
+  // Add Booking Profile form
+  const [showAddBooking, setShowAddBooking] = useState(false);
+  const [addBookingDraft, setAddBookingDraft] = useState<BookingProfileDraft>(
+    createEmptyBookingProfileDraft,
+  );
+  const [bookingSaving, setBookingSaving] = useState(false);
+  const [showBookingHistory, setShowBookingHistory] = useState(false);
+
   // Add Dating form
   const [showAddDating, setShowAddDating] = useState(false);
   const [addLmp, setAddLmp] = useState("");
   const [addEdd, setAddEdd] = useState("");
   const [datingSaving, setDatingSaving] = useState(false);
 
-  // Add ANC form (11 MOH216 clinical fields)
+  // Add ANC form (MOH216 clinical fields)
   const [showAddAnc, setShowAddAnc] = useState(false);
   const [ancContactNumber, setAncContactNumber] = useState(1);
   const [ancContactDate, setAncContactDate] = useState("");
@@ -317,6 +361,9 @@ export function ClinicPregnancyClient({
   const [ancFhr, setAncFhr] = useState("");
   const [ancFetalMove, setAncFetalMove] = useState("");
   const [ancNextVisit, setAncNextVisit] = useState("");
+  const [ancExpanded, setAncExpanded] = useState<ExpandedAncDraft>(
+    createEmptyExpandedAncDraft,
+  );
   const [ancSaving, setAncSaving] = useState(false);
 
   // Add Birth Report form
@@ -350,12 +397,20 @@ export function ClinicPregnancyClient({
     null,
   );
   const [correctingType, setCorrectingType] = useState<
-    "PREGNANCY_DATING" | "ANC_CONTACT" | "BIRTH_REPORT" | null
+    | "MATERNAL_BOOKING_PROFILE"
+    | "PREGNANCY_DATING"
+    | "ANC_CONTACT"
+    | "BIRTH_REPORT"
+    | null
   >(null);
   const [linkedRequestId, setLinkedRequestId] = useState<string | null>(null);
   const [corrReason, setCorrReason] = useState("");
   const [corrSaving, setCorrSaving] = useState(false);
 
+  // Correction fields (booking profile)
+  const [corrBookingDraft, setCorrBookingDraft] = useState<BookingProfileDraft>(
+    createEmptyBookingProfileDraft,
+  );
   // Correction fields (dating)
   const [corrLmp, setCorrLmp] = useState("");
   const [corrEdd, setCorrEdd] = useState("");
@@ -374,6 +429,9 @@ export function ClinicPregnancyClient({
   const [corrAncFhr, setCorrAncFhr] = useState("");
   const [corrAncMove, setCorrAncMove] = useState("");
   const [corrAncNext, setCorrAncNext] = useState("");
+  const [corrAncExpanded, setCorrAncExpanded] = useState<ExpandedAncDraft>(
+    createEmptyExpandedAncDraft,
+  );
   // Correction fields (birth report)
   const [corrBirthDate, setCorrBirthDate] = useState("");
   const [corrBirthTime, setCorrBirthTime] = useState("");
@@ -384,6 +442,18 @@ export function ClinicPregnancyClient({
   const [corrBirthPlace, setCorrBirthPlace] = useState("");
 
   const hasInitializedFromQueryRef = useRef(false);
+
+  const openBookingCorrection = useCallback(
+    (profile: SerializedMaternalBookingProfile, requestId?: string | null) => {
+      setCorrectingEntryId(profile.entryId);
+      setCorrectingType("MATERNAL_BOOKING_PROFILE");
+      setLinkedRequestId(requestId ?? null);
+      setCorrBookingDraft(bookingDraftFromProfile(profile));
+      setCorrReason("");
+      setActionError(null);
+    },
+    [],
+  );
 
   const openDatingCorrection = useCallback(
     (entry: ClinicDatingEntry, requestId?: string | null) => {
@@ -429,6 +499,7 @@ export function ClinicPregnancyClient({
             : "",
       );
       setCorrAncNext(entry.nextVisitDate ?? "");
+      setCorrAncExpanded(expandedAncDraftFromEntry(entry));
       setCorrReason("");
       setActionError(null);
     },
@@ -517,23 +588,30 @@ export function ClinicPregnancyClient({
           initialCorrectEntryId
         ) {
           hasInitializedFromQueryRef.current = true;
-          const datingMatch = fetched.datingEntries.find(
-            (d) => d.entryId === initialCorrectEntryId,
+          const bookingMatch = (fetched.maternalBookingProfiles ?? []).find(
+            (b) => b.entryId === initialCorrectEntryId,
           );
-          if (datingMatch) {
-            openDatingCorrection(datingMatch, initialRequestId);
+          if (bookingMatch) {
+            openBookingCorrection(bookingMatch, initialRequestId);
           } else {
-            const ancMatch = fetched.ancContacts.find(
-              (a) => a.entryId === initialCorrectEntryId,
+            const datingMatch = fetched.datingEntries.find(
+              (d) => d.entryId === initialCorrectEntryId,
             );
-            if (ancMatch) {
-              openAncCorrection(ancMatch, initialRequestId);
+            if (datingMatch) {
+              openDatingCorrection(datingMatch, initialRequestId);
             } else {
-              const birthMatch = fetched.birthEvent?.birthReports.find(
-                (b) => b.entryId === initialCorrectEntryId,
+              const ancMatch = fetched.ancContacts.find(
+                (a) => a.entryId === initialCorrectEntryId,
               );
-              if (birthMatch) {
-                openBirthCorrection(birthMatch, initialRequestId);
+              if (ancMatch) {
+                openAncCorrection(ancMatch, initialRequestId);
+              } else {
+                const birthMatch = fetched.birthEvent?.birthReports.find(
+                  (b) => b.entryId === initialCorrectEntryId,
+                );
+                if (birthMatch) {
+                  openBirthCorrection(birthMatch, initialRequestId);
+                }
               }
             }
           }
@@ -557,6 +635,7 @@ export function ClinicPregnancyClient({
     canWrite,
     initialCorrectEntryId,
     initialRequestId,
+    openBookingCorrection,
     openDatingCorrection,
     openAncCorrection,
     openBirthCorrection,
@@ -587,6 +666,41 @@ export function ClinicPregnancyClient({
       setActionError(en.common.networkError);
     } finally {
       setVerifyingEntryId(null);
+    }
+  }
+
+  async function handleAddBooking(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (bookingSaving) return;
+    setBookingSaving(true);
+    setActionError(null);
+    setStatusNotice(null);
+
+    try {
+      const response = await fetch("/api/clinic/entries", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          recordType: "MATERNAL_BOOKING_PROFILE",
+          pregnancyId,
+          ...serializeBookingProfileDraft(addBookingDraft),
+        }),
+      });
+      if (response.ok) {
+        setShowAddBooking(false);
+        setAddBookingDraft(createEmptyBookingProfileDraft());
+        setStatusNotice(en.clinicClinical.entrySavedNotice);
+        await loadRecord();
+        return;
+      }
+      const payload = (await response
+        .json()
+        .catch(() => null)) as ApiErrorShape | null;
+      setActionError(payload?.error?.message ?? en.common.unexpectedError);
+    } catch {
+      setActionError(en.common.networkError);
+    } finally {
+      setBookingSaving(false);
     }
   }
 
@@ -658,6 +772,7 @@ export function ClinicPregnancyClient({
           fetalMovement: parseOptionalBool(ancFetalMove),
           nextVisitDate:
             ancNextVisit.trim().length > 0 ? ancNextVisit.trim() : null,
+          ...serializeExpandedAncDraft(ancExpanded),
         }),
       });
       if (response.ok) {
@@ -675,6 +790,7 @@ export function ClinicPregnancyClient({
         setAncFhr("");
         setAncFetalMove("");
         setAncNextVisit("");
+        setAncExpanded(createEmptyExpandedAncDraft());
         setStatusNotice(en.clinicClinical.entrySavedNotice);
         await loadRecord();
         return;
@@ -760,7 +876,9 @@ export function ClinicPregnancyClient({
     setStatusNotice(null);
 
     let payload: Record<string, unknown>;
-    if (correctingType === "PREGNANCY_DATING") {
+    if (correctingType === "MATERNAL_BOOKING_PROFILE") {
+      payload = serializeBookingProfileDraft(corrBookingDraft);
+    } else if (correctingType === "PREGNANCY_DATING") {
       payload = {
         lmpDate: corrLmp.trim().length > 0 ? corrLmp.trim() : null,
         eddDate: corrEdd.trim().length > 0 ? corrEdd.trim() : null,
@@ -786,6 +904,7 @@ export function ClinicPregnancyClient({
         fetalMovement: parseOptionalBool(corrAncMove),
         nextVisitDate:
           corrAncNext.trim().length > 0 ? corrAncNext.trim() : null,
+        ...serializeExpandedAncDraft(corrAncExpanded),
       };
     } else {
       payload = {
@@ -895,7 +1014,11 @@ export function ClinicPregnancyClient({
   }
 
   const isActive = data.pregnancy.currentState === "ACTIVE";
+  const bookingProfiles = data.maternalBookingProfiles ?? [];
   const allPredecessors = new Set<string>([
+    ...bookingProfiles.flatMap((b) =>
+      b.predecessorEntryId ? [b.predecessorEntryId] : [],
+    ),
     ...data.datingEntries.flatMap((d) =>
       d.predecessorEntryId ? [d.predecessorEntryId] : [],
     ),
@@ -907,10 +1030,28 @@ export function ClinicPregnancyClient({
     ),
   ]);
 
+  const currentBookingProfile =
+    bookingProfiles.find((b) => b.isCurrent) ?? null;
+  const historyBookingProfiles = bookingProfiles.filter((b) => !b.isCurrent);
   const currentDating = data.datingEntries.filter((d) => d.isCurrent);
   const historyDating = data.datingEntries.filter((d) => !d.isCurrent);
   const currentAnc = data.ancContacts.filter((a) => a.isCurrent);
   const historyAnc = data.ancContacts.filter((a) => !a.isCurrent);
+
+  const basisLmpDate =
+    data.gestationalEstimate?.basisLmpDate ??
+    currentDating.find((d) => d.origin === "CLINIC_RECORDED" && d.lmpDate)
+      ?.lmpDate ??
+    currentDating.find((d) => d.lmpDate)?.lmpDate ??
+    null;
+
+  const maternalWeightPoints = buildMaternalWeightPlotPoints({
+    bookingProfiles,
+    ancContacts: data.ancContacts,
+    basisLmpDate,
+    bookingLabel: en.clinicClinical.maternalWeightPlot.bookingSourceLabel,
+    contactPrefix: en.pregnancy.detail.contactPrefix,
+  });
   const currentBirthReports = (data.birthEvent?.birthReports ?? []).filter(
     (b) => b.isCurrent,
   );
@@ -1107,6 +1248,13 @@ export function ClinicPregnancyClient({
                   <button
                     type="button"
                     onClick={() => {
+                      const bpMatch = bookingProfiles.find(
+                        (x) => x.entryId === req.targetEntryId,
+                      );
+                      if (bpMatch) {
+                        openBookingCorrection(bpMatch, req.id);
+                        return;
+                      }
                       const d = data.datingEntries.find(
                         (x) => x.entryId === req.targetEntryId,
                       );
@@ -1137,6 +1285,124 @@ export function ClinicPregnancyClient({
           </div>
         </section>
       ) : null}
+
+      {/* Maternal Booking Profile & 1st-Visit Exam Section */}
+      <section className="mh-card p-6">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h2 className="text-lg font-bold text-[var(--brand-plum)]">
+              {en.clinicClinical.bookingProfile.heading}
+            </h2>
+            <p className="mt-1 text-xs leading-relaxed text-[var(--text-muted)]">
+              {en.clinicClinical.bookingProfile.subtitle}
+            </p>
+          </div>
+          {canWrite && isActive && !showAddBooking ? (
+            <button
+              type="button"
+              onClick={() => {
+                setActionError(null);
+                setAddBookingDraft(createEmptyBookingProfileDraft());
+                setShowAddBooking(true);
+              }}
+              className="inline-flex min-h-10 items-center gap-1.5 rounded-full bg-[var(--brand-purple)] px-4 py-1.5 text-xs font-semibold text-white hover:bg-[var(--brand-royal)]"
+            >
+              <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>{en.clinicClinical.bookingProfile.addButton}</span>
+            </button>
+          ) : null}
+        </div>
+
+        {canWrite && isActive && showAddBooking ? (
+          <MaternalBookingProfileForm
+            idPrefix="clinic-bp-add"
+            draft={addBookingDraft}
+            onChange={setAddBookingDraft}
+            saving={bookingSaving}
+            submitLabel={en.clinicClinical.bookingProfile.saveButton}
+            savingLabel={en.clinicClinical.bookingProfile.savingButton}
+            onSubmit={handleAddBooking}
+            onCancel={() => setShowAddBooking(false)}
+          />
+        ) : null}
+
+        {currentBookingProfile ? (
+          <div className="mt-4 space-y-3">
+            <MaternalBookingProfileSummaryCard
+              profile={currentBookingProfile}
+              mode="clinic"
+              canCorrect={canCorrectEntry(currentBookingProfile)}
+              canVerify={canVerifyEntry(currentBookingProfile)}
+              verifying={verifyingEntryId === currentBookingProfile.entryId}
+              onStartCorrect={() =>
+                openBookingCorrection(currentBookingProfile)
+              }
+              onVerify={() => void handleVerify(currentBookingProfile.entryId)}
+            />
+
+            {canWrite &&
+            correctingEntryId === currentBookingProfile.entryId &&
+            correctingType === "MATERNAL_BOOKING_PROFILE" ? (
+              <MaternalBookingProfileForm
+                idPrefix={`clinic-bp-corr-${currentBookingProfile.entryId}`}
+                draft={corrBookingDraft}
+                onChange={setCorrBookingDraft}
+                saving={corrSaving}
+                submitLabel={en.clinicClinical.saveCorrectionButton}
+                savingLabel={en.clinicClinical.savingCorrectionButton}
+                onSubmit={handleCorrectionSubmit}
+                onCancel={() => {
+                  setCorrectingEntryId(null);
+                  setCorrectingType(null);
+                  setLinkedRequestId(null);
+                }}
+                isCorrection
+                correctionReason={corrReason}
+                onCorrectionReasonChange={setCorrReason}
+              />
+            ) : null}
+          </div>
+        ) : (
+          <p className="mt-4 text-sm text-[var(--text-muted)]">
+            {en.clinicClinical.bookingProfile.emptyClinic}
+          </p>
+        )}
+
+        {historyBookingProfiles.length > 0 ? (
+          <div className="mt-4 border-t border-[#230A49]/10 pt-3">
+            <button
+              type="button"
+              onClick={() => setShowBookingHistory((p) => !p)}
+              aria-expanded={showBookingHistory}
+              className="inline-flex min-h-9 items-center gap-1.5 text-xs font-semibold text-[var(--brand-purple)]"
+            >
+              {showBookingHistory ? (
+                <ChevronUp className="h-4 w-4" aria-hidden="true" />
+              ) : (
+                <ChevronDown className="h-4 w-4" aria-hidden="true" />
+              )}
+              <span>
+                {en.clinicClinical.previousVersions} (
+                {historyBookingProfiles.length})
+              </span>
+            </button>
+            {showBookingHistory ? (
+              <div className="mt-3 space-y-2.5">
+                {historyBookingProfiles.map((profile) => (
+                  <MaternalBookingProfileSummaryCard
+                    key={profile.entryId}
+                    profile={profile}
+                    mode="clinic"
+                  />
+                ))}
+              </div>
+            ) : null}
+          </div>
+        ) : null}
+      </section>
+
+      {/* Maternal Weight Progression Plot */}
+      <MaternalWeightPlot points={maternalWeightPoints} />
 
       {/* Pregnancy Dating Section */}
       <section className="mh-card p-6">
@@ -1474,7 +1740,7 @@ export function ClinicPregnancyClient({
                   onChange={(e) => setAncContactNumber(Number(e.target.value))}
                   className="mh-input mt-1"
                 >
-                  {CONTACT_NUMBERS.map((n) => (
+                  {ANC_CONTACT_NUMBERS.map((n) => (
                     <option key={n} value={n}>
                       {en.pregnancy.detail.contactPrefix} {n}
                     </option>
@@ -1691,6 +1957,11 @@ export function ClinicPregnancyClient({
                 />
               </div>
             </div>
+            <ClinicAncExpandedFields
+              idPrefix="c-anc-add"
+              draft={ancExpanded}
+              onChange={setAncExpanded}
+            />
             <div className="flex flex-wrap gap-2.5">
               <button
                 type="submit"
@@ -1839,6 +2110,65 @@ export function ClinicPregnancyClient({
                           {contact.nextVisitDate ?? nr}
                         </dd>
                       </div>
+                      {contact.pallorPresent !== null ? (
+                        <div>
+                          <dt className="text-[var(--text-muted)]">
+                            {m.pallor}
+                          </dt>
+                          <dd className="font-semibold text-[var(--text-charcoal)]">
+                            {contact.pallorPresent
+                              ? m.pallorPresent
+                              : m.pallorAbsent}
+                          </dd>
+                        </div>
+                      ) : null}
+                      {contact.urinalysisDone !== null ? (
+                        <div>
+                          <dt className="text-[var(--text-muted)]">
+                            {m.urinalysis}
+                          </dt>
+                          <dd className="font-semibold text-[var(--text-charcoal)]">
+                            {contact.urinalysisDone
+                              ? m.urinalysisDone
+                              : m.urinalysisNotDone}
+                          </dd>
+                        </div>
+                      ) : null}
+                      {contact.urinalysisFindings &&
+                      contact.urinalysisFindings.length > 0 ? (
+                        <div className="col-span-2">
+                          <dt className="text-[var(--text-muted)]">
+                            {m.urinalysisFindings}
+                          </dt>
+                          <dd className="font-semibold text-[var(--text-charcoal)]">
+                            {contact.urinalysisFindings
+                              .map((code) => URINALYSIS_FINDING_LABELS[code])
+                              .join(", ")}
+                          </dd>
+                        </div>
+                      ) : null}
+                      {contact.opocusDone !== null ? (
+                        <div>
+                          <dt className="text-[var(--text-muted)]">
+                            {m.opocus}
+                          </dt>
+                          <dd className="font-semibold text-[var(--text-charcoal)]">
+                            {contact.opocusDone
+                              ? m.opocusDone
+                              : m.opocusNotDone}
+                          </dd>
+                        </div>
+                      ) : null}
+                      {contact.phq2Score !== null ? (
+                        <div>
+                          <dt className="text-[var(--text-muted)]">
+                            {m.phq2Score}
+                          </dt>
+                          <dd className="font-semibold text-[var(--text-charcoal)]">
+                            {contact.phq2Score} / 6
+                          </dd>
+                        </div>
+                      ) : null}
                     </dl>
                   ) : contact.nextVisitDate ? (
                     <p className="mt-1.5 text-xs text-[var(--text-muted)]">
@@ -1847,6 +2177,91 @@ export function ClinicPregnancyClient({
                         {contact.nextVisitDate}
                       </strong>
                     </p>
+                  ) : null}
+
+                  {contact.origin === "CLINIC_RECORDED" &&
+                  contact.phq2Score !== null &&
+                  contact.phq2Score >= 3 ? (
+                    <p className="mt-2 rounded-xl border border-[#5B21B6]/20 bg-[var(--surface-lilac)] px-3 py-1.5 text-xs font-semibold text-[var(--brand-plum)]">
+                      {m.phq2ReferralPrompt}
+                    </p>
+                  ) : null}
+
+                  {contact.origin === "CLINIC_RECORDED" &&
+                  (contact.dangerSigns ||
+                    contact.clinicalNotes ||
+                    contact.referralNotes) ? (
+                    <div className="mt-2.5 space-y-1.5 rounded-xl border border-[#230A49]/10 bg-[var(--surface-lilac)]/30 p-3 text-xs">
+                      {contact.dangerSigns ? (
+                        <div>
+                          <p className="font-bold text-[var(--brand-plum)]">
+                            {m.dangerSignsHeading}
+                          </p>
+                          {DANGER_SIGN_CODES.filter(
+                            (code) => contact.dangerSigns?.[code] === "PRESENT",
+                          ).length > 0 ? (
+                            <p className="mt-0.5 text-[var(--text-charcoal)]">
+                              <strong className="text-[var(--brand-plum)]">
+                                {
+                                  en.clinicClinical.ancFields.dangerSignStates
+                                    .PRESENT
+                                }
+                                :
+                              </strong>{" "}
+                              {DANGER_SIGN_CODES.filter(
+                                (code) =>
+                                  contact.dangerSigns?.[code] === "PRESENT",
+                              )
+                                .map((code) => DANGER_SIGN_LABELS[code])
+                                .join(", ")}
+                            </p>
+                          ) : null}
+                          {DANGER_SIGN_CODES.filter(
+                            (code) => contact.dangerSigns?.[code] === "ABSENT",
+                          ).length > 0 ? (
+                            <p className="mt-0.5 text-[var(--text-muted)]">
+                              <strong>
+                                {
+                                  en.clinicClinical.ancFields.dangerSignStates
+                                    .ABSENT
+                                }
+                                :
+                              </strong>{" "}
+                              {DANGER_SIGN_CODES.filter(
+                                (code) =>
+                                  contact.dangerSigns?.[code] === "ABSENT",
+                              )
+                                .map((code) => DANGER_SIGN_LABELS[code])
+                                .join(", ")}
+                            </p>
+                          ) : null}
+                          {contact.dangerSignsAction ? (
+                            <p className="mt-0.5 text-[var(--text-charcoal)]">
+                              <strong className="text-[var(--brand-plum)]">
+                                {m.dangerSignsAction}:
+                              </strong>{" "}
+                              {contact.dangerSignsAction}
+                            </p>
+                          ) : null}
+                        </div>
+                      ) : null}
+                      {contact.clinicalNotes ? (
+                        <p className="text-[var(--text-charcoal)]">
+                          <strong className="text-[var(--brand-plum)]">
+                            {m.clinicalNotes}:
+                          </strong>{" "}
+                          {contact.clinicalNotes}
+                        </p>
+                      ) : null}
+                      {contact.referralNotes ? (
+                        <p className="text-[var(--text-charcoal)]">
+                          <strong className="text-[var(--brand-plum)]">
+                            {m.referralNotes}:
+                          </strong>{" "}
+                          {contact.referralNotes}
+                        </p>
+                      ) : null}
+                    </div>
                   ) : null}
 
                   <div className="mt-3">
@@ -1930,7 +2345,7 @@ export function ClinicPregnancyClient({
                             }
                             className="mh-input mt-1"
                           >
-                            {CONTACT_NUMBERS.map((n) => (
+                            {ANC_CONTACT_NUMBERS.map((n) => (
                               <option key={n} value={n}>
                                 {en.pregnancy.detail.contactPrefix} {n}
                               </option>
@@ -2146,11 +2561,17 @@ export function ClinicPregnancyClient({
                             id={`ca-next-${contact.entryId}`}
                             type="date"
                             value={corrAncNext}
-                            onChange={(e) => setCorrAncNext(e.target.value)}
-                            className="mh-input mt-1"
-                          />
-                        </div>
+                          onChange={(e) => setCorrAncNext(e.target.value)}
+                          className="mh-input mt-1"
+                        />
                       </div>
+                    </div>
+
+                    <ClinicAncExpandedFields
+                      idPrefix={`ca-exp-${contact.entryId}`}
+                      draft={corrAncExpanded}
+                      onChange={setCorrAncExpanded}
+                    />
 
                       <div>
                         <label

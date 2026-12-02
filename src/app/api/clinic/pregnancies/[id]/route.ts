@@ -3,6 +3,11 @@ import {
   GrantTargetType,
   UserRole,
 } from "@/generated/prisma/client";
+import {
+  parseStoredDangerSigns,
+  parseStoredPreviousPregnancies,
+  parseStoredUrinalysisFindings,
+} from "@/lib/anc-handbook";
 import { jsonError, jsonOk } from "@/lib/api";
 import {
   AuditWriteError,
@@ -93,6 +98,29 @@ export async function GET(request: Request, context: RouteContext) {
               dateOfBirth: true,
               phone: true,
               user: { select: { email: true } },
+            },
+          },
+          bookingProfiles: {
+            orderBy: { entry: { entryTimestamp: "desc" } },
+            include: {
+              entry: {
+                include: {
+                  authorUser: {
+                    select: {
+                      email: true,
+                      mother: { select: { fullName: true } },
+                      clinicStaffIdentity: { select: { fullName: true } },
+                      clinicFacility: { select: { name: true } },
+                    },
+                  },
+                  creatingClinic: { select: { name: true } },
+                  verificationEvent: {
+                    include: {
+                      verifierStaff: { select: { fullName: true } },
+                    },
+                  },
+                },
+              },
             },
           },
           datingEntries: {
@@ -276,6 +304,72 @@ export async function GET(request: Request, context: RouteContext) {
             }
           : null,
         gestationalEstimate,
+        maternalBookingProfiles: episode.bookingProfiles.map((p) => ({
+          id: p.id,
+          entryId: p.entryId,
+          pregnancyId: p.pregnancyId,
+          isCurrent: p.isCurrent,
+          ancNumber: p.ancNumber,
+          pncNumber: p.pncNumber,
+          groupAnc: p.groupAnc,
+          bookingHeightCm:
+            p.bookingHeightCm !== null ? Number(p.bookingHeightCm) : null,
+          bookingWeightKg:
+            p.bookingWeightKg !== null ? Number(p.bookingWeightKg) : null,
+          bookingBmi: p.bookingBmi !== null ? Number(p.bookingBmi) : null,
+          maritalStatus: p.maritalStatus,
+          county: p.county,
+          subCounty: p.subCounty,
+          ward: p.ward,
+          chuName: p.chuName,
+          educationLevel: p.educationLevel,
+          nextOfKinName: p.nextOfKinName,
+          nextOfKinRelationship: p.nextOfKinRelationship,
+          nextOfKinPhone: p.nextOfKinPhone,
+          surgicalHistory: p.surgicalHistory,
+          hasDiabetes: p.hasDiabetes,
+          hasHypertension: p.hasHypertension,
+          hasBloodTransfusion: p.hasBloodTransfusion,
+          hasTbHistory: p.hasTbHistory,
+          hasMentalIllnessHistory: p.hasMentalIllnessHistory,
+          drugAllergies: p.drugAllergies,
+          otherAllergies: p.otherAllergies,
+          familyMultiplePregnancy: p.familyMultiplePregnancy,
+          familyHistoryOther: p.familyHistoryOther,
+          preconceptionCare: p.preconceptionCare,
+          preconceptionNotes: p.preconceptionNotes,
+          previousPregnancies: parseStoredPreviousPregnancies(
+            p.previousPregnancies,
+          ),
+          generalExam: p.generalExam,
+          bookingBpSystolic: p.bookingBpSystolic,
+          bookingBpDiastolic: p.bookingBpDiastolic,
+          bookingPulseBpm: p.bookingPulseBpm,
+          cvsExam: p.cvsExam,
+          respiratoryExam: p.respiratoryExam,
+          breastExam: p.breastExam,
+          abdominalExam: p.abdominalExam,
+          genitalExam: p.genitalExam,
+          phq2Q1: p.phq2Q1,
+          phq2Q2: p.phq2Q2,
+          phq2Score: p.phq2Score,
+          phq2Action: p.phq2Action,
+          origin: p.entry.origin,
+          creatingClinicId: p.entry.creatingClinicId,
+          authorName: resolveAuthorName(p.entry.authorUser),
+          clinicName: p.entry.creatingClinic?.name ?? null,
+          verificationStatus: deriveVerificationStatus(
+            p.entry.origin,
+            p.entry.verificationEvent !== null,
+          ),
+          verifiedBy: p.entry.verificationEvent?.verifierStaff.fullName ?? null,
+          verifiedAt:
+            p.entry.verificationEvent?.verifiedAt.toISOString() ?? null,
+          predecessorEntryId: p.entry.predecessorEntryId,
+          correctionReason: p.entry.correctionReason,
+          eventDate: formatDateOnly(p.entry.eventDate),
+          entryTimestamp: p.entry.entryTimestamp.toISOString(),
+        })),
         datingEntries: episode.datingEntries.map((d) => ({
           id: d.id,
           entryId: d.entryId,
@@ -320,6 +414,19 @@ export async function GET(request: Request, context: RouteContext) {
           lie: c.lie,
           fetalHeartRate: c.fetalHeartRate,
           fetalMovement: c.fetalMovement,
+          urinalysisDone: c.urinalysisDone,
+          urinalysisFindings: parseStoredUrinalysisFindings(
+            c.urinalysisFindings,
+          ),
+          pallorPresent: c.pallorPresent,
+          opocusDone: c.opocusDone,
+          phq2Q1: c.phq2Q1,
+          phq2Q2: c.phq2Q2,
+          phq2Score: c.phq2Score,
+          dangerSigns: parseStoredDangerSigns(c.dangerSigns),
+          dangerSignsAction: c.dangerSignsAction,
+          clinicalNotes: c.clinicalNotes,
+          referralNotes: c.referralNotes,
           authorName: resolveAuthorName(c.entry.authorUser),
           clinicName: c.entry.creatingClinic?.name ?? null,
           verificationStatus: deriveVerificationStatus(

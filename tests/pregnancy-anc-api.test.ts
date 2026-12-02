@@ -388,6 +388,40 @@ describe("pregnancy & mother-reported ANC API routes", () => {
         ?.isCurrent,
     ).toBe(false);
 
+    // 6b. Mother can record ANC contact 9 (beyond the legacy 8-contact limit), while 21 is rejected
+    const anc9Res = await createAncPost(
+      authRequest(
+        `/api/pregnancies/${firstPregnancyId}/anc`,
+        "POST",
+        sessionToken,
+        {
+          contactNumber: 9,
+          contactDate: todayIso,
+        },
+      ),
+      { params: Promise.resolve({ id: firstPregnancyId }) },
+    );
+    expect(anc9Res.status).toBe(201);
+    const anc9Json = (await anc9Res.json()) as {
+      data: { ancContact: { contactNumber: number; origin: RecordOrigin } };
+    };
+    expect(anc9Json.data.ancContact.contactNumber).toBe(9);
+    expect(anc9Json.data.ancContact.origin).toBe(RecordOrigin.MOTHER_REPORTED);
+
+    const anc21Res = await createAncPost(
+      authRequest(
+        `/api/pregnancies/${firstPregnancyId}/anc`,
+        "POST",
+        sessionToken,
+        {
+          contactNumber: 21,
+          contactDate: todayIso,
+        },
+      ),
+      { params: Promise.resolve({ id: firstPregnancyId }) },
+    );
+    expect(anc21Res.status).toBe(400);
+
     // 7. Closing pregnancy as ENDED_WITHOUT_LIVE_BIRTH removes gestationalEstimate
     //    and allows starting a new ACTIVE pregnancy afterward
     const closeRes = await closePregnancyPost(

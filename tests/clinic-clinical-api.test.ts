@@ -642,6 +642,264 @@ describe("clinic clinical APIs, audit fault-injection, verification, corrections
     };
     expect(corrReqOnSupersededJson.error.code).toBe("ALREADY_CORRECTED");
 
+    // 9b. MOH216 Phase 1: MATERNAL_BOOKING_PROFILE create (server-computed BMI & PHQ-2),
+    //     verify, and linked-correct with atomic supersession (single isCurrent: true row)
+    const createBookingRes = await createClinicEntryPost(
+      authRequest("/api/clinic/entries", "POST", clinicianDavidToken, {
+        recordType: "MATERNAL_BOOKING_PROFILE",
+        pregnancyId,
+        bookingDate: threeDaysAgoIso,
+        ancNumber: "ANC-2026-101",
+        pncNumber: "PNC-2026-101",
+        groupAnc: true,
+        bookingHeightCm: 165,
+        bookingWeightKg: 68,
+        county: "Nairobi",
+        subCounty: "Kibra",
+        hasHypertension: false,
+        previousPregnancies: [
+          {
+            order: 1,
+            year: 2022,
+            ancVisits: 6,
+            placeOfBirth: "Kibera Community Health Centre",
+            gestationWeeks: 39,
+            modeOfBirth: "Vaginal delivery",
+            birthWeightGrams: 3250,
+            sex: "FEMALE",
+            outcome: "Live birth",
+          },
+        ],
+        bookingBpSystolic: 118,
+        bookingBpDiastolic: 74,
+        bookingPulseBpm: 78,
+        phq2Q1: 2,
+        phq2Q2: 1,
+        phq2Action: "Referred to facility psychologist",
+      }),
+    );
+    expect(createBookingRes.status).toBe(201);
+    const createBookingJson = (await createBookingRes.json()) as {
+      data: {
+        entryId: string;
+        verificationStatus: string;
+        maternalBookingProfile: {
+          bookingBmi: number | null;
+          phq2Score: number | null;
+          isCurrent: boolean;
+        };
+      };
+    };
+    const bookingEntryId = createBookingJson.data.entryId;
+    expect(createBookingJson.data.verificationStatus).toBe("UNVERIFIED");
+    expect(createBookingJson.data.maternalBookingProfile.bookingBmi).toBe(25);
+    expect(createBookingJson.data.maternalBookingProfile.phq2Score).toBe(3);
+    expect(createBookingJson.data.maternalBookingProfile.isCurrent).toBe(true);
+
+    const verifyBookingRes = await verifyClinicEntryPost(
+      authRequest(
+        `/api/clinic/entries/${bookingEntryId}/verify`,
+        "POST",
+        nurseAminaToken,
+        {},
+      ),
+      { params: Promise.resolve({ entryId: bookingEntryId }) },
+    );
+    expect(verifyBookingRes.status).toBe(200);
+
+    const correctBookingRes = await correctClinicEntryPost(
+      authRequest(
+        `/api/clinic/entries/${bookingEntryId}/correct`,
+        "POST",
+        clinicianDavidToken,
+        {
+          correctionReason: "Corrected booking weight after scale recalibration",
+          payload: {
+            bookingDate: threeDaysAgoIso,
+            ancNumber: "ANC-2026-101",
+            bookingHeightCm: 165,
+            bookingWeightKg: 70,
+            county: "Nairobi",
+            phq2Q1: 2,
+            phq2Q2: 2,
+            phq2Action: "Psychologist appointment booked",
+          },
+        },
+      ),
+      { params: Promise.resolve({ entryId: bookingEntryId }) },
+    );
+    expect(correctBookingRes.status).toBe(201);
+    const correctBookingJson = (await correctBookingRes.json()) as {
+      data: {
+        entryId: string;
+        predecessorEntryId: string;
+        verificationStatus: string;
+      };
+    };
+    expect(correctBookingJson.data.predecessorEntryId).toBe(bookingEntryId);
+    expect(correctBookingJson.data.verificationStatus).toBe("UNVERIFIED");
+
+    const allBookingRows = await prisma.maternalBookingProfile.findMany({
+      where: { pregnancyId },
+    });
+    expect(allBookingRows).toHaveLength(2);
+    const currentBookingRows = allBookingRows.filter((row) => row.isCurrent);
+    expect(currentBookingRows).toHaveLength(1);
+    expect(currentBookingRows[0]?.entryId).toBe(
+      correctBookingJson.data.entryId,
+    );
+    expect(Number(currentBookingRows[0]?.bookingBmi)).toBe(25.7);
+    expect(currentBookingRows[0]?.phq2Score).toBe(4);
+
+    // 9c. MOH216 Phase 1: Expanded clinic ANC_CONTACT (contactNumber 9, urinalysis, pallor,
+    //     O-POCUS, PHQ-2 q1:2 + q2:2 => 4, structured danger signs, clinical notes) + correction
+    const clinicAnc9Res = await createClinicEntryPost(
+      authRequest("/api/clinic/entries", "POST", clinicianDavidToken, {
+        recordType: "ANC_CONTACT",
+        pregnancyId,
+        contactNumber: 9,
+        contactDate: todayIso,
+        recordedGestation: "38 weeks",
+        weightKg: 74.2,
+        bpSystolic: 122,
+        bpDiastolic: 78,
+        urinalysisDone: true,
+        urinalysisFindings: ["PROTEINS", "GLUCOSE"],
+        pallorPresent: false,
+        opocusDone: true,
+        phq2Q1: 2,
+        phq2Q2: 2,
+        dangerSigns: {
+          SEVERE_HEADACHE: "PRESENT",
+          VAGINAL_BLEEDING: "ABSENT",
+        },
+        dangerSignsAction: "Urgent obstetric review initiated",
+        clinicalNotes: "Term follow-up assessment completed",
+        referralNotes: "Referred to county hospital maternity clinic",
+      }),
+    );
+    expect(clinicAnc9Res.status).toBe(201);
+    const clinicAnc9Json = (await clinicAnc9Res.json()) as {
+      data: {
+        entryId: string;
+        ancContact: {
+          contactNumber: number;
+          urinalysisDone: boolean | null;
+          urinalysisFindings: string[] | null;
+          pallorPresent: boolean | null;
+          opocusDone: boolean | null;
+          phq2Score: number | null;
+          dangerSigns: Record<string, string> | null;
+          dangerSignsAction: string | null;
+          clinicalNotes: string | null;
+          referralNotes: string | null;
+        };
+      };
+    };
+    const anc9EntryId = clinicAnc9Json.data.entryId;
+    expect(clinicAnc9Json.data.ancContact.contactNumber).toBe(9);
+    expect(clinicAnc9Json.data.ancContact.urinalysisDone).toBe(true);
+    expect(clinicAnc9Json.data.ancContact.urinalysisFindings).toEqual([
+      "PROTEINS",
+      "GLUCOSE",
+    ]);
+    expect(clinicAnc9Json.data.ancContact.pallorPresent).toBe(false);
+    expect(clinicAnc9Json.data.ancContact.opocusDone).toBe(true);
+    expect(clinicAnc9Json.data.ancContact.phq2Score).toBe(4);
+    expect(clinicAnc9Json.data.ancContact.dangerSigns?.SEVERE_HEADACHE).toBe(
+      "PRESENT",
+    );
+    expect(clinicAnc9Json.data.ancContact.dangerSigns?.VAGINAL_BLEEDING).toBe(
+      "ABSENT",
+    );
+    expect(clinicAnc9Json.data.ancContact.dangerSigns?.FEVER).toBe(
+      "NOT_ASSESSED",
+    );
+    expect(clinicAnc9Json.data.ancContact.clinicalNotes).toBe(
+      "Term follow-up assessment completed",
+    );
+
+    const correctAnc9Res = await correctClinicEntryPost(
+      authRequest(
+        `/api/clinic/entries/${anc9EntryId}/correct`,
+        "POST",
+        clinicianDavidToken,
+        {
+          correctionReason: "Updated urinalysis and PHQ-2 after reassessment",
+          payload: {
+            contactNumber: 9,
+            contactDate: todayIso,
+            recordedGestation: "38 weeks",
+            weightKg: 74.2,
+            urinalysisDone: true,
+            urinalysisFindings: ["NORMAL"],
+            pallorPresent: false,
+            opocusDone: true,
+            phq2Q1: 1,
+            phq2Q2: 1,
+            dangerSigns: {
+              SEVERE_HEADACHE: "ABSENT",
+              VAGINAL_BLEEDING: "ABSENT",
+            },
+            clinicalNotes: "Symptoms resolved on reassessment",
+          },
+        },
+      ),
+      { params: Promise.resolve({ entryId: anc9EntryId }) },
+    );
+    expect(correctAnc9Res.status).toBe(201);
+    const correctAnc9Json = (await correctAnc9Res.json()) as {
+      data: { entryId: string; predecessorEntryId: string };
+    };
+    expect(correctAnc9Json.data.predecessorEntryId).toBe(anc9EntryId);
+
+    const oldAnc9Row = await prisma.ancContact.findUnique({
+      where: { entryId: anc9EntryId },
+    });
+    const newAnc9Row = await prisma.ancContact.findUnique({
+      where: { entryId: correctAnc9Json.data.entryId },
+    });
+    expect(oldAnc9Row?.isCurrent).toBe(false);
+    expect(newAnc9Row?.isCurrent).toBe(true);
+    expect(newAnc9Row?.phq2Score).toBe(2);
+    expect(newAnc9Row?.clinicalNotes).toBe("Symptoms resolved on reassessment");
+
+    // Verify GET /api/clinic/pregnancies/[id] surfaces bookingProfiles and expanded ANC fields
+    const clinicPregWithPhase1Res = await getClinicPregnancyGet(
+      authRequest(
+        `/api/clinic/pregnancies/${pregnancyId}`,
+        "GET",
+        clinicianDavidToken,
+      ),
+      { params: Promise.resolve({ id: pregnancyId }) },
+    );
+    expect(clinicPregWithPhase1Res.status).toBe(200);
+    const clinicPregWithPhase1Json = (await clinicPregWithPhase1Res.json()) as {
+      data: {
+        maternalBookingProfiles: Array<{
+          entryId: string;
+          isCurrent: boolean;
+          bookingBmi: number | null;
+        }>;
+        ancContacts: Array<{
+          entryId: string;
+          contactNumber: number;
+          phq2Score: number | null;
+        }>;
+      };
+    };
+    expect(clinicPregWithPhase1Json.data.maternalBookingProfiles).toHaveLength(
+      2,
+    );
+    expect(
+      clinicPregWithPhase1Json.data.ancContacts.some(
+        (c) =>
+          c.entryId === correctAnc9Json.data.entryId &&
+          c.contactNumber === 9 &&
+          c.phq2Score === 2,
+      ),
+    ).toBe(true);
+
     // 10. Child-only grant boundary (AC-21): zero birthReports or reminderPreferences returned
     const childRes = await createChildPost(
       authRequest("/api/children", "POST", motherToken, {
@@ -685,5 +943,5 @@ describe("clinic clinical APIs, audit fault-injection, verification, corrections
     const serializedStr = JSON.stringify(clinicChildJson.data);
     expect(serializedStr).not.toContain("birthReports");
     expect(serializedStr).not.toContain("reminderPreferences");
-  }, 90_000);
+  }, 180_000);
 });

@@ -5,12 +5,22 @@ import {
   ChildState,
   CorrectionRequestState,
   GrantTargetType,
+  Prisma,
   ProposalState,
   RecordOrigin,
   RecordType,
   ReminderPlanState,
   UserRole,
 } from "@/generated/prisma/client";
+import {
+  ANC_MAX_CONTACT_NUMBER,
+  ANC_MIN_CONTACT_NUMBER,
+  computeBmi,
+  computePhq2Score,
+  dangerSignsSchema,
+  maternalBookingProfileFieldsSchema,
+  urinalysisFindingsSchema,
+} from "@/lib/anc-handbook";
 import { jsonError, jsonOk, zodFieldErrors } from "@/lib/api";
 import {
   AuditWriteError,
@@ -70,8 +80,16 @@ const datingPayloadSchema = z.object({
   eddDate: optionalDateString,
 });
 
+const bookingProfilePayloadSchema = maternalBookingProfileFieldsSchema.extend({
+  bookingDate: optionalDateString,
+});
+
 const ancPayloadSchema = z.object({
-  contactNumber: z.number().int().min(1).max(8),
+  contactNumber: z
+    .number()
+    .int()
+    .min(ANC_MIN_CONTACT_NUMBER)
+    .max(ANC_MAX_CONTACT_NUMBER),
   contactDate: z
     .string()
     .trim()
@@ -95,6 +113,16 @@ const ancPayloadSchema = z.object({
   fetalHeartRate: z.number().int().min(40).max(250).optional().nullable(),
   fetalMovement: z.boolean().optional().nullable(),
   nextVisitDate: optionalDateString,
+  urinalysisDone: z.boolean().optional().nullable(),
+  urinalysisFindings: urinalysisFindingsSchema,
+  pallorPresent: z.boolean().optional().nullable(),
+  opocusDone: z.boolean().optional().nullable(),
+  phq2Q1: z.number().int().min(0).max(3).optional().nullable(),
+  phq2Q2: z.number().int().min(0).max(3).optional().nullable(),
+  dangerSigns: dangerSignsSchema,
+  dangerSignsAction: optionalShortText(500),
+  clinicalNotes: optionalShortText(2000),
+  referralNotes: optionalShortText(1000),
 });
 
 const birthPayloadSchema = z.object({
@@ -204,6 +232,7 @@ export async function POST(request: Request, context: RouteContext) {
     where: { id: entryId },
     include: {
       successorEntry: { select: { id: true } },
+      maternalBookingProfile: true,
       pregnancyDatingEntry: true,
       ancContact: true,
       birthReport: true,
@@ -447,6 +476,25 @@ export async function POST(request: Request, context: RouteContext) {
           );
         }
 
+        const hasQ1 = d.phq2Q1 !== null && d.phq2Q1 !== undefined;
+        const hasQ2 = d.phq2Q2 !== null && d.phq2Q2 !== undefined;
+        if (hasQ1 !== hasQ2) {
+          throw new DomainHttpError(
+            "VALIDATION_ERROR",
+            "Please answer both PHQ-2 questions or leave both blank.",
+            400,
+            {
+              [hasQ1 ? "phq2Q2" : "phq2Q1"]: [
+                "Please answer both PHQ-2 questions.",
+              ],
+            },
+          );
+        }
+
+        const phq2Result = computePhq2Score(d.phq2Q1, d.phq2Q2);
+        const urinalysisFindingsValue =
+          d.urinalysisDone === false ? null : (d.urinalysisFindings ?? null);
+
         if (target.ancContact.isCurrent) {
           await tx.ancContact.update({
             where: { id: target.ancContact.id },
@@ -505,6 +553,145 @@ export async function POST(request: Request, context: RouteContext) {
             fetalHeartRate: d.fetalHeartRate ?? null,
             fetalMovement: d.fetalMovement ?? null,
             nextVisitDate: nextVisitObj,
+            urinalysisDone: d.urinalysisDone ?? null,
+            urinalysisFindings: urinalysisFindingsValue
+              ? (urinalysisFindingsValue as Prisma.InputJsonValue)
+              : Prisma.DbNull,
+            pallorPresent: d.pallorPresent ?? null,
+            opocusDone: d.opocusDone ?? null,
+            phq2Q1: d.phq2Q1 ?? null,
+            phq2Q2: d.phq2Q2 ?? null,
+            phq2Score: phq2Result?.score ?? null,
+            dangerSigns: d.dangerSigns
+              ? (d.dangerSigns as Prisma.InputJsonValue)
+              : Prisma.DbNull,
+            dangerSignsAction: d.dangerSignsAction ?? null,
+            clinicalNotes: d.clinicalNotes ?? null,
+            referralNotes: d.referralNotes ?? null,
+          },
+        });
+        newEntryId = newEntry.id;
+      } else if (target.recordType === RecordType.MATERNAL_BOOKING_PROFILE) {
+        if (!target.maternalBookingProfile) {
+          throw new DomainHttpError(
+            "NOT_FOUND",
+            "Booking profile entry not found.",
+            404,
+          );
+        }
+        const parsed = bookingProfilePayloadSchema.safeParse(payload);
+        if (!parsed.success) {
+          throw new DomainHttpError(
+            "VALIDATION_ERROR",
+            "Please check the highlighted fields.",
+            400,
+            zodFieldErrors(parsed.error),
+          );
+        }
+        const d = parsed.data;
+        const eventDateObj = d.bookingDate
+          ? parseIsoDateOnly(d.bookingDate)
+          : target.eventDate;
+        if (
+          !eventDateObj ||
+          (d.bookingDate && isFutureInNairobi(d.bookingDate))
+        ) {
+          throw new DomainHttpError(
+            "VALIDATION_ERROR",
+            "Enter a valid booking date not in the future.",
+            400,
+            { bookingDate: ["Enter a valid booking date not in the future."] },
+          );
+        }
+
+        const hasQ1 = d.phq2Q1 !== null && d.phq2Q1 !== undefined;
+        const hasQ2 = d.phq2Q2 !== null && d.phq2Q2 !== undefined;
+        if (hasQ1 !== hasQ2) {
+          throw new DomainHttpError(
+            "VALIDATION_ERROR",
+            "Please answer both PHQ-2 questions or leave both blank.",
+            400,
+            {
+              [hasQ1 ? "phq2Q2" : "phq2Q1"]: [
+                "Please answer both PHQ-2 questions.",
+              ],
+            },
+          );
+        }
+
+        const bookingBmi = computeBmi(d.bookingWeightKg, d.bookingHeightCm);
+        const phq2Result = computePhq2Score(d.phq2Q1, d.phq2Q2);
+
+        await tx.maternalBookingProfile.updateMany({
+          where: {
+            pregnancyId: target.maternalBookingProfile.pregnancyId,
+            isCurrent: true,
+          },
+          data: { isCurrent: false },
+        });
+
+        const newEntry = await tx.recordEntry.create({
+          data: {
+            recordType: RecordType.MATERNAL_BOOKING_PROFILE,
+            targetType: GrantTargetType.PREGNANCY,
+            targetId: target.targetId,
+            origin: RecordOrigin.CLINIC_RECORDED,
+            authorUserId: auth.user.userId,
+            creatingClinicId: clinicId,
+            predecessorEntryId: target.id,
+            correctionReason,
+            eventDate: eventDateObj,
+          },
+        });
+
+        await tx.maternalBookingProfile.create({
+          data: {
+            entryId: newEntry.id,
+            pregnancyId: target.maternalBookingProfile.pregnancyId,
+            isCurrent: true,
+            ancNumber: d.ancNumber ?? null,
+            pncNumber: d.pncNumber ?? null,
+            groupAnc: d.groupAnc ?? null,
+            bookingHeightCm: d.bookingHeightCm ?? null,
+            bookingWeightKg: d.bookingWeightKg ?? null,
+            bookingBmi,
+            maritalStatus: d.maritalStatus ?? null,
+            county: d.county ?? null,
+            subCounty: d.subCounty ?? null,
+            ward: d.ward ?? null,
+            chuName: d.chuName ?? null,
+            educationLevel: d.educationLevel ?? null,
+            nextOfKinName: d.nextOfKinName ?? null,
+            nextOfKinRelationship: d.nextOfKinRelationship ?? null,
+            nextOfKinPhone: d.nextOfKinPhone ?? null,
+            surgicalHistory: d.surgicalHistory ?? null,
+            hasDiabetes: d.hasDiabetes ?? null,
+            hasHypertension: d.hasHypertension ?? null,
+            hasBloodTransfusion: d.hasBloodTransfusion ?? null,
+            hasTbHistory: d.hasTbHistory ?? null,
+            hasMentalIllnessHistory: d.hasMentalIllnessHistory ?? null,
+            drugAllergies: d.drugAllergies ?? null,
+            otherAllergies: d.otherAllergies ?? null,
+            familyMultiplePregnancy: d.familyMultiplePregnancy ?? null,
+            familyHistoryOther: d.familyHistoryOther ?? null,
+            preconceptionCare: d.preconceptionCare ?? null,
+            preconceptionNotes: d.preconceptionNotes ?? null,
+            previousPregnancies: d.previousPregnancies
+              ? (d.previousPregnancies as Prisma.InputJsonValue)
+              : Prisma.DbNull,
+            generalExam: d.generalExam ?? null,
+            bookingBpSystolic: d.bookingBpSystolic ?? null,
+            bookingBpDiastolic: d.bookingBpDiastolic ?? null,
+            bookingPulseBpm: d.bookingPulseBpm ?? null,
+            cvsExam: d.cvsExam ?? null,
+            respiratoryExam: d.respiratoryExam ?? null,
+            breastExam: d.breastExam ?? null,
+            abdominalExam: d.abdominalExam ?? null,
+            genitalExam: d.genitalExam ?? null,
+            phq2Q1: d.phq2Q1 ?? null,
+            phq2Q2: d.phq2Q2 ?? null,
+            phq2Score: phq2Result?.score ?? null,
+            phq2Action: d.phq2Action ?? null,
           },
         });
         newEntryId = newEntry.id;
