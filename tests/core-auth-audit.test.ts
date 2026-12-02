@@ -47,11 +47,11 @@ describe("core crypto, clock, session, and audit helpers", () => {
   });
 
   it("hashes and verifies passwords with bcrypt and produces deterministic SHA-256 token digests", async () => {
-    const hash = await hashPassword("SyntheticPass2026!");
-    expect(hash).not.toBe("SyntheticPass2026!");
+    const hash = await hashPassword("SecurePass2026!");
+    expect(hash).not.toBe("SecurePass2026!");
     expect(hash.startsWith("$2")).toBe(true);
 
-    await expect(verifyPassword("SyntheticPass2026!", hash)).resolves.toBe(true);
+    await expect(verifyPassword("SecurePass2026!", hash)).resolves.toBe(true);
     await expect(verifyPassword("WrongPassword2026!", hash)).resolves.toBe(
       false,
     );
@@ -82,8 +82,15 @@ describe("core crypto, clock, session, and audit helpers", () => {
   });
 
   it("manages staff session lifecycle, 30-minute idle timeout, and immediate revocation", async () => {
-    const seededWorker = await prisma.userAccount.findUnique({
-      where: { email: "nurse.amina@demo.momhaven.test" },
+    const seededWorker = await prisma.userAccount.findFirst({
+      where: {
+        role: UserRole.HEALTHCARE_WORKER,
+        isActive: true,
+        clinicStaffIdentity: {
+          fullName: "Amina Ochieng",
+          isActive: true,
+        },
+      },
       include: { clinicStaffIdentity: true },
     });
 
@@ -159,8 +166,15 @@ describe("core crypto, clock, session, and audit helpers", () => {
   }, 15_000);
 
   it("rolls back the entire transaction when writeAuditEvent triggers the guarded fault switch", async () => {
-    const seededWorker = await prisma.userAccount.findUnique({
-      where: { email: "nurse.amina@demo.momhaven.test" },
+    const seededWorker = await prisma.userAccount.findFirst({
+      where: {
+        role: UserRole.HEALTHCARE_WORKER,
+        isActive: true,
+        clinicStaffIdentity: {
+          fullName: "Amina Ochieng",
+          isActive: true,
+        },
+      },
       include: { clinicStaffIdentity: true },
     });
 
@@ -169,17 +183,15 @@ describe("core crypto, clock, session, and audit helpers", () => {
       return;
     }
 
-    const originalSyntheticMode = process.env.SYNTHETIC_MODE;
     const originalFaultSecret = process.env.TEST_FAULT_SECRET;
     const effectiveFaultSecret =
       originalFaultSecret && originalFaultSecret.length > 0
         ? originalFaultSecret
-        : "synthetic-test-fault-secret";
+        : "test-audit-fault-secret";
 
     const rollbackTokenHash = hashToken(generateOpaqueToken());
     createdSessionTokenHashes.push(rollbackTokenHash);
 
-    process.env.SYNTHETIC_MODE = "true";
     process.env.TEST_FAULT_SECRET = effectiveFaultSecret;
 
     try {
@@ -213,12 +225,6 @@ describe("core crypto, clock, session, and audit helpers", () => {
       });
       expect(leakedSession).toBeNull();
     } finally {
-      if (originalSyntheticMode === undefined) {
-        delete process.env.SYNTHETIC_MODE;
-      } else {
-        process.env.SYNTHETIC_MODE = originalSyntheticMode;
-      }
-
       if (originalFaultSecret === undefined) {
         delete process.env.TEST_FAULT_SECRET;
       } else {

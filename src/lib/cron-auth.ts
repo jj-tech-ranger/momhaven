@@ -19,11 +19,12 @@ export function isValidCronSecret(request: Request): boolean {
 
 /**
  * Resolves the effective timestamp for scheduled endpoints.
- * In synthetic mode, accepts an optional `{ nowIso }` override body for deterministic testing.
+ * Only when `NODE_ENV === "test"` does the endpoint accept an optional
+ * `{ nowIso }` override body for deterministic automated testing.
  */
 export async function resolveCronNow(request: Request): Promise<Date> {
   let now = systemClock.now();
-  if (process.env.SYNTHETIC_MODE !== "true") {
+  if (process.env.NODE_ENV !== "test") {
     return now;
   }
 
@@ -41,7 +42,7 @@ export async function resolveCronNow(request: Request): Promise<Date> {
       now = new Date(parsed.nowIso);
     }
   } catch {
-    // Ignore malformed optional override body and fall back to system clock.
+    // Ignore malformed optional override body and fall back to the system clock.
   }
 
   return now;

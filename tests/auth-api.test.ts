@@ -95,7 +95,7 @@ describe("email helper token redaction and fail-closed production delivery", () 
 
     const secretToken = "super-secret-raw-token-12345";
     const devResult = await sendNeutralEmail({
-      to: "mother@demo.momhaven.test",
+      to: "mother@momhaven.test",
       ...buildVerificationEmail(
         `${BASE_URL}/verify-email?token=${secretToken}`,
       ),
@@ -111,7 +111,7 @@ describe("email helper token redaction and fail-closed production delivery", () 
 
     vi.stubEnv("NODE_ENV", "production");
     const prodResult = await sendNeutralEmail({
-      to: "mother@demo.momhaven.test",
+      to: "mother@momhaven.test",
       ...buildVerificationEmail(
         `${BASE_URL}/verify-email?token=${secretToken}`,
       ),
@@ -122,7 +122,7 @@ describe("email helper token redaction and fail-closed production delivery", () 
 });
 
 describe("auth API routes end-to-end", () => {
-  const testEmail = `test.auth.${randomUUID()}@demo.momhaven.test`;
+  const testEmail = `test.auth.${randomUUID()}@momhaven.test`;
 
   beforeEach(() => {
     clearRateLimits();
@@ -165,18 +165,9 @@ describe("auth API routes end-to-end", () => {
   });
 
   it("handles enumeration-safe registration, resend-verification token rotation, email verification, login, session checks, password reset, and logout", async () => {
-    const originalSyntheticMode = process.env.SYNTHETIC_MODE;
-    const originalInviteCode = process.env.DEMO_INVITE_CODE;
     const originalResendKey = process.env.RESEND_API_KEY;
     const originalAppUrl = process.env.APP_URL;
 
-    const effectiveInviteCode =
-      originalInviteCode && originalInviteCode.trim().length > 0
-        ? originalInviteCode.trim()
-        : "MOMHAVEN-TEST-INVITE";
-
-    process.env.SYNTHETIC_MODE = "true";
-    process.env.DEMO_INVITE_CODE = effectiveInviteCode;
     process.env.RESEND_API_KEY = "";
     process.env.APP_URL = BASE_URL;
 
@@ -193,39 +184,20 @@ describe("auth API routes end-to-end", () => {
       const initialPassword = "MotherPassword2026!";
       const updatedPassword = "NewMotherPassword2026!";
 
-      // 1. Registration with wrong inviteCode fails with 400
-      const badInviteRes = await registerPost(
-        jsonRequest("/api/auth/register", {
-          fullName: "Synthetic Test Mother",
-          dateOfBirth: "1996-05-14",
-          email: testEmail,
-          phone: "+254700000001",
-          password: initialPassword,
-          inviteCode: "WRONG-INVITE-CODE",
-        }),
-      );
-      expect(badInviteRes.status).toBe(400);
-      expect(badInviteRes.headers.get("cache-control")).toBe(
-        "no-store, private",
-      );
-      const badInviteJson = (await badInviteRes.json()) as {
-        data: null;
-        error: { code: string };
-      };
-      expect(badInviteJson.error.code).toBe("INVALID_INVITE_CODE");
-
-      // 2. Registration with valid DEMO_INVITE_CODE returns neutral 200
+      // 1. Open registration returns neutral 200 with Cache-Control: no-store, private
       const registerRes = await registerPost(
         jsonRequest("/api/auth/register", {
-          fullName: "Synthetic Test Mother",
+          fullName: "Wanjiku Test Mother",
           dateOfBirth: "1996-05-14",
           email: testEmail,
           phone: "+254700000001",
           password: initialPassword,
-          inviteCode: effectiveInviteCode,
         }),
       );
       expect(registerRes.status).toBe(200);
+      expect(registerRes.headers.get("cache-control")).toBe(
+        "no-store, private",
+      );
       const registerJson = (await registerRes.json()) as {
         data: { message: string };
       };
@@ -249,14 +221,13 @@ describe("auth API routes end-to-end", () => {
       expect(consoleOutput).not.toContain(firstVerifyToken);
       expect(consoleOutput).not.toContain("?token=");
 
-      // 3. Re-registering an already-existing email returns the EXACT same 200 status and identical body
+      // 2. Re-registering an already-existing email returns the EXACT same 200 status and identical body
       const duplicateRegisterRes = await registerPost(
         jsonRequest("/api/auth/register", {
           fullName: "Another Name",
           dateOfBirth: "1996-05-14",
           email: testEmail,
           password: initialPassword,
-          inviteCode: effectiveInviteCode,
         }),
       );
       expect(duplicateRegisterRes.status).toBe(registerRes.status);
@@ -265,12 +236,12 @@ describe("auth API routes end-to-end", () => {
       };
       expect(duplicateJson).toEqual(registerJson);
 
-      // 4. Resend verification returns identical neutral 200 for unknown and existing unverified emails,
+      // 3. Resend verification returns identical neutral 200 for unknown and existing unverified emails,
       //    invalidates the previous token, and issues a working new token
       const outboxBeforeUnknownResend = outbox.length;
       const unknownResendRes = await resendVerificationPost(
         jsonRequest("/api/auth/resend-verification", {
-          email: `unknown.${randomUUID()}@demo.momhaven.test`,
+          email: `unknown.${randomUUID()}@momhaven.test`,
         }),
       );
       expect(unknownResendRes.status).toBe(200);
@@ -303,7 +274,7 @@ describe("auth API routes end-to-end", () => {
       );
       expect(staleVerifyRes.status).toBe(400);
 
-      // 5. Logging in before email verification fails with neutral 401
+      // 4. Logging in before email verification fails with neutral 401
       const unverifiedLoginRes = await loginPost(
         jsonRequest("/api/auth/login", {
           email: testEmail,
@@ -316,7 +287,7 @@ describe("auth API routes end-to-end", () => {
       };
       expect(unverifiedJson.error.code).toBe("INVALID_CREDENTIALS");
 
-      // 6. Verifying email with the newly issued token succeeds (200)
+      // 5. Verifying email with the newly issued token succeeds (200)
       const verifyRes = await verifyEmailPost(
         jsonRequest("/api/auth/verify-email", { token: secondVerifyToken }),
       );
@@ -326,7 +297,7 @@ describe("auth API routes end-to-end", () => {
       };
       expect(verifyJson.data.verified).toBe(true);
 
-      // 7. Logging in after verification returns 200 and sets HttpOnly cookie
+      // 6. Logging in after verification returns 200 and sets HttpOnly cookie
       const loginRes = await loginPost(
         jsonRequest("/api/auth/login", {
           email: testEmail,
@@ -342,7 +313,7 @@ describe("auth API routes end-to-end", () => {
         return;
       }
 
-      // 8. GET /api/auth/me with cookie returns MOTHER; without cookie returns 401
+      // 7. GET /api/auth/me with cookie returns MOTHER; without cookie returns 401
       const unauthMeRes = await meGet(
         new Request(`${BASE_URL}/api/auth/me`, { method: "GET" }),
       );
@@ -370,7 +341,7 @@ describe("auth API routes end-to-end", () => {
       expect(authMeJson.data.user.role).toBe(UserRole.MOTHER);
       expect(authMeJson.data.user.motherId).not.toBeNull();
 
-      // 9. Request password reset & confirm -> updates password and revokes earlier session
+      // 8. Request password reset & confirm -> updates password and revokes earlier session
       const resetReqRes = await resetRequestPost(
         jsonRequest("/api/auth/password-reset/request", { email: testEmail }),
       );
@@ -423,7 +394,7 @@ describe("auth API routes end-to-end", () => {
         return;
       }
 
-      // 10. Logout revokes the active session
+      // 9. Logout revokes the active session
       const logoutRes = await logoutPost(
         jsonRequest(
           "/api/auth/logout",
@@ -445,18 +416,6 @@ describe("auth API routes end-to-end", () => {
     } finally {
       consoleSpy.mockRestore();
 
-      if (originalSyntheticMode === undefined) {
-        delete process.env.SYNTHETIC_MODE;
-      } else {
-        process.env.SYNTHETIC_MODE = originalSyntheticMode;
-      }
-
-      if (originalInviteCode === undefined) {
-        delete process.env.DEMO_INVITE_CODE;
-      } else {
-        process.env.DEMO_INVITE_CODE = originalInviteCode;
-      }
-
       if (originalResendKey === undefined) {
         delete process.env.RESEND_API_KEY;
       } else {
@@ -472,7 +431,7 @@ describe("auth API routes end-to-end", () => {
   }, 60_000);
 
   it("enforces sliding-window rate limiting on auth endpoints returning 429 with Retry-After", async () => {
-    const rateLimitedEmail = `ratelimit.${randomUUID()}@demo.momhaven.test`;
+    const rateLimitedEmail = `ratelimit.${randomUUID()}@momhaven.test`;
     const testIpHeaders = { "x-forwarded-for": "203.0.113.77" };
 
     // Email limit on resend-verification is 3 per 60s window

@@ -6,10 +6,17 @@ import { GET as meGet } from "@/app/api/auth/me/route";
 import { POST as decisionPost } from "@/app/api/clinic/relationships/[id]/decision/route";
 import { GET as clinicRelationshipsGet } from "@/app/api/clinic/relationships/route";
 import { POST as removeStaffPost } from "@/app/api/clinic/staff/[staffId]/remove/route";
-import { GET as clinicStaffGet } from "@/app/api/clinic/staff/route";
+import { POST as assignVerifierPost } from "@/app/api/clinic/staff/[staffId]/verifier/route";
+import {
+  GET as clinicStaffGet,
+  POST as createClinicStaffPost,
+} from "@/app/api/clinic/staff/route";
 import { GET as listClinicsGet } from "@/app/api/clinics/route";
 import { POST as revokeGrantPost } from "@/app/api/grants/[id]/revoke/route";
-import { GET as listGrantsGet, POST as createGrantPost } from "@/app/api/grants/route";
+import {
+  GET as listGrantsGet,
+  POST as createGrantPost,
+} from "@/app/api/grants/route";
 import {
   GET as listNotificationsGet,
   PATCH as readNotificationPatch,
@@ -21,11 +28,11 @@ import {
   POST as createRelationshipPost,
 } from "@/app/api/relationships/route";
 import {
+  AuditOutcome,
   GrantState,
   GrantTargetType,
   NotificationTemplateCode,
   RelationshipState,
-  StaffLoginStatus,
   UserRole,
 } from "@/generated/prisma/client";
 import { assertActiveClinicGrant } from "@/lib/clinic-access";
@@ -57,9 +64,9 @@ function authRequest(
   });
 }
 
-describe("clinic relationships, record grants, notifications, and staff removal", () => {
-  const motherEmail = `test.rel.${randomUUID()}@demo.momhaven.test`;
-  const tempStaffEmail = `test.staff.${randomUUID()}@demo.momhaven.test`;
+describe("clinic relationships, record grants, notifications, staff management, and verifier transfer", () => {
+  const motherEmail = `test.rel.${randomUUID()}@momhaven.test`;
+  const tempStaffEmail = `test.staff.${randomUUID()}@momhaven.test`;
   const tempStaffPassword = "TempStaffPassword2026!";
 
   let motherUserId = "";
@@ -69,35 +76,58 @@ describe("clinic relationships, record grants, notifications, and staff removal"
   let clinic1Id = "";
   let clinic1HolderToken = "";
 
+  let clinic2Id = "";
   let clinic2HolderToken = "";
+  let clinic2OriginalVerifierStaffId = "";
 
-  let tempStaffUserId = "";
-  let tempStaffId = "";
-  let tempStaffSessionToken = "";
+  let createdStaffUserId = "";
+  let createdStaffId = "";
 
   const createdSessionHashes: string[] = [];
 
   beforeAll(async () => {
     const [clinic1, clinic2] = await Promise.all([
       prisma.clinicFacility.findFirst({
-        where: { kmhfrCode: "SYN-10001" },
+        where: {
+          isSeeded: true,
+          name: { startsWith: "Kibera Community Health Centre" },
+        },
         select: { id: true, accountHolderUserId: true },
       }),
       prisma.clinicFacility.findFirst({
-        where: { kmhfrCode: "SYN-10002" },
-        select: { id: true, accountHolderUserId: true },
+        where: {
+          isSeeded: true,
+          name: { startsWith: "Kisumu West MCH Clinic" },
+        },
+        include: {
+          staffIdentities: {
+            where: { isActive: true },
+            select: { id: true, isDesignatedVerifier: true },
+          },
+        },
       }),
     ]);
 
     if (!clinic1 || !clinic2) {
       throw new Error(
-        "Seeded synthetic clinics SYN-10001 and SYN-10002 must exist before running this test.",
+        "Seeded partner clinics must exist before running clinic-relationships-grants.test.ts.",
+      );
+    }
+
+    const originalVerifier = clinic2.staffIdentities.find(
+      (item) => item.isDesignatedVerifier,
+    );
+    if (!originalVerifier) {
+      throw new Error(
+        "Kisumu West MCH Clinic must have an active designated verifier before running this test.",
       );
     }
 
     clinic1Id = clinic1.id;
+    clinic2Id = clinic2.id;
+    clinic2OriginalVerifierStaffId = originalVerifier.id;
 
-    const motherHash = await hashPassword("SyntheticRelMother2026!");
+    const motherHash = await hashPassword("RelMotherPass2026!");
     const motherUser = await prisma.userAccount.create({
       data: {
         email: motherEmail,
@@ -112,7 +142,7 @@ describe("clinic relationships, record grants, notifications, and staff removal"
     const mother = await prisma.mother.create({
       data: {
         userId: motherUser.id,
-        fullName: "Synthetic Relationship Mother",
+        fullName: "Akinyi Relationship Mother",
         dateOfBirth: new Date("1995-03-20T00:00:00.000Z"),
         phone: "+254700000099",
       },
@@ -123,58 +153,51 @@ describe("clinic relationships, record grants, notifications, and staff removal"
       data: { motherId: mother.id },
     });
 
-    const staffHash = await hashPassword(tempStaffPassword);
-    const staffUser = await prisma.userAccount.create({
-      data: {
-        email: tempStaffEmail,
-        passwordHash: staffHash,
-        role: UserRole.HEALTHCARE_WORKER,
-        emailVerifiedAt: new Date(),
-        isActive: true,
-      },
-    });
-    tempStaffUserId = staffUser.id;
-
-    const createdStaff = await prisma.clinicStaffIdentity.create({
-      data: {
-        userId: staffUser.id,
-        clinicId: clinic2.id,
-        fullName: "Temporary Synthetic Worker",
-        isDesignatedVerifier: false,
-        isActive: true,
-      },
-    });
-    tempStaffId = createdStaff.id;
-
-    await prisma.staffLoginStatusHistory.create({
-      data: {
-        staffId: createdStaff.id,
-        changedByUserId: clinic2.accountHolderUserId,
-        status: StaffLoginStatus.ACTIVE,
-      },
-    });
-
-    const [mSession, c1Session, c2Session, staffSession] = await Promise.all([
+    const [mSession, c1Session, c2Session] = await Promise.all([
       createSession(motherUser.id),
       createSession(clinic1.accountHolderUserId),
       createSession(clinic2.accountHolderUserId),
-      createSession(staffUser.id),
     ]);
 
     motherSessionToken = mSession.rawToken;
     clinic1HolderToken = c1Session.rawToken;
     clinic2HolderToken = c2Session.rawToken;
-    tempStaffSessionToken = staffSession.rawToken;
 
     createdSessionHashes.push(
       hashToken(motherSessionToken),
       hashToken(clinic1HolderToken),
       hashToken(clinic2HolderToken),
-      hashToken(tempStaffSessionToken),
     );
   }, 30_000);
 
   afterAll(async () => {
+    // Guarantee original designated verifier is restored even if a test fails mid-run
+    if (clinic2Id && clinic2OriginalVerifierStaffId) {
+      await prisma.clinicStaffIdentity.updateMany({
+        where: {
+          clinicId: clinic2Id,
+          isDesignatedVerifier: true,
+          id: { not: clinic2OriginalVerifierStaffId },
+        },
+        data: { isDesignatedVerifier: false },
+      });
+      await prisma.clinicStaffIdentity.update({
+        where: { id: clinic2OriginalVerifierStaffId },
+        data: { isDesignatedVerifier: true },
+      });
+    }
+
+    if (createdStaffId) {
+      await prisma.clinicStaffIdentity.updateMany({
+        where: { id: createdStaffId, isActive: true },
+        data: {
+          isActive: false,
+          isDesignatedVerifier: false,
+          removedAt: new Date(),
+        },
+      });
+    }
+
     if (createdSessionHashes.length > 0) {
       await prisma.userSession.deleteMany({
         where: { tokenHash: { in: createdSessionHashes } },
@@ -190,7 +213,7 @@ describe("clinic relationships, record grants, notifications, and staff removal"
         where: { motherId },
       });
     }
-    const usersToDeactivate = [motherUserId, tempStaffUserId].filter(
+    const usersToDeactivate = [motherUserId, createdStaffUserId].filter(
       (id) => id.length > 0,
     );
     if (usersToDeactivate.length > 0) {
@@ -202,7 +225,7 @@ describe("clinic relationships, record grants, notifications, and staff removal"
     await prisma.$disconnect();
   });
 
-  it("enforces clinic connection privacy, explicit grants, revocation, cascade ending, no auto-restore, and staff removal", async () => {
+  it("enforces clinic connection privacy, PII list audit, explicit grants, revocation, cascade ending, and staff/verifier management", async () => {
     // Setup: Mother creates an active pregnancy to use as grant target
     const pregRes = await createPregnancyPost(
       authRequest("/api/pregnancies", "POST", motherSessionToken, {
@@ -250,6 +273,7 @@ describe("clinic relationships, record grants, notifications, and staff removal"
     expect(dupRelRes.status).toBe(409);
 
     // 2. AC-18: Clinic 1 pending list exposes ONLY motherName, requestedAt, currentState
+    //    AND logs CLINIC_RELATIONSHIP_LIST_VIEWED audit event
     const clinicRelsPendingRes = await clinicRelationshipsGet(
       authRequest("/api/clinic/relationships", "GET", clinic1HolderToken),
     );
@@ -264,11 +288,21 @@ describe("clinic relationships, record grants, notifications, and staff removal"
       (item) => item.id === firstRelationshipId,
     );
     expect(pendingItem).toBeDefined();
-    expect(pendingItem?.motherName).toBe("Synthetic Relationship Mother");
+    expect(pendingItem?.motherName).toBe("Akinyi Relationship Mother");
     expect(typeof pendingItem?.requestedAt).toBe("string");
     expect(pendingItem).not.toHaveProperty("dateOfBirth");
     expect(pendingItem).not.toHaveProperty("email");
     expect(pendingItem).not.toHaveProperty("phone");
+
+    const relListAudit = await prisma.auditEvent.findFirst({
+      where: {
+        clinicId: clinic1Id,
+        actionType: "CLINIC_RELATIONSHIP_LIST_VIEWED",
+        outcome: AuditOutcome.SUCCESS,
+      },
+      orderBy: { occurredAt: "desc" },
+    });
+    expect(relListAudit).not.toBeNull();
 
     // 3. Clinic 1 Account Holder approves -> neutral N_1 notification created,
     //    AND assertActiveClinicGrant still returns null (approval alone grants ZERO clinical access)
@@ -491,8 +525,49 @@ describe("clinic relationships, record grants, notifications, and staff removal"
     );
     expect(listGrantsRes.status).toBe(200);
 
-    // 8. AC-19: Clinic 2 Account Holder removes temporary staff ->
-    //    existing session immediately fails /api/auth/me (401) and login returns neutral 401
+    // 8. Staff creation via POST /api/clinic/staff, duplicate email 409,
+    //    designated verifier transfer via POST /api/clinic/staff/[staffId]/verifier,
+    //    blocking removal of active verifier (409) until reassigned, and removal revoking sessions
+    const createStaffRes = await createClinicStaffPost(
+      authRequest("/api/clinic/staff", "POST", clinic2HolderToken, {
+        fullName: "Faith Njeri",
+        professionalTitle: "Registered Midwife",
+        email: tempStaffEmail,
+        temporaryPassword: tempStaffPassword,
+      }),
+    );
+    expect(createStaffRes.status).toBe(201);
+    const createStaffJson = (await createStaffRes.json()) as {
+      data: {
+        staff: {
+          id: string;
+          userId: string;
+          fullName: string;
+          email: string;
+          isDesignatedVerifier: boolean;
+          isActive: boolean;
+        };
+      };
+    };
+    createdStaffId = createStaffJson.data.staff.id;
+    createdStaffUserId = createStaffJson.data.staff.userId;
+    expect(createStaffJson.data.staff.fullName).toBe(
+      "Faith Njeri (Registered Midwife)",
+    );
+    expect(createStaffJson.data.staff.email).toBe(tempStaffEmail);
+    expect(createStaffJson.data.staff.isDesignatedVerifier).toBe(false);
+    expect(createStaffJson.data.staff.isActive).toBe(true);
+
+    // Duplicate email rejected with 409
+    const dupStaffRes = await createClinicStaffPost(
+      authRequest("/api/clinic/staff", "POST", clinic2HolderToken, {
+        fullName: "Duplicate Staff",
+        email: tempStaffEmail,
+        temporaryPassword: tempStaffPassword,
+      }),
+    );
+    expect(dupStaffRes.status).toBe(409);
+
     const staffListRes = await clinicStaffGet(
       authRequest("/api/clinic/staff", "GET", clinic2HolderToken),
     );
@@ -501,22 +576,83 @@ describe("clinic relationships, record grants, notifications, and staff removal"
       data: { staff: Array<{ id: string; isActive: boolean }> };
     };
     expect(
-      staffListJson.data.staff.some((s) => s.id === tempStaffId && s.isActive),
+      staffListJson.data.staff.some(
+        (s) => s.id === createdStaffId && s.isActive,
+      ),
     ).toBe(true);
+
+    // Issue a live session for the newly created staff member
+    const tempStaffSession = await createSession(createdStaffUserId);
+    const tempStaffSessionToken = tempStaffSession.rawToken;
+    createdSessionHashes.push(hashToken(tempStaffSessionToken));
 
     const preRemoveMeRes = await meGet(
       authRequest("/api/auth/me", "GET", tempStaffSessionToken),
     );
     expect(preRemoveMeRes.status).toBe(200);
 
-    const removeStaffRes = await removeStaffPost(
+    // Transfer designated verifier to the newly created staff member
+    const transferVerifierRes = await assignVerifierPost(
       authRequest(
-        `/api/clinic/staff/${tempStaffId}/remove`,
+        `/api/clinic/staff/${createdStaffId}/verifier`,
         "POST",
         clinic2HolderToken,
         {},
       ),
-      { params: Promise.resolve({ staffId: tempStaffId }) },
+      { params: Promise.resolve({ staffId: createdStaffId }) },
+    );
+    expect(transferVerifierRes.status).toBe(200);
+
+    const [newVerifierRow, previousVerifierRow] = await Promise.all([
+      prisma.clinicStaffIdentity.findUnique({
+        where: { id: createdStaffId },
+        select: { isDesignatedVerifier: true },
+      }),
+      prisma.clinicStaffIdentity.findUnique({
+        where: { id: clinic2OriginalVerifierStaffId },
+        select: { isDesignatedVerifier: true },
+      }),
+    ]);
+    expect(newVerifierRow?.isDesignatedVerifier).toBe(true);
+    expect(previousVerifierRow?.isDesignatedVerifier).toBe(false);
+
+    // Removing the active designated verifier while other active staff exist is blocked (409)
+    const blockedRemoveVerifierRes = await removeStaffPost(
+      authRequest(
+        `/api/clinic/staff/${createdStaffId}/remove`,
+        "POST",
+        clinic2HolderToken,
+        {},
+      ),
+      { params: Promise.resolve({ staffId: createdStaffId }) },
+    );
+    expect(blockedRemoveVerifierRes.status).toBe(409);
+    const blockedRemoveJson = (await blockedRemoveVerifierRes.json()) as {
+      error: { code: string };
+    };
+    expect(blockedRemoveJson.error.code).toBe("ACTIVE_DESIGNATED_VERIFIER");
+
+    // Reassign designated verifier back to the clinic's original verifier
+    const restoreVerifierRes = await assignVerifierPost(
+      authRequest(
+        `/api/clinic/staff/${clinic2OriginalVerifierStaffId}/verifier`,
+        "POST",
+        clinic2HolderToken,
+        {},
+      ),
+      { params: Promise.resolve({ staffId: clinic2OriginalVerifierStaffId }) },
+    );
+    expect(restoreVerifierRes.status).toBe(200);
+
+    // Now removing the temporary staff member succeeds (200) and revokes sessions immediately
+    const removeStaffRes = await removeStaffPost(
+      authRequest(
+        `/api/clinic/staff/${createdStaffId}/remove`,
+        "POST",
+        clinic2HolderToken,
+        {},
+      ),
+      { params: Promise.resolve({ staffId: createdStaffId }) },
     );
     expect(removeStaffRes.status).toBe(200);
 

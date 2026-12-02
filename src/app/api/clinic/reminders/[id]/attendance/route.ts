@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { AuditOutcome, UserRole } from "@/generated/prisma/client";
+import { AuditOutcome, Prisma, UserRole } from "@/generated/prisma/client";
 import { jsonError, jsonOk, zodFieldErrors } from "@/lib/api";
 import {
   AuditWriteError,
@@ -139,7 +139,7 @@ export async function POST(request: Request, context: RouteContext) {
   if (plan.clinicAttendance !== null) {
     return jsonError(
       "ATTENDANCE_ALREADY_RECORDED",
-      "Clinic attendance has already been recorded for this reminder.",
+      "Attendance has already been recorded for this reminder.",
       409,
     );
   }
@@ -164,9 +164,21 @@ export async function POST(request: Request, context: RouteContext) {
     );
   }
 
+  const now = systemClock.now();
   const attendedAt = parsed.data.attendedAt
     ? new Date(parsed.data.attendedAt)
-    : systemClock.now();
+    : now;
+
+  if (attendedAt.getTime() > now.getTime()) {
+    return jsonError(
+      "VALIDATION_ERROR",
+      "Attendance timestamp cannot be in the future.",
+      400,
+      {
+        attendedAt: ["Attendance timestamp cannot be in the future."],
+      },
+    );
+  }
 
   try {
     const attendance = await runAuditedTransaction(async (tx) => {
@@ -211,6 +223,16 @@ export async function POST(request: Request, context: RouteContext) {
 
     return jsonOk({ attendance }, { status: 201 });
   } catch (error: unknown) {
+    if (
+      error instanceof Prisma.PrismaClientKnownRequestError &&
+      error.code === "P2002"
+    ) {
+      return jsonError(
+        "ATTENDANCE_ALREADY_RECORDED",
+        "Attendance has already been recorded for this reminder.",
+        409,
+      );
+    }
     if (error instanceof AuditWriteError) {
       return jsonError(
         "AUDIT_WRITE_FAILED",

@@ -28,7 +28,7 @@ export async function writeAuditEvent(
   faultHeader?: string | null,
 ): Promise<void> {
   if (
-    process.env.SYNTHETIC_MODE === "true" &&
+    process.env.NODE_ENV === "test" &&
     Boolean(process.env.TEST_FAULT_SECRET) &&
     faultHeader === process.env.TEST_FAULT_SECRET
   ) {

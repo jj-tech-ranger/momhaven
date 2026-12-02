@@ -119,13 +119,13 @@ describe("database schema, constraints, and immutability triggers", () => {
       await client.query(
         `INSERT INTO user_accounts (id, email, password_hash, role)
          VALUES ($1, $2, $3, 'MOTHER')`,
-        [motherUserId, `synthetic-test-${motherUserId}@example.invalid`, "synthetic-hash"],
+        [motherUserId, `db-constraint-test-${motherUserId}@momhaven.test`, "test-hash"],
       );
 
       await client.query(
         `INSERT INTO mothers (id, user_id, full_name, date_of_birth)
          VALUES ($1, $2, $3, $4)`,
-        [motherId, motherUserId, "Synthetic Mother", "1996-04-12"],
+        [motherId, motherUserId, "Constraint Test Mother", "1996-04-12"],
       );
 
       // 1. audit_events: UPDATE and DELETE must fail
@@ -290,7 +290,7 @@ describe("database schema, constraints, and immutability triggers", () => {
           motherId,
           motherUserId,
           pregnancyId,
-          "Synthetic ANC reminder",
+          "ANC reminder test",
           "2026-07-01T09:00:00Z",
           "2026-06-30T09:00:00Z",
         ],

@@ -24,7 +24,6 @@ export default function RegisterPage() {
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
-  const [inviteCode, setInviteCode] = useState("");
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
@@ -52,7 +51,6 @@ export default function RegisterPage() {
           email,
           phone: phone.trim().length > 0 ? phone : null,
           password,
-          inviteCode,
         }),
       });
 
@@ -286,46 +284,6 @@ export default function RegisterPage() {
                 >
                   <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
                   <span>{fieldErrors.password[0]}</span>
-                </p>
-              ) : null}
-            </div>
-
-            <div>
-              <label
-                htmlFor="register-invite-code"
-                className="block text-sm font-semibold text-[var(--brand-plum)]"
-              >
-                {en.register.inviteCodeLabel}
-              </label>
-              <input
-                id="register-invite-code"
-                name="inviteCode"
-                type="text"
-                autoComplete="off"
-                value={inviteCode}
-                onChange={(event) => setInviteCode(event.target.value)}
-                placeholder={en.register.inviteCodePlaceholder}
-                aria-invalid={Boolean(fieldErrors.inviteCode?.length)}
-                aria-describedby={
-                  fieldErrors.inviteCode?.length
-                    ? "register-invite-hint register-invite-error"
-                    : "register-invite-hint"
-                }
-                className="mh-input mt-2"
-              />
-              <p
-                id="register-invite-hint"
-                className="mt-1.5 text-xs text-[var(--text-muted)]"
-              >
-                {en.register.inviteCodeHint}
-              </p>
-              {fieldErrors.inviteCode?.length ? (
-                <p
-                  id="register-invite-error"
-                  className="mt-1.5 flex items-center gap-1.5 text-sm font-medium text-[var(--status-error-ink)]"
-                >
-                  <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
-                  <span>{fieldErrors.inviteCode[0]}</span>
                 </p>
               ) : null}
             </div>

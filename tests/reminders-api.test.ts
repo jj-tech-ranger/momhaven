@@ -121,7 +121,7 @@ describe("reminders domain helpers", () => {
 });
 
 describe("reminders, preferences, clinic attendance, dispatch, and lifecycle sweep APIs", () => {
-  const testMotherEmail = `test.rem.${randomUUID()}@demo.momhaven.test`;
+  const testMotherEmail = `test.rem.${randomUUID()}@momhaven.test`;
   let motherUserId = "";
   let motherId = "";
   let motherToken = "";
@@ -133,7 +133,6 @@ describe("reminders, preferences, clinic attendance, dispatch, and lifecycle swe
 
   const createdSessionHashes: string[] = [];
   const originalCronSecret = process.env.CRON_SECRET;
-  const originalSyntheticMode = process.env.SYNTHETIC_MODE;
   let activeCronSecret = "";
 
   async function issueTrackedSession(userId: string): Promise<string> {
@@ -143,39 +142,54 @@ describe("reminders, preferences, clinic attendance, dispatch, and lifecycle swe
   }
 
   beforeAll(async () => {
-    if (!process.env.SYNTHETIC_MODE) {
-      process.env.SYNTHETIC_MODE = "true";
-    }
     if (!process.env.CRON_SECRET) {
       process.env.CRON_SECRET = `test-cron-${randomUUID()}`;
     }
     activeCronSecret = process.env.CRON_SECRET;
 
-    const [adminKibera, clinicianDavid, nurseGrace, clinic1] =
-      await Promise.all([
-        prisma.userAccount.findUnique({
-          where: { email: "admin.kibera@demo.momhaven.test" },
-        }),
-        prisma.userAccount.findUnique({
-          where: { email: "clinician.david@demo.momhaven.test" },
-        }),
-        prisma.userAccount.findUnique({
-          where: { email: "nurse.grace@demo.momhaven.test" },
-        }),
-        prisma.clinicFacility.findFirst({
-          where: { kmhfrCode: "SYN-10001" },
-        }),
-      ]);
+    const [clinic1, clinic2] = await Promise.all([
+      prisma.clinicFacility.findFirst({
+        where: {
+          isSeeded: true,
+          name: { startsWith: "Kibera Community Health Centre" },
+        },
+        include: {
+          staffIdentities: {
+            where: { isActive: true },
+            select: { userId: true, fullName: true },
+          },
+        },
+      }),
+      prisma.clinicFacility.findFirst({
+        where: {
+          isSeeded: true,
+          name: { startsWith: "Kisumu West MCH Clinic" },
+        },
+        include: {
+          staffIdentities: {
+            where: { isActive: true },
+            select: { userId: true, fullName: true },
+          },
+        },
+      }),
+    ]);
 
-    if (!adminKibera || !clinicianDavid || !nurseGrace || !clinic1) {
+    const clinicianDavid = clinic1?.staffIdentities.find(
+      (s) => s.fullName === "David Kamau",
+    );
+    const nurseGrace = clinic2?.staffIdentities.find(
+      (s) => s.fullName === "Grace Wanjiku",
+    );
+
+    if (!clinic1 || !clinicianDavid || !nurseGrace) {
       throw new Error(
-        "Seeded synthetic clinics/staff must exist before running reminders-api.test.ts",
+        "Seeded partner clinics and staff must exist before running reminders-api.test.ts",
       );
     }
 
     clinic1Id = clinic1.id;
 
-    const passwordHash = await hashPassword("SyntheticRem2026!");
+    const passwordHash = await hashPassword("ReminderPass2026!");
     const motherUser = await prisma.userAccount.create({
       data: {
         email: testMotherEmail,
@@ -190,7 +204,7 @@ describe("reminders, preferences, clinic attendance, dispatch, and lifecycle swe
     const mother = await prisma.mother.create({
       data: {
         userId: motherUser.id,
-        fullName: "Synthetic Reminder Mother",
+        fullName: "Njeri Reminder Mother",
         dateOfBirth: new Date("1995-03-15T00:00:00.000Z"),
       },
     });
@@ -203,9 +217,9 @@ describe("reminders, preferences, clinic attendance, dispatch, and lifecycle swe
     [motherToken, adminKiberaToken, clinicianDavidToken, nurseGraceToken] =
       await Promise.all([
         issueTrackedSession(motherUser.id),
-        issueTrackedSession(adminKibera.id),
-        issueTrackedSession(clinicianDavid.id),
-        issueTrackedSession(nurseGrace.id),
+        issueTrackedSession(clinic1.accountHolderUserId),
+        issueTrackedSession(clinicianDavid.userId),
+        issueTrackedSession(nurseGrace.userId),
       ]);
   }, 30_000);
 
@@ -214,11 +228,6 @@ describe("reminders, preferences, clinic attendance, dispatch, and lifecycle swe
       delete process.env.CRON_SECRET;
     } else {
       process.env.CRON_SECRET = originalCronSecret;
-    }
-    if (originalSyntheticMode === undefined) {
-      delete process.env.SYNTHETIC_MODE;
-    } else {
-      process.env.SYNTHETIC_MODE = originalSyntheticMode;
     }
 
     if (createdSessionHashes.length > 0) {
@@ -245,7 +254,7 @@ describe("reminders, preferences, clinic attendance, dispatch, and lifecycle swe
     await prisma.$disconnect();
   });
 
-  it("enforces reminder lifecycle, completion vs attendance separation, clinic isolation, preferences privacy, dispatch idempotency, and sweep", async () => {
+  it("enforces reminder lifecycle, completion vs attendance separation, future attendance rejection, clinic isolation, preferences privacy, dispatch idempotency, and sweep", async () => {
     const todayIso = todayInNairobi();
     const lmpIso = addDaysToIsoDate(todayIso, -90);
     const inFiveDays = addDaysToIsoDate(todayIso, 5);
@@ -367,7 +376,7 @@ describe("reminders, preferences, clinic attendance, dispatch, and lifecycle swe
     );
     expect(grantRes.status).toBe(201);
 
-    // 6. Clinic 1 creates a clinic-entered next-visit reminder & records attendance independently
+    // 6. Clinic 1 creates a clinic-entered next-visit reminder & validates attendance chronology
     const clinicRemRes = await createClinicReminderPost(
       authRequest("/api/clinic/reminders", "POST", clinicianDavidToken, {
         targetType: "PREGNANCY",
@@ -381,6 +390,21 @@ describe("reminders, preferences, clinic attendance, dispatch, and lifecycle swe
       data: { reminder: { id: string } };
     };
     const clinicPlanId = clinicRemJson.data.reminder.id;
+
+    // Future attendance timestamps MUST be rejected with 400
+    const futureAttendedAt = new Date(
+      Date.now() + 2 * 60 * 60 * 1000,
+    ).toISOString();
+    const futureAttendRes = await recordAttendancePost(
+      authRequest(
+        `/api/clinic/reminders/${clinicPlanId}/attendance`,
+        "POST",
+        clinicianDavidToken,
+        { attendedAt: futureAttendedAt },
+      ),
+      { params: Promise.resolve({ id: clinicPlanId }) },
+    );
+    expect(futureAttendRes.status).toBe(400);
 
     // Both mother completion and clinic attendance exist independently
     const motherCompleteClinicPlanRes = await completeReminderPost(
@@ -405,6 +429,18 @@ describe("reminders, preferences, clinic attendance, dispatch, and lifecycle swe
     );
     expect(clinicAttendRes.status).toBe(201);
 
+    // Duplicate attendance submission returns 409 Conflict
+    const dupAttendRes = await recordAttendancePost(
+      authRequest(
+        `/api/clinic/reminders/${clinicPlanId}/attendance`,
+        "POST",
+        clinicianDavidToken,
+        {},
+      ),
+      { params: Promise.resolve({ id: clinicPlanId }) },
+    );
+    expect(dupAttendRes.status).toBe(409);
+
     const motherListRes = await listRemindersGet(
       authRequest("/api/reminders", "GET", motherToken),
     );
@@ -428,7 +464,7 @@ describe("reminders, preferences, clinic attendance, dispatch, and lifecycle swe
     expect(clinicPlanInMotherView?.motherCompletion).not.toBeNull();
     expect(clinicPlanInMotherView?.clinicAttendances).toHaveLength(1);
 
-    // Clinic 2 (nurse.grace) cannot see Clinic 1's reminder
+    // Clinic 2 (Grace Wanjiku) cannot see Clinic 1's reminder
     const clinic2RemindersRes = await listClinicRemindersGet(
       authRequest("/api/clinic/reminders", "GET", nurseGraceToken),
     );

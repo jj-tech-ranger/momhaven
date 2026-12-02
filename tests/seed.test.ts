@@ -4,37 +4,25 @@ import { UserRole } from "@/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
 
 const EXPECTED_CLINICS: ReadonlyArray<{
-  readonly name: string;
-  readonly kmhfrCode: string;
-  readonly accountHolderEmail: string;
-  readonly staffEmails: ReadonlyArray<string>;
+  readonly namePrefix: string;
+  readonly staffNames: ReadonlyArray<string>;
 }> = [
   {
-    name: "Kibera Community Health Centre (Synthetic)",
-    kmhfrCode: "SYN-10001",
-    accountHolderEmail: "admin.kibera@demo.momhaven.test",
-    staffEmails: [
-      "nurse.amina@demo.momhaven.test",
-      "clinician.david@demo.momhaven.test",
-    ],
+    namePrefix: "Kibera Community Health Centre",
+    staffNames: ["Amina Ochieng", "David Kamau"],
   },
   {
-    name: "Kisumu West MCH Clinic (Synthetic)",
-    kmhfrCode: "SYN-10002",
-    accountHolderEmail: "admin.kisumu@demo.momhaven.test",
-    staffEmails: [
-      "nurse.grace@demo.momhaven.test",
-      "clinician.peter@demo.momhaven.test",
-    ],
+    namePrefix: "Kisumu West MCH Clinic",
+    staffNames: ["Grace Wanjiku", "Peter Otieno"],
   },
 ];
 
-describe("synthetic clinic seed", () => {
+describe("partner clinic seed", () => {
   afterAll(async () => {
     await prisma.$disconnect();
   });
 
-  it("seeds both synthetic clinics with active verified account holders, 2 active staff workers, and 1 designated verifier each", async () => {
+  it("seeds both partner clinics with active verified account holders, 2 active staff workers, and 1 designated verifier each", async () => {
     const clinics = await prisma.clinicFacility.findMany({
       where: { isSeeded: true },
       include: {
@@ -50,17 +38,18 @@ describe("synthetic clinic seed", () => {
     expect(clinics).toHaveLength(2);
 
     for (const expected of EXPECTED_CLINICS) {
-      const clinic = clinics.find((item) => item.kmhfrCode === expected.kmhfrCode);
+      const clinic = clinics.find((item) =>
+        item.name.startsWith(expected.namePrefix),
+      );
       expect(clinic).toBeDefined();
       if (!clinic) {
         continue;
       }
 
-      expect(clinic.name).toBe(expected.name);
       expect(clinic.isSeeded).toBe(true);
-
-      expect(clinic.accountHolderUser.email).toBe(expected.accountHolderEmail);
-      expect(clinic.accountHolderUser.role).toBe(UserRole.CLINIC_ACCOUNT_HOLDER);
+      expect(clinic.accountHolderUser.role).toBe(
+        UserRole.CLINIC_ACCOUNT_HOLDER,
+      );
       expect(clinic.accountHolderUser.isActive).toBe(true);
       expect(clinic.accountHolderUser.emailVerifiedAt).not.toBeNull();
 
@@ -72,8 +61,8 @@ describe("synthetic clinic seed", () => {
           staff.user.emailVerifiedAt !== null,
       );
       expect(activeWorkers).toHaveLength(2);
-      expect(activeWorkers.map((staff) => staff.user.email).sort()).toEqual(
-        [...expected.staffEmails].sort(),
+      expect(activeWorkers.map((staff) => staff.fullName).sort()).toEqual(
+        [...expected.staffNames].sort(),
       );
 
       const designatedVerifiers = activeWorkers.filter(

@@ -342,6 +342,16 @@ export async function POST(request: Request) {
           );
         }
 
+        await tx.pregnancyDatingEntry.updateMany({
+          where: {
+            pregnancyId: pregnancy.id,
+            isCurrent: true,
+          },
+          data: {
+            isCurrent: false,
+          },
+        });
+
         const recordEntry = await tx.recordEntry.create({
           data: {
             recordType: RecordType.PREGNANCY_DATING,

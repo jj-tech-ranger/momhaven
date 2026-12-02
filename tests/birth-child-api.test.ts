@@ -131,15 +131,15 @@ describe("child lifecycle and 6th-birthday domain rules", () => {
 
 describe("birth reports, child proposals, duplicates, immunizations, growth, and death APIs", () => {
   // Clinical tables and audit_events are append-only with PostgreSQL DELETE triggers.
-  // This suite scopes all rows to a unique synthetic mother email, removes mutable
+  // This suite scopes all rows to a unique test mother email, removes mutable
   // session/preference rows, and deactivates the temporary account in afterAll.
-  const testEmail = `test.child.${randomUUID()}@demo.momhaven.test`;
+  const testEmail = `test.child.${randomUUID()}@momhaven.test`;
   let testUserId = "";
   let testMotherId = "";
   let sessionToken = "";
 
   beforeAll(async () => {
-    const passwordHash = await hashPassword("SyntheticChild2026!");
+    const passwordHash = await hashPassword("ChildModulePass2026!");
     const user = await prisma.userAccount.create({
       data: {
         email: testEmail,
@@ -154,7 +154,7 @@ describe("birth reports, child proposals, duplicates, immunizations, growth, and
     const mother = await prisma.mother.create({
       data: {
         userId: user.id,
-        fullName: "Synthetic Child Module Mother",
+        fullName: "Atieno Child Module Mother",
         dateOfBirth: new Date("1994-04-18T00:00:00.000Z"),
       },
     });
@@ -212,7 +212,7 @@ describe("birth reports, child proposals, duplicates, immunizations, growth, and
         "POST",
         sessionToken,
         {
-          placeOfBirth: "Kibera Community Health Centre (Synthetic)",
+          placeOfBirth: "Kibera Community Health Centre",
           newborns: [
             {
               birthDate: twoDaysAgoIso,

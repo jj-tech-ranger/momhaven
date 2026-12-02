@@ -18,6 +18,16 @@ interface RouteContext {
   params: Promise<{ staffId: string }>;
 }
 
+class StaffRemovalError extends Error {
+  constructor(
+    public readonly code: string,
+    message: string,
+    public readonly status: number,
+  ) {
+    super(message);
+  }
+}
+
 export async function POST(request: Request, context: RouteContext) {
   if (!verifySameOrigin(request)) {
     return jsonError(
@@ -52,6 +62,7 @@ export async function POST(request: Request, context: RouteContext) {
       userId: true,
       isActive: true,
       removedAt: true,
+      isDesignatedVerifier: true,
     },
   });
 
@@ -72,16 +83,62 @@ export async function POST(request: Request, context: RouteContext) {
 
   try {
     await runAuditedTransaction(async (tx) => {
+      const currentStaff = await tx.clinicStaffIdentity.findFirst({
+        where: {
+          id: staff.id,
+          clinicId,
+        },
+        select: {
+          id: true,
+          userId: true,
+          isActive: true,
+          removedAt: true,
+          isDesignatedVerifier: true,
+        },
+      });
+
+      if (
+        !currentStaff ||
+        !currentStaff.isActive ||
+        currentStaff.removedAt !== null
+      ) {
+        throw new StaffRemovalError(
+          "STAFF_ALREADY_REMOVED",
+          "This staff login has already been removed.",
+          409,
+        );
+      }
+
+      if (currentStaff.isDesignatedVerifier) {
+        const otherActiveStaffCount = await tx.clinicStaffIdentity.count({
+          where: {
+            clinicId,
+            isActive: true,
+            removedAt: null,
+            id: { not: currentStaff.id },
+          },
+        });
+
+        if (otherActiveStaffCount > 0) {
+          throw new StaffRemovalError(
+            "ACTIVE_DESIGNATED_VERIFIER",
+            "Assign another active staff member as your clinic's designated verifier before removing this login.",
+            409,
+          );
+        }
+      }
+
       await tx.clinicStaffIdentity.update({
-        where: { id: staff.id },
+        where: { id: currentStaff.id },
         data: {
           isActive: false,
+          isDesignatedVerifier: false,
           removedAt: now,
         },
       });
 
       await tx.userAccount.update({
-        where: { id: staff.userId },
+        where: { id: currentStaff.userId },
         data: {
           isActive: false,
         },
@@ -89,7 +146,7 @@ export async function POST(request: Request, context: RouteContext) {
 
       await tx.userSession.updateMany({
         where: {
-          userId: staff.userId,
+          userId: currentStaff.userId,
           revokedAt: null,
         },
         data: {
@@ -99,7 +156,7 @@ export async function POST(request: Request, context: RouteContext) {
 
       await tx.staffLoginStatusHistory.create({
         data: {
-          staffId: staff.id,
+          staffId: currentStaff.id,
           changedByUserId: auth.user.userId,
           status: StaffLoginStatus.REMOVED,
         },
@@ -113,7 +170,7 @@ export async function POST(request: Request, context: RouteContext) {
           clinicId,
           actionType: "CLINIC_STAFF_REMOVE",
           targetType: "CLINIC_STAFF_IDENTITY",
-          targetId: staff.id,
+          targetId: currentStaff.id,
           outcome: AuditOutcome.SUCCESS,
         },
         faultHeader,
@@ -122,6 +179,9 @@ export async function POST(request: Request, context: RouteContext) {
 
     return jsonOk({ removed: true, staffId: staff.id });
   } catch (error: unknown) {
+    if (error instanceof StaffRemovalError) {
+      return jsonError(error.code, error.message, error.status);
+    }
     if (error instanceof AuditWriteError) {
       return jsonError(
         "INTERNAL_ERROR",

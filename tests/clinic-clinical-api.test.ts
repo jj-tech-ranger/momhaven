@@ -63,7 +63,7 @@ function authRequest(
 }
 
 describe("clinic clinical APIs, audit fault-injection, verification, corrections, and AC-21", () => {
-  const testMotherEmail = `test.clinical.${randomUUID()}@demo.momhaven.test`;
+  const testMotherEmail = `test.clinical.${randomUUID()}@momhaven.test`;
   let motherUserId = "";
   let motherId = "";
   let motherToken = "";
@@ -78,7 +78,6 @@ describe("clinic clinical APIs, audit fault-injection, verification, corrections
 
   const createdSessionHashes: string[] = [];
   const originalFaultSecret = process.env.TEST_FAULT_SECRET;
-  const originalSyntheticMode = process.env.SYNTHETIC_MODE;
   let activeFaultSecret = "";
 
   async function issueTrackedSession(userId: string): Promise<string> {
@@ -88,66 +87,60 @@ describe("clinic clinical APIs, audit fault-injection, verification, corrections
   }
 
   beforeAll(async () => {
-    if (!process.env.SYNTHETIC_MODE) {
-      process.env.SYNTHETIC_MODE = "true";
-    }
     if (!process.env.TEST_FAULT_SECRET) {
       process.env.TEST_FAULT_SECRET = `test-fault-${randomUUID()}`;
     }
     activeFaultSecret = process.env.TEST_FAULT_SECRET;
 
     // Look up seeded clinics and staff accounts
-    const [
-      adminKibera,
-      nurseAmina,
-      clinicianDavid,
-      adminKisumu,
-      nurseGrace,
-      clinic1,
-      clinic2,
-    ] = await Promise.all([
-      prisma.userAccount.findUnique({
-        where: { email: "admin.kibera@demo.momhaven.test" },
-      }),
-      prisma.userAccount.findUnique({
-        where: { email: "nurse.amina@demo.momhaven.test" },
-      }),
-      prisma.userAccount.findUnique({
-        where: { email: "clinician.david@demo.momhaven.test" },
-      }),
-      prisma.userAccount.findUnique({
-        where: { email: "admin.kisumu@demo.momhaven.test" },
-      }),
-      prisma.userAccount.findUnique({
-        where: { email: "nurse.grace@demo.momhaven.test" },
+    const [clinic1, clinic2] = await Promise.all([
+      prisma.clinicFacility.findFirst({
+        where: {
+          isSeeded: true,
+          name: { startsWith: "Kibera Community Health Centre" },
+        },
+        include: {
+          staffIdentities: {
+            where: { isActive: true },
+            select: { userId: true, fullName: true },
+          },
+        },
       }),
       prisma.clinicFacility.findFirst({
-        where: { kmhfrCode: "SYN-10001" },
-      }),
-      prisma.clinicFacility.findFirst({
-        where: { kmhfrCode: "SYN-10002" },
+        where: {
+          isSeeded: true,
+          name: { startsWith: "Kisumu West MCH Clinic" },
+        },
+        include: {
+          staffIdentities: {
+            where: { isActive: true },
+            select: { userId: true, fullName: true },
+          },
+        },
       }),
     ]);
 
-    if (
-      !adminKibera ||
-      !nurseAmina ||
-      !clinicianDavid ||
-      !adminKisumu ||
-      !nurseGrace ||
-      !clinic1 ||
-      !clinic2
-    ) {
+    const nurseAmina = clinic1?.staffIdentities.find(
+      (s) => s.fullName === "Amina Ochieng",
+    );
+    const clinicianDavid = clinic1?.staffIdentities.find(
+      (s) => s.fullName === "David Kamau",
+    );
+    const nurseGrace = clinic2?.staffIdentities.find(
+      (s) => s.fullName === "Grace Wanjiku",
+    );
+
+    if (!clinic1 || !clinic2 || !nurseAmina || !clinicianDavid || !nurseGrace) {
       throw new Error(
-        "Seeded synthetic clinics/staff must exist before running clinic-clinical-api.test.ts",
+        "Seeded partner clinics and staff must exist before running clinic-clinical-api.test.ts",
       );
     }
 
     clinic1Id = clinic1.id;
     clinic2Id = clinic2.id;
 
-    // Create temporary synthetic mother
-    const passwordHash = await hashPassword("SyntheticClinical2026!");
+    // Create temporary test mother
+    const passwordHash = await hashPassword("ClinicalTest2026!");
     const motherUser = await prisma.userAccount.create({
       data: {
         email: testMotherEmail,
@@ -162,7 +155,7 @@ describe("clinic clinical APIs, audit fault-injection, verification, corrections
     const mother = await prisma.mother.create({
       data: {
         userId: motherUser.id,
-        fullName: "Synthetic Clinical Test Mother",
+        fullName: "Wambui Clinical Test Mother",
         dateOfBirth: new Date("1996-05-20T00:00:00.000Z"),
         phone: "+254700000123",
       },
@@ -182,11 +175,11 @@ describe("clinic clinical APIs, audit fault-injection, verification, corrections
       nurseGraceToken,
     ] = await Promise.all([
       issueTrackedSession(motherUser.id),
-      issueTrackedSession(adminKibera.id),
-      issueTrackedSession(nurseAmina.id),
-      issueTrackedSession(clinicianDavid.id),
-      issueTrackedSession(adminKisumu.id),
-      issueTrackedSession(nurseGrace.id),
+      issueTrackedSession(clinic1.accountHolderUserId),
+      issueTrackedSession(nurseAmina.userId),
+      issueTrackedSession(clinicianDavid.userId),
+      issueTrackedSession(clinic2.accountHolderUserId),
+      issueTrackedSession(nurseGrace.userId),
     ]);
   }, 30_000);
 
@@ -195,11 +188,6 @@ describe("clinic clinical APIs, audit fault-injection, verification, corrections
       delete process.env.TEST_FAULT_SECRET;
     } else {
       process.env.TEST_FAULT_SECRET = originalFaultSecret;
-    }
-    if (originalSyntheticMode === undefined) {
-      delete process.env.SYNTHETIC_MODE;
-    } else {
-      process.env.SYNTHETIC_MODE = originalSyntheticMode;
     }
 
     if (createdSessionHashes.length > 0) {

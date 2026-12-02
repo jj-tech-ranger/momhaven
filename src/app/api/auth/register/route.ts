@@ -72,7 +72,6 @@ const registerSchema = z.object({
     .string()
     .min(8, "Password must be at least 8 characters.")
     .max(128, "Password must be 128 characters or fewer."),
-  inviteCode: z.string().trim().optional(),
 });
 
 function resolveAppBaseUrl(request: Request): string {
@@ -120,8 +119,7 @@ export async function POST(request: Request) {
     );
   }
 
-  const { fullName, dateOfBirth, email, phone, password, inviteCode } =
-    parsed.data;
+  const { fullName, dateOfBirth, email, phone, password } = parsed.data;
 
   const emailLimit = checkRateLimit({
     key: `auth:register:email:${email}`,
@@ -130,22 +128,6 @@ export async function POST(request: Request) {
   });
   if (!emailLimit.allowed) {
     return rateLimitExceededResponse(emailLimit.retryAfterSeconds);
-  }
-
-  if (process.env.SYNTHETIC_MODE === "true") {
-    const expectedInviteCode = process.env.DEMO_INVITE_CODE?.trim() ?? "";
-    if (
-      expectedInviteCode.length === 0 ||
-      !inviteCode ||
-      inviteCode !== expectedInviteCode
-    ) {
-      return jsonError(
-        "INVALID_INVITE_CODE",
-        "A valid invitation code is required.",
-        400,
-        { inviteCode: ["Enter a valid invitation code."] },
-      );
-    }
   }
 
   const existingUser = await prisma.userAccount.findUnique({

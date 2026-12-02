@@ -7,12 +7,6 @@ import {
   UserRole,
 } from "../src/generated/prisma/client";
 
-if (process.env.SYNTHETIC_MODE !== "true") {
-  throw new Error(
-    "Refusing to run prisma/seed.ts because SYNTHETIC_MODE is not set to \"true\".",
-  );
-}
-
 const connectionString = process.env.DIRECT_URL ?? process.env.DATABASE_URL;
 
 if (!connectionString) {
@@ -33,41 +27,42 @@ interface SeedClinicSpec {
   readonly staff: ReadonlyArray<SeedStaffSpec>;
 }
 
-const DEMO_CLINIC_PASSWORD = "DemoClinic2026!";
+const INITIAL_CLINIC_PASSWORD =
+  process.env.SEED_CLINIC_PASSWORD?.trim() || "MomHavenClinic2026!";
 const BCRYPT_ROUNDS = 12;
 
 const SEED_CLINICS: ReadonlyArray<SeedClinicSpec> = [
   {
-    name: "Kibera Community Health Centre (Synthetic)",
-    kmhfrCode: "SYN-10001",
-    locationSummary: "Nairobi - Kibera (Synthetic)",
-    accountHolderEmail: "admin.kibera@demo.momhaven.test",
+    name: "Kibera Community Health Centre",
+    kmhfrCode: "KMHFR-10001",
+    locationSummary: "Nairobi - Kibera",
+    accountHolderEmail: "admin.kibera@momhaven.co.ke",
     staff: [
       {
-        email: "nurse.amina@demo.momhaven.test",
+        email: "nurse.amina@momhaven.co.ke",
         fullName: "Amina Ochieng",
         isDesignatedVerifier: true,
       },
       {
-        email: "clinician.david@demo.momhaven.test",
+        email: "clinician.david@momhaven.co.ke",
         fullName: "David Kamau",
         isDesignatedVerifier: false,
       },
     ],
   },
   {
-    name: "Kisumu West MCH Clinic (Synthetic)",
-    kmhfrCode: "SYN-10002",
-    locationSummary: "Kisumu - West (Synthetic)",
-    accountHolderEmail: "admin.kisumu@demo.momhaven.test",
+    name: "Kisumu West MCH Clinic",
+    kmhfrCode: "KMHFR-10002",
+    locationSummary: "Kisumu - West",
+    accountHolderEmail: "admin.kisumu@momhaven.co.ke",
     staff: [
       {
-        email: "nurse.grace@demo.momhaven.test",
+        email: "nurse.grace@momhaven.co.ke",
         fullName: "Grace Wanjiku",
         isDesignatedVerifier: true,
       },
       {
-        email: "clinician.peter@demo.momhaven.test",
+        email: "clinician.peter@momhaven.co.ke",
         fullName: "Peter Otieno",
         isDesignatedVerifier: false,
       },
@@ -80,68 +75,132 @@ async function main(): Promise<void> {
   const prisma = new PrismaClient({ adapter });
 
   try {
-    const passwordHash = await bcrypt.hash(DEMO_CLINIC_PASSWORD, BCRYPT_ROUNDS);
+    const passwordHash = await bcrypt.hash(
+      INITIAL_CLINIC_PASSWORD,
+      BCRYPT_ROUNDS,
+    );
     const verifiedAt = new Date();
     const summaryLines: string[] = [];
 
     for (const clinicSpec of SEED_CLINICS) {
-      const accountHolder = await prisma.userAccount.upsert({
-        where: { email: clinicSpec.accountHolderEmail },
-        create: {
-          email: clinicSpec.accountHolderEmail,
-          passwordHash,
-          role: UserRole.CLINIC_ACCOUNT_HOLDER,
-          emailVerifiedAt: verifiedAt,
-          isActive: true,
+      const existingClinic = await prisma.clinicFacility.findFirst({
+        where: {
+          isSeeded: true,
+          name: { startsWith: clinicSpec.name },
         },
-        update: {
-          passwordHash,
-          role: UserRole.CLINIC_ACCOUNT_HOLDER,
-          emailVerifiedAt: verifiedAt,
-          isActive: true,
+        include: {
+          accountHolderUser: true,
+          staffIdentities: {
+            include: { user: true },
+          },
         },
       });
 
-      const clinic = await prisma.clinicFacility.upsert({
-        where: { accountHolderUserId: accountHolder.id },
-        create: {
-          accountHolderUserId: accountHolder.id,
-          name: clinicSpec.name,
-          kmhfrCode: clinicSpec.kmhfrCode,
-          locationSummary: clinicSpec.locationSummary,
-          isSeeded: true,
-        },
-        update: {
-          name: clinicSpec.name,
-          kmhfrCode: clinicSpec.kmhfrCode,
-          locationSummary: clinicSpec.locationSummary,
-          isSeeded: true,
-        },
+      const accountHolder = existingClinic
+        ? await prisma.userAccount.update({
+            where: { id: existingClinic.accountHolderUserId },
+            data: {
+              email: clinicSpec.accountHolderEmail,
+              passwordHash,
+              role: UserRole.CLINIC_ACCOUNT_HOLDER,
+              emailVerifiedAt: verifiedAt,
+              isActive: true,
+            },
+          })
+        : await prisma.userAccount.upsert({
+            where: { email: clinicSpec.accountHolderEmail },
+            create: {
+              email: clinicSpec.accountHolderEmail,
+              passwordHash,
+              role: UserRole.CLINIC_ACCOUNT_HOLDER,
+              emailVerifiedAt: verifiedAt,
+              isActive: true,
+            },
+            update: {
+              passwordHash,
+              role: UserRole.CLINIC_ACCOUNT_HOLDER,
+              emailVerifiedAt: verifiedAt,
+              isActive: true,
+            },
+          });
+
+      const clinic = existingClinic
+        ? await prisma.clinicFacility.update({
+            where: { id: existingClinic.id },
+            data: {
+              name: clinicSpec.name,
+              kmhfrCode: clinicSpec.kmhfrCode,
+              locationSummary: clinicSpec.locationSummary,
+              isSeeded: true,
+            },
+          })
+        : await prisma.clinicFacility.upsert({
+            where: { accountHolderUserId: accountHolder.id },
+            create: {
+              accountHolderUserId: accountHolder.id,
+              name: clinicSpec.name,
+              kmhfrCode: clinicSpec.kmhfrCode,
+              locationSummary: clinicSpec.locationSummary,
+              isSeeded: true,
+            },
+            update: {
+              name: clinicSpec.name,
+              kmhfrCode: clinicSpec.kmhfrCode,
+              locationSummary: clinicSpec.locationSummary,
+              isSeeded: true,
+            },
+          });
+
+      // Reset designated verifier flags before applying seed assignments so
+      // uq_one_verifier_per_clinic is never violated during re-seeding.
+      await prisma.clinicStaffIdentity.updateMany({
+        where: { clinicId: clinic.id, isDesignatedVerifier: true },
+        data: { isDesignatedVerifier: false },
       });
 
       const seededStaffEmails: string[] = [];
 
       for (const staffSpec of clinicSpec.staff) {
-        const staffUser = await prisma.userAccount.upsert({
-          where: { email: staffSpec.email },
-          create: {
-            email: staffSpec.email,
-            passwordHash,
-            role: UserRole.HEALTHCARE_WORKER,
-            emailVerifiedAt: verifiedAt,
-            isActive: true,
-          },
-          update: {
-            passwordHash,
-            role: UserRole.HEALTHCARE_WORKER,
-            emailVerifiedAt: verifiedAt,
-            isActive: true,
-          },
-        });
+        const matchedExistingStaff =
+          existingClinic?.staffIdentities.find(
+            (item) =>
+              item.fullName === staffSpec.fullName ||
+              item.user.email === staffSpec.email,
+          ) ?? null;
 
-        const existingStaff = await prisma.clinicStaffIdentity.findUnique({
-          where: { userId: staffUser.id },
-        });
+        const staffUser = matchedExistingStaff
+          ? await prisma.userAccount.update({
+              where: { id: matchedExistingStaff.userId },
+              data: {
+                email: staffSpec.email,
+                passwordHash,
+                role: UserRole.HEALTHCARE_WORKER,
+                emailVerifiedAt: verifiedAt,
+                isActive: true,
+              },
+            })
+          : await prisma.userAccount.upsert({
+              where: { email: staffSpec.email },
+              create: {
+                email: staffSpec.email,
+                passwordHash,
+                role: UserRole.HEALTHCARE_WORKER,
+                emailVerifiedAt: verifiedAt,
+                isActive: true,
+              },
+              update: {
+                passwordHash,
+                role: UserRole.HEALTHCARE_WORKER,
+                emailVerifiedAt: verifiedAt,
+                isActive: true,
+              },
+            });
+
+        const existingStaff =
+          matchedExistingStaff ??
+          (await prisma.clinicStaffIdentity.findUnique({
+            where: { userId: staffUser.id },
+          }));
 
         if (!existingStaff) {
           await prisma.$transaction(async (tx) => {
@@ -184,7 +243,7 @@ async function main(): Promise<void> {
       );
     }
 
-    console.log("Seeded synthetic MomHaven clinics and staff logins:");
+    console.log("Seeded MomHaven clinics and staff logins:");
     for (const line of summaryLines) {
       console.log(line);
     }

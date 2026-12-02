@@ -231,16 +231,27 @@ export async function POST(request: Request) {
         if (claimedAttemptId) {
           const neutralEmail = buildNeutralReminderEmail(visitDateIso);
           try {
-            await sendNeutralEmail({
+            const deliveryResult = await sendNeutralEmail({
               to: plan.mother.user.email,
               subject: neutralEmail.subject,
               text: neutralEmail.text,
             });
-            await prisma.reminderDeliveryAttempt.update({
-              where: { id: claimedAttemptId },
-              data: { deliveryState: DeliveryState.SENT },
-            });
-            sent += 1;
+            if (deliveryResult.delivered) {
+              await prisma.reminderDeliveryAttempt.update({
+                where: { id: claimedAttemptId },
+                data: { deliveryState: DeliveryState.SENT },
+              });
+              sent += 1;
+            } else {
+              await prisma.reminderDeliveryAttempt.update({
+                where: { id: claimedAttemptId },
+                data: {
+                  deliveryState: DeliveryState.FAILED,
+                  errorCode: "EMAIL_SEND_FAILED",
+                },
+              });
+              failed += 1;
+            }
           } catch {
             await prisma.reminderDeliveryAttempt.update({
               where: { id: claimedAttemptId },

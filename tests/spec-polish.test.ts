@@ -74,7 +74,7 @@ describe("MS-033 help copy exclusions", () => {
 });
 
 describe("spec polish integration: M-007 obstetric summary, AC-21 child-only exclusion, and F-07 mother corrections", () => {
-  const testMotherEmail = `test.polish.${randomUUID()}@demo.momhaven.test`;
+  const testMotherEmail = `test.polish.${randomUUID()}@momhaven.test`;
   let motherUserId = "";
   let motherId = "";
   let motherToken = "";
@@ -84,7 +84,6 @@ describe("spec polish integration: M-007 obstetric summary, AC-21 child-only exc
   let clinicianDavidToken = "";
 
   const createdSessionHashes: string[] = [];
-  const originalSyntheticMode = process.env.SYNTHETIC_MODE;
 
   async function issueTrackedSession(userId: string): Promise<string> {
     const session = await createSession(userId);
@@ -93,31 +92,32 @@ describe("spec polish integration: M-007 obstetric summary, AC-21 child-only exc
   }
 
   beforeAll(async () => {
-    if (!process.env.SYNTHETIC_MODE) {
-      process.env.SYNTHETIC_MODE = "true";
-    }
+    const clinic1 = await prisma.clinicFacility.findFirst({
+      where: {
+        isSeeded: true,
+        name: { startsWith: "Kibera Community Health Centre" },
+      },
+      include: {
+        staffIdentities: {
+          where: { isActive: true },
+          select: { userId: true, fullName: true },
+        },
+      },
+    });
 
-    const [adminKibera, clinicianDavid, clinic1] = await Promise.all([
-      prisma.userAccount.findUnique({
-        where: { email: "admin.kibera@demo.momhaven.test" },
-      }),
-      prisma.userAccount.findUnique({
-        where: { email: "clinician.david@demo.momhaven.test" },
-      }),
-      prisma.clinicFacility.findFirst({
-        where: { kmhfrCode: "SYN-10001" },
-      }),
-    ]);
+    const clinicianDavid = clinic1?.staffIdentities.find(
+      (s) => s.fullName === "David Kamau",
+    );
 
-    if (!adminKibera || !clinicianDavid || !clinic1) {
+    if (!clinic1 || !clinicianDavid) {
       throw new Error(
-        "Seeded synthetic clinics/staff must exist before running spec-polish.test.ts",
+        "Seeded partner clinic and staff must exist before running spec-polish.test.ts",
       );
     }
 
     clinic1Id = clinic1.id;
 
-    const passwordHash = await hashPassword("SyntheticPolish2026!");
+    const passwordHash = await hashPassword("PolishTest2026!");
     const motherUser = await prisma.userAccount.create({
       data: {
         email: testMotherEmail,
@@ -132,7 +132,7 @@ describe("spec polish integration: M-007 obstetric summary, AC-21 child-only exc
     const mother = await prisma.mother.create({
       data: {
         userId: motherUser.id,
-        fullName: "Synthetic Polish Mother",
+        fullName: "Chebet Polish Mother",
         dateOfBirth: new Date("1994-06-20T00:00:00.000Z"),
       },
     });
@@ -144,18 +144,12 @@ describe("spec polish integration: M-007 obstetric summary, AC-21 child-only exc
 
     [motherToken, adminKiberaToken, clinicianDavidToken] = await Promise.all([
       issueTrackedSession(motherUser.id),
-      issueTrackedSession(adminKibera.id),
-      issueTrackedSession(clinicianDavid.id),
+      issueTrackedSession(clinic1.accountHolderUserId),
+      issueTrackedSession(clinicianDavid.userId),
     ]);
   }, 30_000);
 
   afterAll(async () => {
-    if (originalSyntheticMode === undefined) {
-      delete process.env.SYNTHETIC_MODE;
-    } else {
-      process.env.SYNTHETIC_MODE = originalSyntheticMode;
-    }
-
     if (createdSessionHashes.length > 0) {
       await prisma.userSession.deleteMany({
         where: { tokenHash: { in: createdSessionHashes } },

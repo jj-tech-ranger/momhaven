@@ -1,5 +1,6 @@
 import {
   AuditOutcome,
+  Prisma,
   RecordOrigin,
   UserRole,
 } from "@/generated/prisma/client";
@@ -120,7 +121,7 @@ export async function POST(request: Request, context: RouteContext) {
   if (entry.verificationEvent !== null) {
     return jsonError(
       "ALREADY_VERIFIED",
-      "This entry is already verified.",
+      "This entry has already been verified.",
       409,
     );
   }
@@ -158,6 +159,16 @@ export async function POST(request: Request, context: RouteContext) {
 
     return jsonOk(result);
   } catch (error: unknown) {
+    if (
+      error instanceof Prisma.PrismaClientKnownRequestError &&
+      error.code === "P2002"
+    ) {
+      return jsonError(
+        "ALREADY_VERIFIED",
+        "This entry has already been verified.",
+        409,
+      );
+    }
     if (error instanceof AuditWriteError) {
       return jsonError(
         "AUDIT_WRITE_FAILED",

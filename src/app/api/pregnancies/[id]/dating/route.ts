@@ -169,12 +169,13 @@ export async function POST(request: Request, context: RouteContext) {
         },
       });
 
-      if (previousMotherDating) {
-        await tx.pregnancyDatingEntry.update({
-          where: { id: previousMotherDating.id },
-          data: { isCurrent: false },
-        });
-      }
+      await tx.pregnancyDatingEntry.updateMany({
+        where: {
+          pregnancyId: pregnancy.id,
+          isCurrent: true,
+        },
+        data: { isCurrent: false },
+      });
 
       const newRecordEntry = await tx.recordEntry.create({
         data: {

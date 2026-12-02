@@ -93,7 +93,7 @@ describe("computeGestationalEstimate domain rules", () => {
       state: PregnancyState.ACTIVE,
       motherLmpDate: "2026-09-01",
       clinicLmpDate: "2026-09-08", // 81 days -> 11 completed weeks
-      clinicName: "Kibera Community Health Centre (Synthetic)",
+      clinicName: "Kibera Community Health Centre",
       clock,
     });
 
@@ -101,7 +101,7 @@ describe("computeGestationalEstimate domain rules", () => {
       weeks: 11,
       basisSource: "CLINIC_RECORDED",
       basisLmpDate: "2026-09-08",
-      clinicName: "Kibera Community Health Centre (Synthetic)",
+      clinicName: "Kibera Community Health Centre",
       differsFromMother: true,
     });
   });
@@ -121,15 +121,15 @@ describe("computeGestationalEstimate domain rules", () => {
 describe("pregnancy & mother-reported ANC API routes", () => {
   // Note: clinical tables (record_entries, pregnancy_dating_entries, pregnancy_state_history,
   // anc_contacts, audit_events) are append-only by design and enforce PostgreSQL DELETE triggers.
-  // This integration test scopes all rows to a unique synthetic test email and removes mutable
+  // This integration test scopes all rows to a unique test email and removes mutable
   // session/preference rows + deactivates the temporary test account in afterAll.
-  const testEmail = `test.preg.${randomUUID()}@demo.momhaven.test`;
+  const testEmail = `test.preg.${randomUUID()}@momhaven.test`;
   let testUserId = "";
   let testMotherId = "";
   let sessionToken = "";
 
   beforeAll(async () => {
-    const passwordHash = await hashPassword("SyntheticPreg2026!");
+    const passwordHash = await hashPassword("PregnancyPass2026!");
     const user = await prisma.userAccount.create({
       data: {
         email: testEmail,
@@ -144,7 +144,7 @@ describe("pregnancy & mother-reported ANC API routes", () => {
     const mother = await prisma.mother.create({
       data: {
         userId: user.id,
-        fullName: "Synthetic Pregnancy Mother",
+        fullName: "Muthoni Pregnancy Mother",
         dateOfBirth: new Date("1995-07-10T00:00:00.000Z"),
       },
     });

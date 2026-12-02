@@ -17,8 +17,6 @@ const inter = Inter({
   display: "swap",
 });
 
-const isSyntheticMode = process.env.SYNTHETIC_MODE === "true";
-
 export const viewport: Viewport = {
   themeColor: "#4B1D8C",
 };
@@ -37,14 +35,6 @@ export const metadata: Metadata = {
       { url: "/apple-touch-icon.png", sizes: "180x180", type: "image/png" },
     ],
   },
-  ...(isSyntheticMode
-    ? {
-        robots: {
-          index: false,
-          follow: false,
-        },
-      }
-    : {}),
 };
 
 export default function RootLayout({

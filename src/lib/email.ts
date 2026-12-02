@@ -1,11 +1,6 @@
 import { Resend } from "resend";
 
-export type EmailDeliveryMode =
-  | "resend"
-  | "console"
-  | "blocked_allowlist"
-  | "unconfigured"
-  | "error";
+export type EmailDeliveryMode = "resend" | "console" | "unconfigured" | "error";
 
 export interface SendNeutralEmailParams {
   to: string;
@@ -33,19 +28,6 @@ export function setTestEmailObserver(observer: TestEmailObserver | null): void {
   }
 }
 
-function parseAllowlist(rawValue: string | undefined): Set<string> {
-  if (!rawValue) {
-    return new Set<string>();
-  }
-
-  return new Set(
-    rawValue
-      .split(",")
-      .map((entry) => entry.trim().toLowerCase())
-      .filter((entry) => entry.length > 0),
-  );
-}
-
 function redactAuthLinksForConsole(text: string): string {
   if (/https?:\/\/|token=/i.test(text)) {
     return "[redacted auth link]";
@@ -56,26 +38,21 @@ function redactAuthLinksForConsole(text: string): string {
 export async function sendNeutralEmail(
   params: SendNeutralEmailParams,
 ): Promise<SendNeutralEmailResult> {
-  if (process.env.NODE_ENV === "test" && testEmailObserver) {
+  const nodeEnv = process.env.NODE_ENV;
+
+  if (nodeEnv === "test" && testEmailObserver) {
     testEmailObserver(params);
   }
 
   const apiKey = process.env.RESEND_API_KEY?.trim() ?? "";
   const from = process.env.RESEND_FROM_EMAIL?.trim() ?? "";
-  const isSyntheticMode = process.env.SYNTHETIC_MODE === "true";
-  const isProduction = process.env.NODE_ENV === "production";
+  const isProduction = nodeEnv === "production";
+  // Automated tests never contact the email provider, even when credentials
+  // are present in the local environment.
+  const transportConfigured =
+    apiKey.length > 0 && from.length > 0 && nodeEnv !== "test";
 
-  if (apiKey.length > 0 && from.length > 0) {
-    if (isSyntheticMode) {
-      const allowlist = parseAllowlist(process.env.DEMO_EMAIL_ALLOWLIST);
-      if (!allowlist.has(params.to.trim().toLowerCase())) {
-        console.info(
-          `[MomHaven Synthetic Email Blocked] Recipient is not in DEMO_EMAIL_ALLOWLIST: ${params.to}`,
-        );
-        return { delivered: false, mode: "blocked_allowlist" };
-      }
-    }
-
+  if (transportConfigured) {
     try {
       const resend = new Resend(apiKey);
       const result = await resend.emails.send({
@@ -87,16 +64,14 @@ export async function sendNeutralEmail(
 
       if (result.error) {
         console.error(
-          `[MomHaven Email Error] Provider rejected message for ${params.to}: ${result.error.name}`,
+          `[MomHaven Email Error] Provider rejected message: ${result.error.name}`,
         );
         return { delivered: false, mode: "error" };
       }
 
       return { delivered: true, mode: "resend" };
     } catch {
-      console.error(
-        `[MomHaven Email Error] Unexpected transport failure for ${params.to}.`,
-      );
+      console.error("[MomHaven Email Error] Unexpected transport failure.");
       return { delivered: false, mode: "error" };
     }
   }
