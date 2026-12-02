@@ -28,10 +28,8 @@ import {
   StaffLoginStatus,
   UserRole,
 } from "@/generated/prisma/client";
-import {
-  assertActiveClinicGrant,
-  SHARING_NOTICE_VERSION,
-} from "@/lib/clinic-access";
+import { assertActiveClinicGrant } from "@/lib/clinic-access";
+import { SHARING_NOTICE_VERSION } from "@/lib/consent";
 import { hashPassword, hashToken } from "@/lib/crypto";
 import { prisma } from "@/lib/prisma";
 import { createSession, SESSION_COOKIE_NAME } from "@/lib/session";
@@ -318,6 +316,24 @@ describe("clinic relationships, record grants, notifications, and staff removal"
       targetId: pregnancyId,
     });
     expect(grantBeforeExplicit).toBeNull();
+
+    // Mismatched sharingNoticeVersion is rejected with 400
+    const staleNoticeGrantRes = await createGrantPost(
+      authRequest("/api/grants", "POST", motherSessionToken, {
+        relationshipId: firstRelationshipId,
+        targetType: "PREGNANCY",
+        targetId: pregnancyId,
+        sharingNoticeAcknowledged: true,
+        sharingNoticeVersion: "stale-notice-v0",
+      }),
+    );
+    expect(staleNoticeGrantRes.status).toBe(400);
+    const staleNoticeGrantJson = (await staleNoticeGrantRes.json()) as {
+      error: { code: string };
+    };
+    expect(staleNoticeGrantJson.error.code).toBe(
+      "INVALID_SHARING_NOTICE_VERSION",
+    );
 
     // 4. Mother issues whole-pregnancy grant -> assertActiveClinicGrant succeeds; duplicate fails (409)
     const createGrantRes = await createGrantPost(

@@ -740,6 +740,20 @@ export function ClinicChildClient({
     (req) => req.status === "OPEN",
   );
 
+  const immReasonByPredecessorId = new Map<string, string>();
+  for (const imm of data.immunizations) {
+    if (imm.predecessorEntryId && imm.correctionReason) {
+      immReasonByPredecessorId.set(imm.predecessorEntryId, imm.correctionReason);
+    }
+  }
+
+  const growthReasonByPredecessorId = new Map<string, string>();
+  for (const g of data.growthMeasurements) {
+    if (g.predecessorEntryId && g.correctionReason) {
+      growthReasonByPredecessorId.set(g.predecessorEntryId, g.correctionReason);
+    }
+  }
+
   function canCorrectEntry(entry: {
     entryId: string | null;
     isCurrent: boolean;
@@ -1104,9 +1118,14 @@ export function ClinicChildClient({
                   className="rounded-2xl border border-[#230A49]/10 bg-white p-4"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <h3 className="text-sm font-bold text-[var(--brand-plum)]">
-                      {en.childDetail.antigens[imm.antigen]} · {imm.doseLabel}
-                    </h3>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h3 className="text-sm font-bold text-[var(--brand-plum)]">
+                        {en.childDetail.antigens[imm.antigen]} · {imm.doseLabel}
+                      </h3>
+                      <span className="inline-flex items-center rounded-full bg-[var(--surface-lavender)] px-2.5 py-0.5 text-[11px] font-semibold text-[var(--brand-plum)]">
+                        {en.childDetail.currentBadge}
+                      </span>
+                    </div>
                     <span className="text-xs font-semibold text-[var(--text-charcoal)]">
                       {imm.dateGiven}
                     </span>
@@ -1128,6 +1147,14 @@ export function ClinicChildClient({
                       verifiedBy={imm.verifiedBy}
                     />
                   </div>
+                  {imm.correctionReason ? (
+                    <p className="mt-2 text-xs text-[var(--text-muted)]">
+                      <strong className="font-semibold text-[var(--brand-plum)]">
+                        {en.pregnancy.detail.reasonPrefix}
+                      </strong>{" "}
+                      {imm.correctionReason}
+                    </p>
+                  ) : null}
                   {canWrite && !isCorrecting ? (
                     <div className="mt-3 flex flex-wrap gap-2">
                       {canCorrectEntry(imm) ? (
@@ -1314,26 +1341,44 @@ export function ClinicChildClient({
             </button>
             {showImmHistory ? (
               <div className="mt-3 space-y-2.5">
-                {historyImm.map((imm) => (
-                  <div
-                    key={imm.entryId}
-                    className="rounded-2xl border border-[#230A49]/10 bg-[var(--surface-lilac)]/60 p-3.5 text-xs"
-                  >
-                    <p className="font-semibold text-[var(--brand-plum)]">
-                      {en.childDetail.antigens[imm.antigen]} · {imm.doseLabel} ·{" "}
-                      {imm.dateGiven}
-                    </p>
-                    <div className="mt-2">
-                      <ClinicProvenancePills
-                        origin={imm.origin}
-                        authorName={imm.authorName}
-                        clinicName={imm.clinicName}
-                        verificationStatus={imm.verificationStatus}
-                        verifiedBy={imm.verifiedBy}
-                      />
+                {historyImm.map((imm) => {
+                  const reason =
+                    immReasonByPredecessorId.get(imm.entryId) ??
+                    imm.correctionReason;
+                  return (
+                    <div
+                      key={imm.entryId}
+                      className="rounded-2xl border border-dashed border-[#230A49]/15 bg-[var(--surface-lilac)]/50 p-3.5 text-xs opacity-80"
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <p className="font-semibold text-[var(--brand-plum)]">
+                          {en.childDetail.antigens[imm.antigen]} ·{" "}
+                          {imm.doseLabel} · {imm.dateGiven}
+                        </p>
+                        <span className="inline-flex items-center rounded-full border border-[#230A49]/15 bg-white px-2.5 py-0.5 text-[11px] font-semibold text-[var(--text-muted)]">
+                          {en.childDetail.supersededBadge}
+                        </span>
+                      </div>
+                      <div className="mt-2">
+                        <ClinicProvenancePills
+                          origin={imm.origin}
+                          authorName={imm.authorName}
+                          clinicName={imm.clinicName}
+                          verificationStatus={imm.verificationStatus}
+                          verifiedBy={imm.verifiedBy}
+                        />
+                      </div>
+                      {reason ? (
+                        <p className="mt-2 text-[var(--text-muted)]">
+                          <strong className="font-semibold text-[var(--brand-plum)]">
+                            {en.pregnancy.detail.reasonPrefix}
+                          </strong>{" "}
+                          {reason}
+                        </p>
+                      ) : null}
                     </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             ) : null}
           </div>
@@ -1446,13 +1491,13 @@ export function ClinicChildClient({
         ) : null}
 
         <div className="mt-4 space-y-4">
-          {currentGrowth.length === 0 ? (
+          {data.growthMeasurements.length === 0 ? (
             <p className="text-sm text-[var(--text-muted)]">
               {en.childDetail.growth.emptyTitle}
             </p>
           ) : (
             <>
-              <GrowthPlot points={currentGrowth} />
+              <GrowthPlot points={data.growthMeasurements} />
 
               {canWrite ? (
                 <div className="space-y-3 pt-2">
@@ -1466,9 +1511,14 @@ export function ClinicChildClient({
                         className="rounded-2xl border border-[#230A49]/10 bg-white p-4"
                       >
                         <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                          <span className="font-bold text-[var(--brand-plum)]">
-                            {m.measuredDate} ({m.elapsedAgeLabel})
-                          </span>
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="font-bold text-[var(--brand-plum)]">
+                              {m.measuredDate} ({m.elapsedAgeLabel})
+                            </span>
+                            <span className="inline-flex items-center rounded-full bg-[var(--surface-lavender)] px-2.5 py-0.5 text-[11px] font-semibold text-[var(--brand-plum)]">
+                              {en.childDetail.currentBadge}
+                            </span>
+                          </div>
                           <span className="font-semibold text-[var(--text-charcoal)]">
                             {m.weightKg !== null ? `${m.weightKg} kg` : "—"} ·{" "}
                             {m.lengthHeightCm !== null
@@ -1485,6 +1535,14 @@ export function ClinicChildClient({
                             verifiedBy={m.verifiedBy}
                           />
                         </div>
+                        {m.correctionReason ? (
+                          <p className="mt-2 text-xs text-[var(--text-muted)]">
+                            <strong className="font-semibold text-[var(--brand-plum)]">
+                              {en.pregnancy.detail.reasonPrefix}
+                            </strong>{" "}
+                            {m.correctionReason}
+                          </p>
+                        ) : null}
                         {!isCorrecting ? (
                           <div className="mt-3 flex flex-wrap gap-2">
                             {canCorrectEntry(m) ? (
@@ -1655,29 +1713,47 @@ export function ClinicChildClient({
             </button>
             {showGrowthHistory ? (
               <div className="mt-3 space-y-2.5">
-                {historyGrowth.map((m) => (
-                  <div
-                    key={m.entryId}
-                    className="rounded-2xl border border-[#230A49]/10 bg-[var(--surface-lilac)]/60 p-3.5 text-xs"
-                  >
-                    <p className="font-semibold text-[var(--brand-plum)]">
-                      {m.measuredDate} ·{" "}
-                      {m.weightKg !== null ? `${m.weightKg} kg` : "—"} ·{" "}
-                      {m.lengthHeightCm !== null
-                        ? `${m.lengthHeightCm} cm`
-                        : "—"}
-                    </p>
-                    <div className="mt-2">
-                      <ClinicProvenancePills
-                        origin={m.origin}
-                        authorName={m.authorName}
-                        clinicName={m.clinicName}
-                        verificationStatus={m.verificationStatus}
-                        verifiedBy={m.verifiedBy}
-                      />
+                {historyGrowth.map((m) => {
+                  const reason =
+                    growthReasonByPredecessorId.get(m.entryId) ??
+                    m.correctionReason;
+                  return (
+                    <div
+                      key={m.entryId}
+                      className="rounded-2xl border border-dashed border-[#230A49]/15 bg-[var(--surface-lilac)]/50 p-3.5 text-xs opacity-80"
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <p className="font-semibold text-[var(--brand-plum)]">
+                          {m.measuredDate} ·{" "}
+                          {m.weightKg !== null ? `${m.weightKg} kg` : "—"} ·{" "}
+                          {m.lengthHeightCm !== null
+                            ? `${m.lengthHeightCm} cm`
+                            : "—"}
+                        </p>
+                        <span className="inline-flex items-center rounded-full border border-[#230A49]/15 bg-white px-2.5 py-0.5 text-[11px] font-semibold text-[var(--text-muted)]">
+                          {en.childDetail.supersededBadge}
+                        </span>
+                      </div>
+                      <div className="mt-2">
+                        <ClinicProvenancePills
+                          origin={m.origin}
+                          authorName={m.authorName}
+                          clinicName={m.clinicName}
+                          verificationStatus={m.verificationStatus}
+                          verifiedBy={m.verifiedBy}
+                        />
+                      </div>
+                      {reason ? (
+                        <p className="mt-2 text-[var(--text-muted)]">
+                          <strong className="font-semibold text-[var(--brand-plum)]">
+                            {en.pregnancy.detail.reasonPrefix}
+                          </strong>{" "}
+                          {reason}
+                        </p>
+                      ) : null}
                     </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             ) : null}
           </div>

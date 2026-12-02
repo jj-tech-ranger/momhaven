@@ -118,6 +118,7 @@ export async function POST(request: Request) {
       recordType: true,
       targetType: true,
       targetId: true,
+      successorEntry: { select: { id: true } },
     },
   });
 
@@ -156,11 +157,71 @@ export async function POST(request: Request) {
     );
   }
 
+  if (entry.successorEntry !== null) {
+    return jsonError(
+      "ALREADY_CORRECTED",
+      "Only the latest version of an entry can have a correction requested.",
+      409,
+    );
+  }
+
+  const existingOpen = await prisma.correctionRequest.findFirst({
+    where: {
+      targetEntryId: entry.id,
+      motherId,
+      status: CorrectionRequestState.OPEN,
+    },
+    select: { id: true },
+  });
+
+  if (existingOpen) {
+    return jsonError(
+      "DUPLICATE_CORRECTION_REQUEST",
+      "A correction request for this entry is already pending review.",
+      409,
+    );
+  }
+
   const responsibleClinicId = entry.creatingClinicId;
   const faultHeader = request.headers.get("x-test-fault-secret");
 
+  class CorrectionRequestConflictError extends Error {
+    constructor(
+      public readonly code: string,
+      message: string,
+    ) {
+      super(message);
+    }
+  }
+
   try {
     const correctionRequest = await runAuditedTransaction(async (tx) => {
+      const freshEntry = await tx.recordEntry.findUnique({
+        where: { id: entry.id },
+        select: { successorEntry: { select: { id: true } } },
+      });
+      if (freshEntry?.successorEntry) {
+        throw new CorrectionRequestConflictError(
+          "ALREADY_CORRECTED",
+          "Only the latest version of an entry can have a correction requested.",
+        );
+      }
+
+      const concurrentOpen = await tx.correctionRequest.findFirst({
+        where: {
+          targetEntryId: entry.id,
+          motherId,
+          status: CorrectionRequestState.OPEN,
+        },
+        select: { id: true },
+      });
+      if (concurrentOpen) {
+        throw new CorrectionRequestConflictError(
+          "DUPLICATE_CORRECTION_REQUEST",
+          "A correction request for this entry is already pending review.",
+        );
+      }
+
       const created = await tx.correctionRequest.create({
         data: {
           targetEntryId: entry.id,
@@ -203,6 +264,9 @@ export async function POST(request: Request) {
 
     return jsonOk({ correctionRequest }, { status: 201 });
   } catch (error: unknown) {
+    if (error instanceof CorrectionRequestConflictError) {
+      return jsonError(error.code, error.message, 409);
+    }
     if (error instanceof AuditWriteError) {
       return jsonError(
         "AUDIT_WRITE_FAILED",

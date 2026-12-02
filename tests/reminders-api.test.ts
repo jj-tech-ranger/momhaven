@@ -226,6 +226,11 @@ describe("reminders, preferences, clinic attendance, dispatch, and lifecycle swe
         where: { tokenHash: { in: createdSessionHashes } },
       });
     }
+    if (motherUserId) {
+      await prisma.inAppNotification.deleteMany({
+        where: { userId: motherUserId },
+      });
+    }
     if (motherId) {
       await prisma.reminderPreference.deleteMany({
         where: { motherId },
@@ -250,6 +255,7 @@ describe("reminders, preferences, clinic attendance, dispatch, and lifecycle swe
     const inTenDays = addDaysToIsoDate(todayIso, 10);
     const inNineDays = addDaysToIsoDate(todayIso, 9);
     const inElevenDays = addDaysToIsoDate(todayIso, 11);
+    const inTwelveDays = addDaysToIsoDate(todayIso, 12);
     const threeDaysAgo = addDaysToIsoDate(todayIso, -3);
 
     // 1. Mother creates active pregnancy
@@ -595,6 +601,95 @@ describe("reminders, preferences, clinic attendance, dispatch, and lifecycle swe
       },
     });
     expect(sentAttempts).toHaveLength(1);
+
+    const sentInAppAttempts = await prisma.reminderDeliveryAttempt.findMany({
+      where: {
+        planId: sendPlanId,
+        channel: ReminderChannel.IN_APP,
+        deliveryState: DeliveryState.SENT,
+      },
+    });
+    expect(sentInAppAttempts).toHaveLength(1);
+
+    const expectedReminderMessage = `You have a reminder for ${inTenDays}. Open MomHaven to see the details.`;
+    const reminderInAppNotifications = await prisma.inAppNotification.findMany({
+      where: {
+        userId: motherUserId,
+        messageText: expectedReminderMessage,
+      },
+    });
+    expect(reminderInAppNotifications).toHaveLength(1);
+
+    // 8e. Reminders already marked done by mother or attended at clinic are NOT dispatched
+    const motherDonePlanRes = await createReminderPost(
+      authRequest("/api/reminders", "POST", motherToken, {
+        targetType: "PREGNANCY",
+        targetId: pregnancyId,
+        title: "Mother Completed Before Dispatch",
+        visitScheduledFor: `${inTwelveDays}T09:00:00+03:00`,
+      }),
+    );
+    expect(motherDonePlanRes.status).toBe(201);
+    const motherDonePlanId = (
+      (await motherDonePlanRes.json()) as {
+        data: { reminder: { id: string } };
+      }
+    ).data.reminder.id;
+
+    const markDoneBeforeDispatchRes = await completeReminderPost(
+      authRequest(
+        `/api/reminders/${motherDonePlanId}/complete`,
+        "POST",
+        motherToken,
+        {},
+      ),
+      { params: Promise.resolve({ id: motherDonePlanId }) },
+    );
+    expect(markDoneBeforeDispatchRes.status).toBe(201);
+
+    const clinicAttendedOnlyRes = await createClinicReminderPost(
+      authRequest("/api/clinic/reminders", "POST", clinicianDavidToken, {
+        targetType: "PREGNANCY",
+        targetId: pregnancyId,
+        title: "Clinic Attended Before Dispatch",
+        visitScheduledFor: `${inTwelveDays}T10:30:00+03:00`,
+      }),
+    );
+    expect(clinicAttendedOnlyRes.status).toBe(201);
+    const clinicAttendedOnlyId = (
+      (await clinicAttendedOnlyRes.json()) as {
+        data: { reminder: { id: string } };
+      }
+    ).data.reminder.id;
+
+    const recordAttendBeforeDispatchRes = await recordAttendancePost(
+      authRequest(
+        `/api/clinic/reminders/${clinicAttendedOnlyId}/attendance`,
+        "POST",
+        clinicianDavidToken,
+        {},
+      ),
+      { params: Promise.resolve({ id: clinicAttendedOnlyId }) },
+    );
+    expect(recordAttendBeforeDispatchRes.status).toBe(201);
+
+    const completedOrAttendedDispatchRes = await dispatchRemindersPost(
+      cronRequest("/api/internal/reminders/dispatch", activeCronSecret, {
+        nowIso: `${inElevenDays}T09:05:00+03:00`,
+      }),
+    );
+    expect(completedOrAttendedDispatchRes.status).toBe(200);
+
+    const [motherDoneAttempts, clinicAttendedAttempts] = await Promise.all([
+      prisma.reminderDeliveryAttempt.count({
+        where: { planId: motherDonePlanId },
+      }),
+      prisma.reminderDeliveryAttempt.count({
+        where: { planId: clinicAttendedOnlyId },
+      }),
+    ]);
+    expect(motherDoneAttempts).toBe(0);
+    expect(clinicAttendedAttempts).toBe(0);
 
     // 9. Lifecycle sweep transitions past-date PLANNED reminders to EXPIRED
     const sweepRes = await lifecycleSweepPost(

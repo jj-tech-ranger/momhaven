@@ -13,6 +13,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { type FormEvent, useState } from "react";
 import type { GrantState, GrantTargetType } from "@/generated/prisma/client";
+import { SHARING_NOTICE_VERSION } from "@/lib/consent";
 import { en } from "@/lib/i18n";
 
 export interface ApprovedClinicOption {
@@ -42,7 +43,7 @@ interface MotherSharingClientProps {
   approvedClinics: ReadonlyArray<ApprovedClinicOption>;
   targets: ReadonlyArray<ShareableTargetOption>;
   grants: ReadonlyArray<SerializedGrantItem>;
-  sharingNoticeVersion: string;
+  sharingNoticeVersion?: string;
 }
 
 interface ApiErrorPayload {
@@ -56,7 +57,7 @@ export function MotherSharingClient({
   approvedClinics,
   targets,
   grants,
-  sharingNoticeVersion,
+  sharingNoticeVersion = SHARING_NOTICE_VERSION,
 }: MotherSharingClientProps) {
   const router = useRouter();
 

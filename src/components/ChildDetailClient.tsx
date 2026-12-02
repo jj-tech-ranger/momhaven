@@ -4,6 +4,8 @@ import {
   AlertCircle,
   ArrowLeft,
   CheckCircle2,
+  ChevronDown,
+  ChevronUp,
   PencilLine,
   Plus,
 } from "lucide-react";
@@ -56,6 +58,9 @@ export interface SerializedChildImmunization {
   doseLabel: string;
   dateGiven: string;
   nextVisitDate: string | null;
+  isCurrent?: boolean;
+  predecessorEntryId?: string | null;
+  correctionReason?: string | null;
   origin: RecordOrigin;
   authorName: string;
   clinicName: string | null;
@@ -714,6 +719,35 @@ export function ChildDetailClient({
 
   const [activeTab, setActiveTab] = useState<DetailTab>("immunizations");
   const [statusNotice, setStatusNotice] = useState<string | null>(null);
+  const [showSupersededImm, setShowSupersededImm] = useState(false);
+  const [showSupersededGrowth, setShowSupersededGrowth] = useState(false);
+
+  const currentImmunizations = immunizations.filter(
+    (imm) => imm.isCurrent !== false,
+  );
+  const supersededImmunizations = immunizations.filter(
+    (imm) => imm.isCurrent === false,
+  );
+  const currentGrowthMeasurements = growthMeasurements.filter(
+    (m) => m.isCurrent !== false,
+  );
+  const supersededGrowthMeasurements = growthMeasurements.filter(
+    (m) => m.isCurrent === false,
+  );
+
+  const immReasonByPredecessorId = new Map<string, string>();
+  for (const imm of immunizations) {
+    if (imm.predecessorEntryId && imm.correctionReason) {
+      immReasonByPredecessorId.set(imm.predecessorEntryId, imm.correctionReason);
+    }
+  }
+
+  const growthReasonByPredecessorId = new Map<string, string>();
+  for (const m of growthMeasurements) {
+    if (m.predecessorEntryId && m.correctionReason) {
+      growthReasonByPredecessorId.set(m.predecessorEntryId, m.correctionReason);
+    }
+  }
 
   // Add immunization form state
   const [showImmForm, setShowImmForm] = useState(false);
@@ -1007,11 +1041,11 @@ export function ChildDetailClient({
           [
             {
               id: "immunizations" as const,
-              label: `${en.childDetail.tabs.immunizations} (${immunizations.length})`,
+              label: `${en.childDetail.tabs.immunizations} (${currentImmunizations.length})`,
             },
             {
               id: "growth" as const,
-              label: `${en.childDetail.tabs.growth} (${growthMeasurements.length})`,
+              label: `${en.childDetail.tabs.growth} (${currentGrowthMeasurements.length})`,
             },
             {
               id: "history" as const,
@@ -1228,15 +1262,20 @@ export function ChildDetailClient({
             </div>
           ) : (
             <div className="mt-5 space-y-3.5">
-              {immunizations.map((imm) => (
+              {currentImmunizations.map((imm) => (
                 <article
                   key={imm.entryId}
                   className="rounded-2xl border border-[#230A49]/10 bg-white p-4"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <h3 className="text-sm font-bold text-[var(--brand-plum)]">
-                      {en.childDetail.antigens[imm.antigen]} · {imm.doseLabel}
-                    </h3>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h3 className="text-sm font-bold text-[var(--brand-plum)]">
+                        {en.childDetail.antigens[imm.antigen]} · {imm.doseLabel}
+                      </h3>
+                      <span className="inline-flex items-center rounded-full bg-[var(--surface-lavender)] px-2.5 py-0.5 text-[11px] font-semibold text-[var(--brand-plum)]">
+                        {en.childDetail.currentBadge}
+                      </span>
+                    </div>
                     <span className="text-xs font-semibold text-[var(--text-charcoal)]">
                       {imm.dateGiven}
                     </span>
@@ -1259,6 +1298,16 @@ export function ChildDetailClient({
                       verificationStatus={imm.verificationStatus}
                     />
                   </div>
+
+                  {imm.correctionReason ? (
+                    <p className="mt-2 text-xs text-[var(--text-muted)]">
+                      <strong className="font-semibold text-[var(--brand-plum)]">
+                        {en.pregnancy.detail.reasonPrefix}
+                      </strong>{" "}
+                      {imm.correctionReason}
+                    </p>
+                  ) : null}
+
                   {imm.origin === "CLINIC_RECORDED" ? (
                     <ClinicCorrectionRequestControl
                       entryId={imm.entryId}
@@ -1275,6 +1324,77 @@ export function ChildDetailClient({
                   ) : null}
                 </article>
               ))}
+
+              {supersededImmunizations.length > 0 ? (
+                <div className="border-t border-[#230A49]/10 pt-3">
+                  <button
+                    type="button"
+                    onClick={() => setShowSupersededImm((prev) => !prev)}
+                    aria-expanded={showSupersededImm}
+                    className="inline-flex min-h-9 items-center gap-1.5 text-xs font-semibold text-[var(--brand-purple)] hover:text-[var(--brand-plum)]"
+                  >
+                    {showSupersededImm ? (
+                      <ChevronUp className="h-4 w-4" aria-hidden="true" />
+                    ) : (
+                      <ChevronDown className="h-4 w-4" aria-hidden="true" />
+                    )}
+                    <span>
+                      {showSupersededImm
+                        ? en.childDetail.hideSupersededImmButton
+                        : `${en.childDetail.showSupersededImmButton} (${supersededImmunizations.length})`}
+                    </span>
+                  </button>
+
+                  {showSupersededImm ? (
+                    <div className="mt-3 space-y-2.5">
+                      {supersededImmunizations.map((imm) => {
+                        const reason =
+                          immReasonByPredecessorId.get(imm.entryId) ??
+                          imm.correctionReason;
+                        return (
+                          <article
+                            key={imm.entryId}
+                            className="rounded-2xl border border-dashed border-[#230A49]/15 bg-[var(--surface-lilac)]/50 p-4 opacity-80"
+                          >
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                              <div className="flex flex-wrap items-center gap-2">
+                                <h3 className="text-sm font-semibold text-[var(--brand-plum)]">
+                                  {en.childDetail.antigens[imm.antigen]} ·{" "}
+                                  {imm.doseLabel}
+                                </h3>
+                                <span className="inline-flex items-center rounded-full border border-[#230A49]/15 bg-white px-2.5 py-0.5 text-[11px] font-semibold text-[var(--text-muted)]">
+                                  {en.childDetail.supersededBadge}
+                                </span>
+                              </div>
+                              <span className="text-xs font-medium text-[var(--text-muted)]">
+                                {imm.dateGiven}
+                              </span>
+                            </div>
+
+                            <div className="mt-2.5">
+                              <ProvenancePills
+                                origin={imm.origin}
+                                authorName={imm.authorName}
+                                clinicName={imm.clinicName}
+                                verificationStatus={imm.verificationStatus}
+                              />
+                            </div>
+
+                            {reason ? (
+                              <p className="mt-2 text-xs text-[var(--text-muted)]">
+                                <strong className="font-semibold text-[var(--brand-plum)]">
+                                  {en.pregnancy.detail.reasonPrefix}
+                                </strong>{" "}
+                                {reason}
+                              </p>
+                            ) : null}
+                          </article>
+                        );
+                      })}
+                    </div>
+                  ) : null}
+                </div>
+              ) : null}
             </div>
           )}
         </section>
@@ -1455,75 +1575,51 @@ export function ChildDetailClient({
               <div className="space-y-4">
                 <GrowthPlot points={growthMeasurements} />
 
-                {growthMeasurements.some(
-                  (m) => m.origin === "CLINIC_RECORDED",
-                ) ? (
+                {currentGrowthMeasurements.length > 0 ? (
                   <div className="space-y-2.5 pt-1">
-                    {growthMeasurements
-                      .filter((m) => m.origin === "CLINIC_RECORDED")
-                      .map((m) => (
-                        <article
-                          key={m.entryId}
-                          className="rounded-2xl border border-[#230A49]/10 bg-white p-4"
-                        >
-                          <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                    {currentGrowthMeasurements.map((m) => (
+                      <article
+                        key={m.entryId}
+                        className="rounded-2xl border border-[#230A49]/10 bg-white p-4"
+                      >
+                        <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                          <div className="flex flex-wrap items-center gap-2">
                             <span className="font-bold text-[var(--brand-plum)]">
                               {m.measuredDate} ({m.elapsedAgeLabel})
                             </span>
-                            <span className="font-semibold text-[var(--text-charcoal)]">
-                              {m.weightKg !== null ? `${m.weightKg} kg` : "—"} ·{" "}
-                              {m.lengthHeightCm !== null
-                                ? `${m.lengthHeightCm} cm`
-                                : "—"}
+                            <span className="inline-flex items-center rounded-full bg-[var(--surface-lavender)] px-2.5 py-0.5 text-[11px] font-semibold text-[var(--brand-plum)]">
+                              {en.childDetail.currentBadge}
                             </span>
                           </div>
-                          <div className="mt-2">
-                            <ProvenancePills
-                              origin={m.origin}
-                              authorName={m.authorName}
-                              clinicName={m.clinicName}
-                              verificationStatus={m.verificationStatus}
-                            />
-                          </div>
+                          <span className="font-semibold text-[var(--text-charcoal)]">
+                            {m.weightKg !== null ? `${m.weightKg} kg` : "—"} ·{" "}
+                            {m.lengthHeightCm !== null
+                              ? `${m.lengthHeightCm} cm`
+                              : "—"}
+                          </span>
+                        </div>
+                        <div className="mt-2">
+                          <ProvenancePills
+                            origin={m.origin}
+                            authorName={m.authorName}
+                            clinicName={m.clinicName}
+                            verificationStatus={m.verificationStatus}
+                          />
+                        </div>
+                        {m.correctionReason ? (
+                          <p className="mt-2 text-xs text-[var(--text-muted)]">
+                            <strong className="font-semibold text-[var(--brand-plum)]">
+                              {en.pregnancy.detail.reasonPrefix}
+                            </strong>{" "}
+                            {m.correctionReason}
+                          </p>
+                        ) : null}
+                        {m.origin === "CLINIC_RECORDED" ? (
                           <ClinicCorrectionRequestControl
                             entryId={m.entryId}
                             onSubmitted={(msg) => setStatusNotice(msg)}
                           />
-                        </article>
-                      ))}
-                  </div>
-                ) : null}
-
-                {growthMeasurements.some(
-                  (m) => m.origin === "MOTHER_REPORTED",
-                ) ? (
-                  <div className="space-y-2.5 pt-1">
-                    {growthMeasurements
-                      .filter((m) => m.origin === "MOTHER_REPORTED")
-                      .map((m) => (
-                        <article
-                          key={m.entryId}
-                          className="rounded-2xl border border-[#230A49]/10 bg-white p-4"
-                        >
-                          <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                            <span className="font-bold text-[var(--brand-plum)]">
-                              {m.measuredDate} ({m.elapsedAgeLabel})
-                            </span>
-                            <span className="font-semibold text-[var(--text-charcoal)]">
-                              {m.weightKg !== null ? `${m.weightKg} kg` : "—"} ·{" "}
-                              {m.lengthHeightCm !== null
-                                ? `${m.lengthHeightCm} cm`
-                                : "—"}
-                            </span>
-                          </div>
-                          <div className="mt-2">
-                            <ProvenancePills
-                              origin={m.origin}
-                              authorName={m.authorName}
-                              clinicName={m.clinicName}
-                              verificationStatus={m.verificationStatus}
-                            />
-                          </div>
+                        ) : m.origin === "MOTHER_REPORTED" ? (
                           <MotherGrowthCorrectionControl
                             point={m}
                             onSaved={(msg) => {
@@ -1531,8 +1627,83 @@ export function ChildDetailClient({
                               router.refresh();
                             }}
                           />
-                        </article>
-                      ))}
+                        ) : null}
+                      </article>
+                    ))}
+                  </div>
+                ) : null}
+
+                {supersededGrowthMeasurements.length > 0 ? (
+                  <div className="border-t border-[#230A49]/10 pt-3">
+                    <button
+                      type="button"
+                      onClick={() => setShowSupersededGrowth((prev) => !prev)}
+                      aria-expanded={showSupersededGrowth}
+                      className="inline-flex min-h-9 items-center gap-1.5 text-xs font-semibold text-[var(--brand-purple)] hover:text-[var(--brand-plum)]"
+                    >
+                      {showSupersededGrowth ? (
+                        <ChevronUp className="h-4 w-4" aria-hidden="true" />
+                      ) : (
+                        <ChevronDown className="h-4 w-4" aria-hidden="true" />
+                      )}
+                      <span>
+                        {showSupersededGrowth
+                          ? en.childDetail.hideSupersededGrowthButton
+                          : `${en.childDetail.showSupersededGrowthButton} (${supersededGrowthMeasurements.length})`}
+                      </span>
+                    </button>
+
+                    {showSupersededGrowth ? (
+                      <div className="mt-3 space-y-2.5">
+                        {supersededGrowthMeasurements.map((m) => {
+                          const reason =
+                            growthReasonByPredecessorId.get(m.entryId) ??
+                            m.correctionReason;
+                          return (
+                            <article
+                              key={m.entryId}
+                              className="rounded-2xl border border-dashed border-[#230A49]/15 bg-[var(--surface-lilac)]/50 p-4 opacity-80"
+                            >
+                              <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                                <div className="flex flex-wrap items-center gap-2">
+                                  <span className="font-semibold text-[var(--brand-plum)]">
+                                    {m.measuredDate} ({m.elapsedAgeLabel})
+                                  </span>
+                                  <span className="inline-flex items-center rounded-full border border-[#230A49]/15 bg-white px-2.5 py-0.5 text-[11px] font-semibold text-[var(--text-muted)]">
+                                    {en.childDetail.supersededBadge}
+                                  </span>
+                                </div>
+                                <span className="font-medium text-[var(--text-muted)]">
+                                  {m.weightKg !== null
+                                    ? `${m.weightKg} kg`
+                                    : "—"}{" "}
+                                  ·{" "}
+                                  {m.lengthHeightCm !== null
+                                    ? `${m.lengthHeightCm} cm`
+                                    : "—"}
+                                </span>
+                              </div>
+                              <div className="mt-2">
+                                <ProvenancePills
+                                  origin={m.origin}
+                                  authorName={m.authorName}
+                                  clinicName={m.clinicName}
+                                  verificationStatus={m.verificationStatus}
+                                />
+                              </div>
+                              {reason ? (
+                                <p className="mt-2 text-xs text-[var(--text-muted)]">
+                                  <strong className="font-semibold text-[var(--brand-plum)]">
+                                    {en.pregnancy.detail.reasonPrefix}
+                                  </strong>{" "}
+                                  {reason}
+                                </p>
+                              ) : null}
+                            </article>
+                          );
+                        })}
+                      </div>
+                    ) : null}
                   </div>
                 ) : null}
               </div>

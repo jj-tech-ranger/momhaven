@@ -549,6 +549,19 @@ describe("clinic clinical APIs, audit fault-injection, verification, corrections
       CorrectionRequestState.OPEN,
     );
 
+    // Duplicate open correction request on the same entry fails with 409
+    const dupCorrReqRes = await createCorrectionRequestPost(
+      authRequest("/api/correction-requests", "POST", motherToken, {
+        targetEntryId: clinicAncEntryId,
+        note: "Second pending request on the same entry",
+      }),
+    );
+    expect(dupCorrReqRes.status).toBe(409);
+    const dupCorrReqJson = (await dupCorrReqRes.json()) as {
+      error: { code: string };
+    };
+    expect(dupCorrReqJson.error.code).toBe("DUPLICATE_CORRECTION_REQUEST");
+
     const clinicInboxRes = await listClinicCorrectionRequestsGet(
       authRequest(
         "/api/clinic/correction-requests",
@@ -627,6 +640,19 @@ describe("clinic clinical APIs, audit fault-injection, verification, corrections
       { params: Promise.resolve({ entryId: clinicAncEntryId }) },
     );
     expect(secondCorrectOnOriginalRes.status).toBe(409);
+
+    // Requesting a correction on a superseded clinic entry also fails with 409
+    const corrReqOnSupersededRes = await createCorrectionRequestPost(
+      authRequest("/api/correction-requests", "POST", motherToken, {
+        targetEntryId: clinicAncEntryId,
+        note: "Requesting correction against already superseded version",
+      }),
+    );
+    expect(corrReqOnSupersededRes.status).toBe(409);
+    const corrReqOnSupersededJson = (await corrReqOnSupersededRes.json()) as {
+      error: { code: string };
+    };
+    expect(corrReqOnSupersededJson.error.code).toBe("ALREADY_CORRECTED");
 
     // 10. Child-only grant boundary (AC-21): zero birthReports or reminderPreferences returned
     const childRes = await createChildPost(

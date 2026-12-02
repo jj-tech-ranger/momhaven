@@ -15,6 +15,7 @@ import {
 } from "@/lib/audit";
 import { requireAuth, verifySameOrigin } from "@/lib/auth-guard";
 import { systemClock } from "@/lib/clock";
+import { SHARING_NOTICE_VERSION } from "@/lib/consent";
 import { prisma } from "@/lib/prisma";
 
 const createGrantSchema = z.object({
@@ -106,6 +107,14 @@ export async function POST(request: Request) {
 
   const { relationshipId, targetType, targetId, sharingNoticeVersion } =
     parsed.data;
+
+  if (sharingNoticeVersion !== SHARING_NOTICE_VERSION) {
+    return jsonError(
+      "INVALID_SHARING_NOTICE_VERSION",
+      "Please review and acknowledge the current sharing notice before granting access.",
+      400,
+    );
+  }
 
   const relationship = await prisma.clinicRelationship.findFirst({
     where: {

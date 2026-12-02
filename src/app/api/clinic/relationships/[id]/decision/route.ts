@@ -25,6 +25,8 @@ const decisionSchema = z.object({
   decision: z.enum(["APPROVED", "REJECTED"]),
 });
 
+class RelationshipAlreadyDecidedError extends Error {}
+
 export async function POST(request: Request, context: RouteContext) {
   if (!verifySameOrigin(request)) {
     return jsonError(
@@ -110,14 +112,21 @@ export async function POST(request: Request, context: RouteContext) {
   const faultHeader = request.headers.get("x-test-fault-secret");
 
   try {
-    const updated = await runAuditedTransaction(async (tx) => {
-      const updatedRel = await tx.clinicRelationship.update({
-        where: { id: relationship.id },
+    await runAuditedTransaction(async (tx) => {
+      const updatedResult = await tx.clinicRelationship.updateMany({
+        where: {
+          id: relationship.id,
+          currentState: RelationshipState.PENDING,
+        },
         data: {
           currentState: nextState,
           decidedAt: now,
         },
       });
+
+      if (updatedResult.count !== 1) {
+        throw new RelationshipAlreadyDecidedError();
+      }
 
       await tx.clinicRelationshipStateHistory.create({
         data: {
@@ -149,20 +158,25 @@ export async function POST(request: Request, context: RouteContext) {
         },
         faultHeader,
       );
-
-      return updatedRel;
     });
 
     return jsonOk({
       relationship: {
-        id: updated.id,
-        clinicId: updated.clinicId,
-        currentState: updated.currentState,
-        requestedAt: updated.requestedAt.toISOString(),
-        decidedAt: updated.decidedAt ? updated.decidedAt.toISOString() : null,
+        id: relationship.id,
+        clinicId: relationship.clinicId,
+        currentState: nextState,
+        requestedAt: relationship.requestedAt.toISOString(),
+        decidedAt: now.toISOString(),
       },
     });
   } catch (error: unknown) {
+    if (error instanceof RelationshipAlreadyDecidedError) {
+      return jsonError(
+        "ALREADY_DECIDED",
+        "This connection request has already been decided.",
+        409,
+      );
+    }
     if (error instanceof AuditWriteError) {
       return jsonError(
         "INTERNAL_ERROR",

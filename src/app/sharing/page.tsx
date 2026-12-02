@@ -7,7 +7,7 @@ import {
   type ShareableTargetOption,
 } from "@/components/MotherSharingClient";
 import { RelationshipState, UserRole } from "@/generated/prisma/client";
-import { SHARING_NOTICE_VERSION } from "@/lib/clinic-access";
+import { SHARING_NOTICE_VERSION } from "@/lib/consent";
 import { en } from "@/lib/i18n";
 import { formatDateOnly } from "@/lib/pregnancy";
 import { prisma } from "@/lib/prisma";

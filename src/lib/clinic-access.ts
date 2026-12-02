@@ -5,7 +5,7 @@ import {
 } from "@/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
 
-export const SHARING_NOTICE_VERSION = "2026-11-v1";
+export { SHARING_NOTICE_VERSION } from "@/lib/consent";
 
 export const NEUTRAL_NOTIFICATIONS = {
   N_1: (clinicName: string): string =>

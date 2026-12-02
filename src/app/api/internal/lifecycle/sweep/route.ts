@@ -58,10 +58,14 @@ export async function POST(request: Request) {
     }
 
     const cancelledCount = await runAuditedTransaction(async (tx) => {
-      await tx.childProfile.update({
-        where: { id: child.id },
+      const updated = await tx.childProfile.updateMany({
+        where: { id: child.id, currentState: ChildState.ACTIVE },
         data: { currentState: ChildState.TRACKING_ENDED },
       });
+
+      if (updated.count !== 1) {
+        return null;
+      }
 
       await tx.childLifecycleHistory.updateMany({
         where: { childId: child.id, isCurrent: true },
@@ -96,8 +100,10 @@ export async function POST(request: Request) {
       return cancelled.count;
     });
 
-    childrenTransitioned += 1;
-    remindersCancelled += cancelledCount;
+    if (cancelledCount !== null) {
+      childrenTransitioned += 1;
+      remindersCancelled += cancelledCount;
+    }
   }
 
   // 00:00:00 Africa/Nairobi (UTC+3) === UTC midnight minus 3 hours

@@ -159,6 +159,7 @@ export default async function ChildDetailPage({
   const lifecycleHistory: SerializedChildLifecycleItem[] =
     child.lifecycleHistory.map((item) => ({
       id: item.id,
+      entryId: item.entryId,
       state: item.state,
       effectiveDate: formatDateOnly(item.effectiveDate),
       isCurrent: item.isCurrent,
@@ -174,29 +175,29 @@ export default async function ChildDetailPage({
     }));
 
   const immunizations: SerializedChildImmunization[] =
-    child.immunizationAdministrations
-      .filter((imm) => imm.isCurrent)
-      .map((imm) => ({
-        id: imm.id,
-        entryId: imm.entryId,
-        antigen: imm.antigen,
-        doseLabel: imm.doseLabel,
-        dateGiven: formatDateOnly(imm.dateGiven),
-        nextVisitDate: imm.nextVisitDate
-          ? formatDateOnly(imm.nextVisitDate)
-          : null,
-        origin: imm.entry.origin,
-        authorName: resolveAuthorName(imm.entry.authorUser),
-        clinicName: imm.entry.creatingClinic?.name ?? null,
-        verificationStatus: deriveVerificationStatus(
-          imm.entry.origin,
-          imm.entry.verificationEvent !== null,
-        ),
-      }));
+    child.immunizationAdministrations.map((imm) => ({
+      id: imm.id,
+      entryId: imm.entryId,
+      antigen: imm.antigen,
+      doseLabel: imm.doseLabel,
+      dateGiven: formatDateOnly(imm.dateGiven),
+      nextVisitDate: imm.nextVisitDate
+        ? formatDateOnly(imm.nextVisitDate)
+        : null,
+      isCurrent: imm.isCurrent,
+      predecessorEntryId: imm.entry.predecessorEntryId,
+      correctionReason: imm.entry.correctionReason,
+      origin: imm.entry.origin,
+      authorName: resolveAuthorName(imm.entry.authorUser),
+      clinicName: imm.entry.creatingClinic?.name ?? null,
+      verificationStatus: deriveVerificationStatus(
+        imm.entry.origin,
+        imm.entry.verificationEvent !== null,
+      ),
+    }));
 
-  const growthMeasurements: GrowthPlotPoint[] = child.growthMeasurements
-    .filter((m) => m.isCurrent)
-    .map((m) => {
+  const growthMeasurements: GrowthPlotPoint[] = child.growthMeasurements.map(
+    (m) => {
       const measuredIso = formatDateOnly(m.measuredDate);
       const ageAtMeasurement = computeElapsedAge(dobIso, measuredIso);
 
@@ -209,6 +210,9 @@ export default async function ChildDetailPage({
         weightKg: m.weightKg !== null ? Number(m.weightKg) : null,
         lengthHeightCm:
           m.lengthHeightCm !== null ? Number(m.lengthHeightCm) : null,
+        isCurrent: m.isCurrent,
+        predecessorEntryId: m.entry.predecessorEntryId,
+        correctionReason: m.entry.correctionReason,
         origin: m.entry.origin,
         authorName: resolveAuthorName(m.entry.authorUser),
         clinicName: m.entry.creatingClinic?.name ?? null,
@@ -217,7 +221,8 @@ export default async function ChildDetailPage({
           m.entry.verificationEvent !== null,
         ),
       };
-    });
+    },
+  );
 
   return (
     <MotherShell activeTab="journey">

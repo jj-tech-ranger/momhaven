@@ -746,6 +746,7 @@
       "weightChartAria": "Plot of recorded child weight in kilograms by measurement date",
       "lengthChartTitle": "Length / height over time (cm)",
       "lengthChartAria": "Plot of recorded child length or height in centimetres by measurement date",
+      "plotSubtitle": "Historical measurement plot only — not a clinical growth assessment.",
       "tableCaption": "Recorded growth measurements",
       "colDate": "Date",
       "colAgeMonths": "Elapsed age",
@@ -753,6 +754,7 @@
       "colLength": "Length / Height (cm)",
       "colSource": "Source",
       "colVerification": "Verification",
+      "colStatus": "Status",
       "monthShort": "m",
       "notRecorded": "—"
     },
@@ -781,7 +783,13 @@
     "correctOwnSavedNotice": "Correction saved. Your original entry remains preserved in history.",
     "correctOwnStateLabel": "Child status",
     "correctOwnEffectiveDateLabel": "Effective date",
-    "correctOwnReversalNote": "Reversing a deceased status back to active does not restore reminders that were already cancelled."
+    "correctOwnReversalNote": "Reversing a deceased status back to active does not restore reminders that were already cancelled.",
+    "currentBadge": "Current",
+    "supersededBadge": "Superseded",
+    "showSupersededImmButton": "Show superseded immunizations",
+    "hideSupersededImmButton": "Hide superseded immunizations",
+    "showSupersededGrowthButton": "Show superseded measurements",
+    "hideSupersededGrowthButton": "Hide superseded measurements"
   },
   "clinicRecords": {
     "navLabel": "Granted Records",
