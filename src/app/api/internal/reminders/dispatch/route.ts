@@ -1,11 +1,10 @@
-import { timingSafeEqual } from "node:crypto";
 import {
   DeliveryState,
   ReminderChannel,
   ReminderPlanState,
 } from "@/generated/prisma/client";
 import { jsonError, jsonOk } from "@/lib/api";
-import { systemClock } from "@/lib/clock";
+import { isValidCronSecret, resolveCronNow } from "@/lib/cron-auth";
 import { sendNeutralEmail } from "@/lib/email";
 import { prisma } from "@/lib/prisma";
 import {
@@ -14,20 +13,6 @@ import {
   toNairobiDateIso,
   toNairobiTimeHHMM,
 } from "@/lib/reminders";
-
-function isValidCronSecret(request: Request): boolean {
-  const expected = process.env.CRON_SECRET?.trim() ?? "";
-  const provided = request.headers.get("x-cron-secret")?.trim() ?? "";
-  if (expected.length === 0 || provided.length === 0) {
-    return false;
-  }
-  const expectedBuf = Buffer.from(expected, "utf8");
-  const providedBuf = Buffer.from(provided, "utf8");
-  if (expectedBuf.length !== providedBuf.length) {
-    return false;
-  }
-  return timingSafeEqual(expectedBuf, providedBuf);
-}
 
 const DEFAULT_PREFS = {
   inAppEnabled: true,
@@ -42,23 +27,7 @@ export async function POST(request: Request) {
     return jsonError("UNAUTHORIZED", "Unauthorized.", 401);
   }
 
-  let now = systemClock.now();
-  if (process.env.SYNTHETIC_MODE === "true") {
-    const rawText = await request.text();
-    if (rawText.trim().length > 0) {
-      try {
-        const parsed = JSON.parse(rawText) as { nowIso?: unknown };
-        if (
-          typeof parsed.nowIso === "string" &&
-          !Number.isNaN(Date.parse(parsed.nowIso))
-        ) {
-          now = new Date(parsed.nowIso);
-        }
-      } catch {
-        // Ignore malformed optional override body
-      }
-    }
-  }
+  const now = await resolveCronNow(request);
 
   const todayIso = toNairobiDateIso(now);
   const nowHHMM = toNairobiTimeHHMM(now);
@@ -101,7 +70,6 @@ export async function POST(request: Request) {
       plan.deliveryAttempts.map((attempt) => attempt.idempotencyKey),
     );
 
-    // 1. Evaluate EMAIL channel idempotently
     const emailAttempts = plan.deliveryAttempts.filter(
       (a) => a.channel === ReminderChannel.EMAIL,
     );
@@ -196,7 +164,6 @@ export async function POST(request: Request) {
       }
     }
 
-    // 2. Evaluate IN_APP channel idempotently
     const inAppAttempts = plan.deliveryAttempts.filter(
       (a) => a.channel === ReminderChannel.IN_APP,
     );

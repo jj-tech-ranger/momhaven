@@ -5,7 +5,6 @@ import {
   ChildState,
   CorrectionRequestState,
   GrantTargetType,
-  ImmunizationAntigen,
   ProposalState,
   RecordOrigin,
   RecordType,
@@ -19,7 +18,11 @@ import {
   writeAuditEvent,
 } from "@/lib/audit";
 import { requireAuth, verifySameOrigin } from "@/lib/auth-guard";
-import { isOnOrAfterSixthBirthday } from "@/lib/child";
+import {
+  ANTIGEN_MAP,
+  ANTIGEN_VALUES,
+  isOnOrAfterSixthBirthday,
+} from "@/lib/child";
 import { assertActiveClinicGrant } from "@/lib/clinic-access";
 import { systemClock } from "@/lib/clock";
 import {
@@ -51,27 +54,6 @@ const optionalShortText = (maxLen: number) =>
     .optional()
     .nullable()
     .transform((value) => (value && value.length > 0 ? value : null));
-
-const ANTIGEN_MAP: Record<
-  | "BCG"
-  | "ORAL_POLIO"
-  | "IPV"
-  | "PENTAVALENT"
-  | "PCV"
-  | "ROTAVIRUS"
-  | "MEASLES_RUBELLA"
-  | "TYPHOID_CONJUGATE",
-  ImmunizationAntigen
-> = {
-  BCG: ImmunizationAntigen.BCG,
-  ORAL_POLIO: ImmunizationAntigen.ORAL_POLIO,
-  IPV: ImmunizationAntigen.IPV,
-  PENTAVALENT: ImmunizationAntigen.PENTAVALENT,
-  PCV: ImmunizationAntigen.PCV,
-  ROTAVIRUS: ImmunizationAntigen.ROTAVIRUS,
-  MEASLES_RUBELLA: ImmunizationAntigen.MEASLES_RUBELLA,
-  TYPHOID_CONJUGATE: ImmunizationAntigen.TYPHOID_CONJUGATE,
-};
 
 const outerCorrectionSchema = z.object({
   correctionReason: z
@@ -143,16 +125,7 @@ const birthPayloadSchema = z.object({
 });
 
 const immunizationPayloadSchema = z.object({
-  antigen: z.enum([
-    "BCG",
-    "ORAL_POLIO",
-    "IPV",
-    "PENTAVALENT",
-    "PCV",
-    "ROTAVIRUS",
-    "MEASLES_RUBELLA",
-    "TYPHOID_CONJUGATE",
-  ]),
+  antigen: z.enum(ANTIGEN_VALUES),
   doseLabel: z.string().trim().min(1).max(80),
   dateGiven: z
     .string()

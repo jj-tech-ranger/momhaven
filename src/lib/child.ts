@@ -2,16 +2,32 @@ import { ChildState, ImmunizationAntigen } from "@/generated/prisma/client";
 import { type Clock, todayInNairobi } from "@/lib/clock";
 import { parseIsoDateOnly } from "@/lib/pregnancy";
 
-export const ALLOWED_ANTIGENS: ReadonlyArray<ImmunizationAntigen> = [
-  ImmunizationAntigen.BCG,
-  ImmunizationAntigen.ORAL_POLIO,
-  ImmunizationAntigen.IPV,
-  ImmunizationAntigen.PENTAVALENT,
-  ImmunizationAntigen.PCV,
-  ImmunizationAntigen.ROTAVIRUS,
-  ImmunizationAntigen.MEASLES_RUBELLA,
-  ImmunizationAntigen.TYPHOID_CONJUGATE,
-];
+export const ANTIGEN_VALUES = [
+  "BCG",
+  "ORAL_POLIO",
+  "IPV",
+  "PENTAVALENT",
+  "PCV",
+  "ROTAVIRUS",
+  "MEASLES_RUBELLA",
+  "TYPHOID_CONJUGATE",
+] as const;
+
+export type AntigenCode = (typeof ANTIGEN_VALUES)[number];
+
+export const ANTIGEN_MAP: Record<AntigenCode, ImmunizationAntigen> = {
+  BCG: ImmunizationAntigen.BCG,
+  ORAL_POLIO: ImmunizationAntigen.ORAL_POLIO,
+  IPV: ImmunizationAntigen.IPV,
+  PENTAVALENT: ImmunizationAntigen.PENTAVALENT,
+  PCV: ImmunizationAntigen.PCV,
+  ROTAVIRUS: ImmunizationAntigen.ROTAVIRUS,
+  MEASLES_RUBELLA: ImmunizationAntigen.MEASLES_RUBELLA,
+  TYPHOID_CONJUGATE: ImmunizationAntigen.TYPHOID_CONJUGATE,
+};
+
+export const ALLOWED_ANTIGENS: ReadonlyArray<ImmunizationAntigen> =
+  ANTIGEN_VALUES.map((code) => ANTIGEN_MAP[code]);
 
 function isLeapYear(year: number): boolean {
   return (year % 4 === 0 && year % 100 !== 0) || year % 400 === 0;
