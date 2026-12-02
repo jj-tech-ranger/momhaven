@@ -51,6 +51,13 @@ export function ClinicShell({
 
   return (
     <div className="flex flex-1 flex-col bg-[var(--bg-ivory)]">
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:inline-flex focus:min-h-11 focus:items-center focus:rounded-full focus:bg-[var(--brand-purple)] focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-white focus:shadow-lg"
+      >
+        {en.common.skipToMain}
+      </a>
+
       <header className="sticky top-0 z-30 border-b border-[#230A49]/10 bg-white/95 backdrop-blur-md">
         <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3.5 sm:px-6">
           <div className="flex flex-wrap items-center gap-3">
@@ -115,7 +122,10 @@ export function ClinicShell({
         </nav>
       </header>
 
-      <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-6 px-4 py-8 sm:px-6">
+      <main
+        id="main-content"
+        className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-6 px-4 py-8 sm:px-6"
+      >
         {children}
       </main>
     </div>

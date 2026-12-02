@@ -4,6 +4,7 @@ import { AlertCircle, ArrowLeft, CheckCircle2 } from "lucide-react";
 import Link from "next/link";
 import { type FormEvent, use, useState } from "react";
 import { BrandMark } from "@/components/BrandMark";
+import { PasswordInput } from "@/components/PasswordInput";
 import { en } from "@/lib/i18n";
 
 interface ResetPasswordPageProps {
@@ -185,10 +186,9 @@ export default function ResetPasswordPage({
                   >
                     {en.resetPassword.newPasswordLabel}
                   </label>
-                  <input
+                  <PasswordInput
                     id="reset-new-password"
                     name="newPassword"
-                    type="password"
                     autoComplete="new-password"
                     minLength={8}
                     required
@@ -200,7 +200,6 @@ export default function ResetPasswordPage({
                         ? "reset-password-hint reset-password-error"
                         : "reset-password-hint"
                     }
-                    className="mh-input mt-2"
                   />
                   <p
                     id="reset-password-hint"
@@ -229,10 +228,9 @@ export default function ResetPasswordPage({
                   >
                     {en.resetPassword.confirmPasswordLabel}
                   </label>
-                  <input
+                  <PasswordInput
                     id="reset-confirm-password"
                     name="confirmPassword"
-                    type="password"
                     autoComplete="new-password"
                     minLength={8}
                     required
@@ -244,7 +242,6 @@ export default function ResetPasswordPage({
                         ? "reset-confirm-error"
                         : undefined
                     }
-                    className="mh-input mt-2"
                   />
                   {fieldErrors.confirmPassword?.length ? (
                     <p

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { type FormEvent, useState } from "react";
 import { BrandMark } from "@/components/BrandMark";
+import { PasswordInput } from "@/components/PasswordInput";
 import { en } from "@/lib/i18n";
 
 interface RegisterErrorResponse {
@@ -254,10 +255,9 @@ export default function RegisterPage() {
               >
                 {en.register.passwordLabel}
               </label>
-              <input
+              <PasswordInput
                 id="register-password"
                 name="password"
-                type="password"
                 autoComplete="new-password"
                 minLength={8}
                 required
@@ -269,7 +269,6 @@ export default function RegisterPage() {
                     ? "register-password-hint register-password-error"
                     : "register-password-hint"
                 }
-                className="mh-input mt-2"
               />
               <p
                 id="register-password-hint"

@@ -7,6 +7,9 @@
   "common": {
     "loading": "Please wait...",
     "backToHome": "Back to welcome",
+    "skipToMain": "Skip to main content",
+    "showPassword": "Show password",
+    "hidePassword": "Hide password",
     "signOut": "Sign out",
     "signingOut": "Signing out...",
     "unexpectedError": "Something went wrong. Please try again.",
@@ -16,10 +19,14 @@
   "welcome": {
     "nav": {
       "ariaLabel": "Landing page navigation",
+      "mobileMenuLabel": "Mobile navigation",
+      "openMenu": "Open navigation menu",
+      "closeMenu": "Close navigation menu",
       "about": "About",
       "journey": "Your Journey",
       "trust": "Privacy",
       "clinics": "For Clinics",
+      "careNotice": "Care & Help",
       "signIn": "Sign in",
       "getStarted": "Get started"
     },

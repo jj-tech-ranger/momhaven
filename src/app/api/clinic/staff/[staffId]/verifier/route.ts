@@ -11,7 +11,6 @@ import {
 } from "@/lib/audit";
 import { requireAuth, verifySameOrigin } from "@/lib/auth-guard";
 import { isValidUuid } from "@/lib/pregnancy";
-import { prisma } from "@/lib/prisma";
 
 interface RouteContext {
   params: Promise<{ staffId: string }>;

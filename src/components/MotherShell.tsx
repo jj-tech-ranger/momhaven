@@ -93,22 +93,32 @@ export function MotherShell({ activeTab, children }: MotherShellProps) {
 
   return (
     <div className="flex flex-1 flex-col bg-[var(--bg-ivory)]">
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:inline-flex focus:min-h-11 focus:items-center focus:rounded-full focus:bg-[var(--brand-purple)] focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-white focus:shadow-lg"
+      >
+        {en.common.skipToMain}
+      </a>
+
       <header className="sticky top-0 z-20 border-b border-[#230A49]/10 bg-white/95 backdrop-blur-md">
-        <div className="mx-auto flex w-full max-w-lg items-center justify-between px-4 py-3">
+        <div className="mx-auto flex w-full max-w-md items-center justify-between px-4 py-3 md:max-w-2xl">
           <BrandMark variant="compact" href="/home" />
           <SignOutButton className="inline-flex min-h-10 items-center justify-center rounded-full bg-[var(--surface-lilac)] px-4 py-2 text-xs font-semibold text-[var(--brand-plum)] transition-colors hover:bg-[var(--surface-lavender)] disabled:cursor-not-allowed disabled:opacity-60" />
         </div>
       </header>
 
-      <main className="mx-auto flex w-full max-w-lg flex-1 flex-col px-4 pb-28 pt-5">
+      <main
+        id="main-content"
+        className="mx-auto flex w-full max-w-md flex-1 flex-col px-4 pb-[calc(7rem+env(safe-area-inset-bottom))] pt-5 md:max-w-2xl"
+      >
         {children}
       </main>
 
       <nav
         aria-label={en.motherNav.ariaLabel}
-        className="fixed inset-x-0 bottom-0 z-30 border-t border-[#230A49]/10 bg-white/95 backdrop-blur-md"
+        className="fixed inset-x-0 bottom-0 z-30 border-t border-[#230A49]/10 bg-white/95 pb-[calc(0.5rem+env(safe-area-inset-bottom))] backdrop-blur-md"
       >
-        <div className="mx-auto grid max-w-lg grid-cols-4 px-2 py-2">
+        <div className="mx-auto grid max-w-md grid-cols-4 px-2 pt-2 md:max-w-2xl">
           {NAV_ITEMS.map((item) => {
             const Icon = item.icon;
             const isActive = item.id === currentTab;

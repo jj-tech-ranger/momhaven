@@ -7,17 +7,11 @@ import {
 import Image from "next/image";
 import Link from "next/link";
 import { BrandMark } from "@/components/BrandMark";
+import { LandingHeader } from "@/components/LandingHeader";
 import { en } from "@/lib/i18n";
 
 export default function LandingPage() {
   const { welcome } = en;
-
-  const navLinks = [
-    { href: "#about", label: welcome.nav.about },
-    { href: "#journey", label: welcome.nav.journey },
-    { href: "#trust", label: welcome.nav.trust },
-    { href: "#clinics", label: welcome.nav.clinics },
-  ] as const;
 
   const storyHighlights = [
     {
@@ -96,44 +90,17 @@ export default function LandingPage() {
 
   return (
     <div className="flex flex-1 flex-col bg-white text-[var(--text-charcoal)]">
-      {/* Section 1 — Sleek Sticky Top Navigation Bar */}
-      <header className="sticky top-0 z-50 border-b border-[#230A49]/10 bg-white/95 backdrop-blur-md">
-        <div className="mx-auto flex h-20 w-full max-w-7xl items-center justify-between gap-4 px-6 lg:px-10">
-          <BrandMark variant="compact" href="/" />
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[60] focus:inline-flex focus:min-h-11 focus:items-center focus:rounded-full focus:bg-[var(--brand-purple)] focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-white focus:shadow-lg"
+      >
+        {en.common.skipToMain}
+      </a>
 
-          <nav
-            aria-label={welcome.nav.ariaLabel}
-            className="hidden items-center gap-8 text-sm font-semibold text-[#230A49] md:flex"
-          >
-            {navLinks.map((item) => (
-              <a
-                key={item.href}
-                href={item.href}
-                className="transition-colors hover:text-[#5B21B6]"
-              >
-                {item.label}
-              </a>
-            ))}
-          </nav>
+      {/* Section 1 — Sleek Sticky Top Navigation Bar with Mobile Menu */}
+      <LandingHeader />
 
-          <div className="flex items-center gap-2 sm:gap-3">
-            <Link
-              href="/login"
-              className="inline-flex min-h-11 items-center justify-center rounded-full px-4 py-2 text-sm font-semibold text-[#230A49] transition-colors hover:bg-[#F5F0FA]"
-            >
-              {welcome.nav.signIn}
-            </Link>
-            <Link
-              href="/register"
-              className="inline-flex min-h-11 items-center justify-center rounded-full bg-[#5B21B6] px-5 py-2 text-sm font-semibold text-white shadow-[0_8px_20px_-8px_rgba(91,33,182,0.5)] transition-colors hover:bg-[#4B1D8C]"
-            >
-              {welcome.nav.getStarted}
-            </Link>
-          </div>
-        </div>
-      </header>
-
-      <main className="flex-1">
+      <main id="main-content" className="flex-1">
         {/* Section 2 — Full-Viewport Bold Editorial Hero */}
         <section className="relative flex min-h-[82vh] items-center overflow-hidden bg-[#230A49] lg:min-h-[88vh]">
           <Image
@@ -413,7 +380,7 @@ export default function LandingPage() {
       </main>
 
       {/* Section 7 — Bold Deep Royal Footer */}
-      <footer className="bg-[#160630] py-16 text-white">
+      <footer id="care-notice" className="scroll-mt-24 bg-[#160630] py-16 text-white">
         <div className="mx-auto w-full max-w-7xl px-6 lg:px-10">
           <div className="grid grid-cols-1 gap-10 md:grid-cols-12">
             <div className="md:col-span-4">

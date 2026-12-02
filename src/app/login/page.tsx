@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { type FormEvent, useState } from "react";
 import { BrandMark } from "@/components/BrandMark";
+import { PasswordInput } from "@/components/PasswordInput";
 import { en } from "@/lib/i18n";
 
 interface LoginResponseBody {
@@ -156,10 +157,9 @@ export default function LoginPage() {
                   {en.login.forgotPasswordLink}
                 </Link>
               </div>
-              <input
+              <PasswordInput
                 id="login-password"
                 name="password"
-                type="password"
                 autoComplete="current-password"
                 required
                 value={password}
@@ -170,7 +170,6 @@ export default function LoginPage() {
                     ? "login-password-error"
                     : undefined
                 }
-                className="mh-input mt-2"
               />
               {fieldErrors.password?.length ? (
                 <p
