@@ -147,6 +147,21 @@ export type PregnancyStateHistory = Prisma.PregnancyStateHistoryModel
  */
 export type AncContact = Prisma.AncContactModel
 /**
+ * Model AntenatalInvestigation
+ * 
+ */
+export type AntenatalInvestigation = Prisma.AntenatalInvestigationModel
+/**
+ * Model OpocusFinding
+ * 
+ */
+export type OpocusFinding = Prisma.OpocusFindingModel
+/**
+ * Model PreventiveIntervention
+ * 
+ */
+export type PreventiveIntervention = Prisma.PreventiveInterventionModel
+/**
  * Model BirthEvent
  * 
  */

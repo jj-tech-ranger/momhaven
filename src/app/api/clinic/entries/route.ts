@@ -16,13 +16,16 @@ import {
 import {
   ANC_MAX_CONTACT_NUMBER,
   ANC_MIN_CONTACT_NUMBER,
+  antenatalInvestigationFieldsSchema,
   computeBmi,
   computePhq2Score,
   dangerSignsSchema,
   maternalBookingProfileFieldsSchema,
+  opocusFindingFieldsSchema,
   parseStoredDangerSigns,
   parseStoredPreviousPregnancies,
   parseStoredUrinalysisFindings,
+  preventiveInterventionFieldsSchema,
   urinalysisFindingsSchema,
 } from "@/lib/anc-handbook";
 import { jsonError, jsonOk, zodFieldErrors } from "@/lib/api";
@@ -78,6 +81,23 @@ const maternalBookingProfilePayloadSchema =
     recordType: z.literal("MATERNAL_BOOKING_PROFILE"),
     pregnancyId: z.string().uuid("Invalid pregnancy ID."),
     bookingDate: optionalDateString,
+  });
+
+const antenatalInvestigationPayloadSchema =
+  antenatalInvestigationFieldsSchema.extend({
+    recordType: z.literal("ANTENATAL_INVESTIGATION"),
+    pregnancyId: z.string().uuid("Invalid pregnancy ID."),
+  });
+
+const opocusFindingPayloadSchema = opocusFindingFieldsSchema.extend({
+  recordType: z.literal("OPOCUS_FINDING"),
+  pregnancyId: z.string().uuid("Invalid pregnancy ID."),
+});
+
+const preventiveInterventionPayloadSchema =
+  preventiveInterventionFieldsSchema.extend({
+    recordType: z.literal("PREVENTIVE_INTERVENTION"),
+    pregnancyId: z.string().uuid("Invalid pregnancy ID."),
   });
 
 const ancContactPayloadSchema = z.object({
@@ -208,6 +228,9 @@ const clinicEntrySchema = z.discriminatedUnion("recordType", [
   maternalBookingProfilePayloadSchema,
   pregnancyDatingPayloadSchema,
   ancContactPayloadSchema,
+  antenatalInvestigationPayloadSchema,
+  opocusFindingPayloadSchema,
+  preventiveInterventionPayloadSchema,
   birthReportPayloadSchema,
   immunizationPayloadSchema,
   growthPayloadSchema,
@@ -269,6 +292,9 @@ export async function POST(request: Request) {
     data.recordType === "MATERNAL_BOOKING_PROFILE" ||
     data.recordType === "PREGNANCY_DATING" ||
     data.recordType === "ANC_CONTACT" ||
+    data.recordType === "ANTENATAL_INVESTIGATION" ||
+    data.recordType === "OPOCUS_FINDING" ||
+    data.recordType === "PREVENTIVE_INTERVENTION" ||
     data.recordType === "BIRTH_REPORT"
       ? GrantTargetType.PREGNANCY
       : GrantTargetType.CHILD;
@@ -276,6 +302,9 @@ export async function POST(request: Request) {
     data.recordType === "MATERNAL_BOOKING_PROFILE" ||
     data.recordType === "PREGNANCY_DATING" ||
     data.recordType === "ANC_CONTACT" ||
+    data.recordType === "ANTENATAL_INVESTIGATION" ||
+    data.recordType === "OPOCUS_FINDING" ||
+    data.recordType === "PREVENTIVE_INTERVENTION" ||
     data.recordType === "BIRTH_REPORT"
       ? data.pregnancyId
       : data.childId;
@@ -827,6 +856,354 @@ export async function POST(request: Request) {
             dangerSignsAction: contact.dangerSignsAction,
             clinicalNotes: contact.clinicalNotes,
             referralNotes: contact.referralNotes,
+          },
+        };
+      });
+
+      return jsonOk(result, { status: 201 });
+    }
+
+    if (data.recordType === "ANTENATAL_INVESTIGATION") {
+      const datePerformedObj = parseIsoDateOnly(data.datePerformed);
+      if (!datePerformedObj || isFutureInNairobi(data.datePerformed)) {
+        return jsonError(
+          "VALIDATION_ERROR",
+          "Please check the highlighted fields.",
+          400,
+          {
+            datePerformed: [
+              "Enter a valid calendar date not in the future.",
+            ],
+          },
+        );
+      }
+
+      const result = await runAuditedTransaction(async (tx) => {
+        const pregnancy = await tx.pregnancyEpisode.findUnique({
+          where: { id: data.pregnancyId },
+          select: { id: true, currentState: true },
+        });
+        if (!pregnancy) {
+          throw new DomainConflictError(
+            "FORBIDDEN",
+            "You do not have access to this.",
+            403,
+          );
+        }
+        if (pregnancy.currentState !== PregnancyState.ACTIVE) {
+          throw new DomainConflictError(
+            "PREGNANCY_NOT_ACTIVE",
+            "Investigations can only be added to an active pregnancy.",
+            409,
+          );
+        }
+
+        const recordEntry = await tx.recordEntry.create({
+          data: {
+            recordType: RecordType.ANTENATAL_INVESTIGATION,
+            targetType: GrantTargetType.PREGNANCY,
+            targetId: pregnancy.id,
+            origin: RecordOrigin.CLINIC_RECORDED,
+            authorUserId: auth.user.userId,
+            creatingClinicId: clinicId,
+            eventDate: datePerformedObj,
+          },
+        });
+
+        const inv = await tx.antenatalInvestigation.create({
+          data: {
+            entryId: recordEntry.id,
+            pregnancyId: pregnancy.id,
+            isCurrent: true,
+            investigationType: data.investigationType,
+            datePerformed: datePerformedObj,
+            resultValue: data.resultValue ?? null,
+            resultUnit: data.resultUnit ?? null,
+            resultStatus: data.resultStatus,
+            facilityOrLab: data.facilityOrLab ?? null,
+            contactNumber: data.contactNumber ?? null,
+            followUpAction: data.followUpAction ?? null,
+            notes: data.notes ?? null,
+          },
+        });
+
+        await writeAuditEvent(
+          tx,
+          {
+            actorUserId: auth.user.userId,
+            actorRole: UserRole.HEALTHCARE_WORKER,
+            clinicId,
+            actionType: "CLINIC_ENTRY_CREATE",
+            targetType: RecordType.ANTENATAL_INVESTIGATION,
+            targetId: recordEntry.id,
+            outcome: AuditOutcome.SUCCESS,
+          },
+          faultHeader,
+        );
+
+        return {
+          entryId: recordEntry.id,
+          recordType: RecordType.ANTENATAL_INVESTIGATION,
+          origin: RecordOrigin.CLINIC_RECORDED,
+          verificationStatus: "UNVERIFIED" as const,
+          antenatalInvestigation: {
+            id: inv.id,
+            entryId: inv.entryId,
+            pregnancyId: inv.pregnancyId,
+            isCurrent: inv.isCurrent,
+            investigationType: inv.investigationType,
+            datePerformed: formatDateOnly(inv.datePerformed),
+            resultValue: inv.resultValue,
+            resultUnit: inv.resultUnit,
+            resultStatus: inv.resultStatus,
+            facilityOrLab: inv.facilityOrLab,
+            contactNumber: inv.contactNumber,
+            followUpAction: inv.followUpAction,
+            notes: inv.notes,
+          },
+        };
+      });
+
+      return jsonOk(result, { status: 201 });
+    }
+
+    if (data.recordType === "OPOCUS_FINDING") {
+      const examDateObj = parseIsoDateOnly(data.examDate);
+      if (!examDateObj || isFutureInNairobi(data.examDate)) {
+        return jsonError(
+          "VALIDATION_ERROR",
+          "Please check the highlighted fields.",
+          400,
+          {
+            examDate: ["Enter a valid calendar date not in the future."],
+          },
+        );
+      }
+
+      const result = await runAuditedTransaction(async (tx) => {
+        const pregnancy = await tx.pregnancyEpisode.findUnique({
+          where: { id: data.pregnancyId },
+          select: { id: true, currentState: true },
+        });
+        if (!pregnancy) {
+          throw new DomainConflictError(
+            "FORBIDDEN",
+            "You do not have access to this.",
+            403,
+          );
+        }
+        if (pregnancy.currentState !== PregnancyState.ACTIVE) {
+          throw new DomainConflictError(
+            "PREGNANCY_NOT_ACTIVE",
+            "O-POCUS findings can only be added to an active pregnancy.",
+            409,
+          );
+        }
+
+        const recordEntry = await tx.recordEntry.create({
+          data: {
+            recordType: RecordType.OPOCUS_FINDING,
+            targetType: GrantTargetType.PREGNANCY,
+            targetId: pregnancy.id,
+            origin: RecordOrigin.CLINIC_RECORDED,
+            authorUserId: auth.user.userId,
+            creatingClinicId: clinicId,
+            eventDate: examDateObj,
+          },
+        });
+
+        const finding = await tx.opocusFinding.create({
+          data: {
+            entryId: recordEntry.id,
+            pregnancyId: pregnancy.id,
+            isCurrent: true,
+            trimester: data.trimester,
+            examDate: examDateObj,
+            contactNumber: data.contactNumber ?? null,
+            singleFetusNormal: data.singleFetusNormal ?? null,
+            fetusCount: data.fetusCount ?? null,
+            placentaFundalNormal: data.placentaFundalNormal ?? null,
+            placentaLocation: data.placentaLocation ?? null,
+            presentationCephalicNormal: data.presentationCephalicNormal ?? null,
+            fetalPresentation: data.fetalPresentation ?? null,
+            lieLongitudinalNormal: data.lieLongitudinalNormal ?? null,
+            fetalLie: data.fetalLie ?? null,
+            sdvpNormal: data.sdvpNormal ?? null,
+            sdvpCm: data.sdvpCm ?? null,
+            fhrNormal: data.fhrNormal ?? null,
+            fhrBpm: data.fhrBpm ?? null,
+            biometricsCorrelateNormal: data.biometricsCorrelateNormal ?? null,
+            followUpCare: data.followUpCare,
+            notes: data.notes ?? null,
+          },
+        });
+
+        await writeAuditEvent(
+          tx,
+          {
+            actorUserId: auth.user.userId,
+            actorRole: UserRole.HEALTHCARE_WORKER,
+            clinicId,
+            actionType: "CLINIC_ENTRY_CREATE",
+            targetType: RecordType.OPOCUS_FINDING,
+            targetId: recordEntry.id,
+            outcome: AuditOutcome.SUCCESS,
+          },
+          faultHeader,
+        );
+
+        return {
+          entryId: recordEntry.id,
+          recordType: RecordType.OPOCUS_FINDING,
+          origin: RecordOrigin.CLINIC_RECORDED,
+          verificationStatus: "UNVERIFIED" as const,
+          opocusFinding: {
+            id: finding.id,
+            entryId: finding.entryId,
+            pregnancyId: finding.pregnancyId,
+            isCurrent: finding.isCurrent,
+            trimester: finding.trimester,
+            examDate: formatDateOnly(finding.examDate),
+            contactNumber: finding.contactNumber,
+            singleFetusNormal: finding.singleFetusNormal,
+            fetusCount: finding.fetusCount,
+            placentaFundalNormal: finding.placentaFundalNormal,
+            placentaLocation: finding.placentaLocation,
+            presentationCephalicNormal: finding.presentationCephalicNormal,
+            fetalPresentation: finding.fetalPresentation,
+            lieLongitudinalNormal: finding.lieLongitudinalNormal,
+            fetalLie: finding.fetalLie,
+            sdvpNormal: finding.sdvpNormal,
+            sdvpCm: finding.sdvpCm !== null ? Number(finding.sdvpCm) : null,
+            fhrNormal: finding.fhrNormal,
+            fhrBpm: finding.fhrBpm,
+            biometricsCorrelateNormal: finding.biometricsCorrelateNormal,
+            followUpCare: finding.followUpCare,
+            notes: finding.notes,
+          },
+        };
+      });
+
+      return jsonOk(result, { status: 201 });
+    }
+
+    if (data.recordType === "PREVENTIVE_INTERVENTION") {
+      const dateGivenObj = parseIsoDateOnly(data.dateGiven);
+      if (!dateGivenObj || isFutureInNairobi(data.dateGiven)) {
+        return jsonError(
+          "VALIDATION_ERROR",
+          "Please check the highlighted fields.",
+          400,
+          {
+            dateGiven: ["Enter a valid calendar date not in the future."],
+          },
+        );
+      }
+
+      const nextDueObj = data.nextDueDate
+        ? parseIsoDateOnly(data.nextDueDate)
+        : null;
+      if (data.nextDueDate && (!nextDueObj || data.nextDueDate < data.dateGiven)) {
+        return jsonError(
+          "VALIDATION_ERROR",
+          "Please check the highlighted fields.",
+          400,
+          {
+            nextDueDate: [
+              "Next due date must be a valid date on or after the date given.",
+            ],
+          },
+        );
+      }
+
+      const result = await runAuditedTransaction(async (tx) => {
+        const pregnancy = await tx.pregnancyEpisode.findUnique({
+          where: { id: data.pregnancyId },
+          select: { id: true, currentState: true },
+        });
+        if (!pregnancy) {
+          throw new DomainConflictError(
+            "FORBIDDEN",
+            "You do not have access to this.",
+            403,
+          );
+        }
+        if (pregnancy.currentState !== PregnancyState.ACTIVE) {
+          throw new DomainConflictError(
+            "PREGNANCY_NOT_ACTIVE",
+            "Preventive interventions can only be added to an active pregnancy.",
+            409,
+          );
+        }
+
+        const recordEntry = await tx.recordEntry.create({
+          data: {
+            recordType: RecordType.PREVENTIVE_INTERVENTION,
+            targetType: GrantTargetType.PREGNANCY,
+            targetId: pregnancy.id,
+            origin: RecordOrigin.CLINIC_RECORDED,
+            authorUserId: auth.user.userId,
+            creatingClinicId: clinicId,
+            eventDate: dateGivenObj,
+          },
+        });
+
+        const item = await tx.preventiveIntervention.create({
+          data: {
+            entryId: recordEntry.id,
+            pregnancyId: pregnancy.id,
+            isCurrent: true,
+            category: data.category,
+            itemName: data.itemName,
+            doseNumber: data.doseNumber ?? null,
+            contactNumber: data.contactNumber ?? null,
+            gestationWeeks: data.gestationWeeks ?? null,
+            quantityDispensed: data.quantityDispensed ?? null,
+            dosageInstructions: data.dosageInstructions ?? null,
+            dateGiven: dateGivenObj,
+            nextDueDate: nextDueObj,
+            continued: data.continued ?? null,
+            adherenceNotes: data.adherenceNotes ?? null,
+          },
+        });
+
+        await writeAuditEvent(
+          tx,
+          {
+            actorUserId: auth.user.userId,
+            actorRole: UserRole.HEALTHCARE_WORKER,
+            clinicId,
+            actionType: "CLINIC_ENTRY_CREATE",
+            targetType: RecordType.PREVENTIVE_INTERVENTION,
+            targetId: recordEntry.id,
+            outcome: AuditOutcome.SUCCESS,
+          },
+          faultHeader,
+        );
+
+        return {
+          entryId: recordEntry.id,
+          recordType: RecordType.PREVENTIVE_INTERVENTION,
+          origin: RecordOrigin.CLINIC_RECORDED,
+          verificationStatus: "UNVERIFIED" as const,
+          preventiveIntervention: {
+            id: item.id,
+            entryId: item.entryId,
+            pregnancyId: item.pregnancyId,
+            isCurrent: item.isCurrent,
+            category: item.category,
+            itemName: item.itemName,
+            doseNumber: item.doseNumber,
+            contactNumber: item.contactNumber,
+            gestationWeeks: item.gestationWeeks,
+            quantityDispensed: item.quantityDispensed,
+            dosageInstructions: item.dosageInstructions,
+            dateGiven: formatDateOnly(item.dateGiven),
+            nextDueDate: item.nextDueDate
+              ? formatDateOnly(item.nextDueDate)
+              : null,
+            continued: item.continued,
+            adherenceNotes: item.adherenceNotes,
           },
         };
       });

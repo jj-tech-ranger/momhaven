@@ -74,6 +74,9 @@ enum RecordType {
   MATERNAL_BOOKING_PROFILE
   PREGNANCY_DATING
   ANC_CONTACT
+  ANTENATAL_INVESTIGATION
+  OPOCUS_FINDING
+  PREVENTIVE_INTERVENTION
   BIRTH_REPORT
   CHILD_PROFILE
   CHILD_LIFECYCLE
@@ -433,6 +436,9 @@ model RecordEntry {
   pregnancyDatingEntry       PregnancyDatingEntry?
   pregnancyStateHistory      PregnancyStateHistory[]
   ancContact                 AncContact?
+  antenatalInvestigation     AntenatalInvestigation?
+  opocusFinding              OpocusFinding?
+  preventiveIntervention     PreventiveIntervention?
   birthReport                BirthReport?
   childProfileEntry          ChildProfileEntry?
   childLifecycleHistory      ChildLifecycleHistory?
@@ -505,8 +511,11 @@ model PregnancyEpisode {
   bookingProfiles    MaternalBookingProfile[]
   datingEntries      PregnancyDatingEntry[]
   stateHistory       PregnancyStateHistory[]
-  ancContacts        AncContact[]
-  birthEvent         BirthEvent?
+  ancContacts             AncContact[]
+  antenatalInvestigations AntenatalInvestigation[]
+  opocusFindings          OpocusFinding[]
+  preventiveInterventions PreventiveIntervention[]
+  birthEvent              BirthEvent?
 
   @@map("pregnancy_episodes")
 }
@@ -630,6 +639,83 @@ model AncContact {
   pregnancy PregnancyEpisode @relation(fields: [pregnancyId], references: [id], onDelete: Restrict)
 
   @@map("anc_contacts")
+}
+
+model AntenatalInvestigation {
+  id                String   @id @default(uuid()) @db.Uuid
+  entryId           String   @unique @map("entry_id") @db.Uuid
+  pregnancyId       String   @map("pregnancy_id") @db.Uuid
+  isCurrent         Boolean  @default(true) @map("is_current")
+  investigationType String   @map("investigation_type")
+  datePerformed     DateTime @map("date_performed") @db.Date
+  resultValue       String?  @map("result_value")
+  resultUnit        String?  @map("result_unit")
+  resultStatus      String   @map("result_status")
+  facilityOrLab     String?  @map("facility_or_lab")
+  contactNumber     Int?     @map("contact_number")
+  followUpAction    String?  @map("follow_up_action")
+  notes             String?
+
+  entry     RecordEntry      @relation(fields: [entryId], references: [id], onDelete: Restrict)
+  pregnancy PregnancyEpisode @relation(fields: [pregnancyId], references: [id], onDelete: Restrict)
+
+  @@index([pregnancyId])
+  @@map("antenatal_investigations")
+}
+
+model OpocusFinding {
+  id                         String   @id @default(uuid()) @db.Uuid
+  entryId                    String   @unique @map("entry_id") @db.Uuid
+  pregnancyId                String   @map("pregnancy_id") @db.Uuid
+  isCurrent                  Boolean  @default(true) @map("is_current")
+  trimester                  Int
+  examDate                   DateTime @map("exam_date") @db.Date
+  contactNumber              Int?     @map("contact_number")
+  singleFetusNormal          Boolean? @map("single_fetus_normal")
+  fetusCount                 Int?     @map("fetus_count")
+  placentaFundalNormal       Boolean? @map("placenta_fundal_normal")
+  placentaLocation           String?  @map("placenta_location")
+  presentationCephalicNormal Boolean? @map("presentation_cephalic_normal")
+  fetalPresentation          String?  @map("fetal_presentation")
+  lieLongitudinalNormal      Boolean? @map("lie_longitudinal_normal")
+  fetalLie                   String?  @map("fetal_lie")
+  sdvpNormal                 Boolean? @map("sdvp_normal")
+  sdvpCm                     Decimal? @map("sdvp_cm") @db.Decimal(4, 1)
+  fhrNormal                  Boolean? @map("fhr_normal")
+  fhrBpm                     Int?     @map("fhr_bpm")
+  biometricsCorrelateNormal  Boolean? @map("biometrics_correlate_normal")
+  followUpCare               String   @map("follow_up_care")
+  notes                      String?
+
+  entry     RecordEntry      @relation(fields: [entryId], references: [id], onDelete: Restrict)
+  pregnancy PregnancyEpisode @relation(fields: [pregnancyId], references: [id], onDelete: Restrict)
+
+  @@index([pregnancyId])
+  @@map("opocus_findings")
+}
+
+model PreventiveIntervention {
+  id                 String    @id @default(uuid()) @db.Uuid
+  entryId            String    @unique @map("entry_id") @db.Uuid
+  pregnancyId        String    @map("pregnancy_id") @db.Uuid
+  isCurrent          Boolean   @default(true) @map("is_current")
+  category           String
+  itemName           String    @map("item_name")
+  doseNumber         Int?      @map("dose_number")
+  contactNumber      Int?      @map("contact_number")
+  gestationWeeks     Int?      @map("gestation_weeks")
+  quantityDispensed  Int?      @map("quantity_dispensed")
+  dosageInstructions String?   @map("dosage_instructions")
+  dateGiven          DateTime  @map("date_given") @db.Date
+  nextDueDate        DateTime? @map("next_due_date") @db.Date
+  continued          Boolean?
+  adherenceNotes     String?   @map("adherence_notes")
+
+  entry     RecordEntry      @relation(fields: [entryId], references: [id], onDelete: Restrict)
+  pregnancy PregnancyEpisode @relation(fields: [pregnancyId], references: [id], onDelete: Restrict)
+
+  @@index([pregnancyId])
+  @@map("preventive_interventions")
 }
 
 model BirthEvent {

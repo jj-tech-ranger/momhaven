@@ -75,6 +75,7 @@ describe("clinic clinical APIs, audit fault-injection, verification, corrections
   let clinicianDavidToken = "";
   let adminKisumuToken = "";
   let nurseGraceToken = "";
+  let grantedPregnancyId = "";
 
   const createdSessionHashes: string[] = [];
   const originalFaultSecret = process.env.TEST_FAULT_SECRET;
@@ -225,6 +226,7 @@ describe("clinic clinical APIs, audit fault-injection, verification, corrections
       data: { pregnancy: { id: string } };
     };
     const pregnancyId = pregJson.data.pregnancy.id;
+    grantedPregnancyId = pregnancyId;
 
     const motherAncRes = await createMotherAncPost(
       authRequest(
@@ -642,8 +644,103 @@ describe("clinic clinical APIs, audit fault-injection, verification, corrections
     };
     expect(corrReqOnSupersededJson.error.code).toBe("ALREADY_CORRECTED");
 
-    // 9b. MOH216 Phase 1: MATERNAL_BOOKING_PROFILE create (server-computed BMI & PHQ-2),
-    //     verify, and linked-correct with atomic supersession (single isCurrent: true row)
+    // 10. Child-only grant boundary (AC-21): zero birthReports or reminderPreferences returned
+    const childRes = await createChildPost(
+      authRequest("/api/children", "POST", motherToken, {
+        fullName: "Baraka Child",
+        sex: "MALE",
+        dateOfBirth: childDobIso,
+      }),
+    );
+    expect(childRes.status).toBe(201);
+    const childJson = (await childRes.json()) as {
+      data: { childProfile: { id: string } };
+    };
+    const childId = childJson.data.childProfile.id;
+
+    const grantChildRes = await createGrantPost(
+      authRequest("/api/grants", "POST", motherToken, {
+        relationshipId: relationship1Id,
+        targetType: "CHILD",
+        targetId: childId,
+        sharingNoticeAcknowledged: true,
+        sharingNoticeVersion: SHARING_NOTICE_VERSION,
+      }),
+    );
+    expect(grantChildRes.status).toBe(201);
+
+    const clinicChildRes = await getClinicChildGet(
+      authRequest(
+        `/api/clinic/children/${childId}`,
+        "GET",
+        clinicianDavidToken,
+      ),
+      { params: Promise.resolve({ id: childId }) },
+    );
+    expect(clinicChildRes.status).toBe(200);
+    const clinicChildJson = (await clinicChildRes.json()) as {
+      data: Record<string, unknown>;
+    };
+    expect("birthReports" in clinicChildJson.data).toBe(false);
+    expect("birthEvent" in clinicChildJson.data).toBe(false);
+    expect("reminderPreferences" in clinicChildJson.data).toBe(false);
+    const serializedStr = JSON.stringify(clinicChildJson.data);
+    expect(serializedStr).not.toContain("birthReports");
+    expect(serializedStr).not.toContain("reminderPreferences");
+  }, 180_000);
+
+  it("supports MOH216 booking profile, expanded ANC, investigations, O-POCUS, and preventive interventions", async () => {
+    const todayIso = todayInNairobi();
+    const lmpIso = addDaysToIsoDate(todayIso, -120);
+    const threeDaysAgoIso = addDaysToIsoDate(todayIso, -3);
+    const nextIfasDueIso = addDaysToIsoDate(todayIso, 56);
+
+    let pregnancyId = grantedPregnancyId;
+    if (!pregnancyId) {
+      const pregRes = await createPregnancyPost(
+        authRequest("/api/pregnancies", "POST", motherToken, { lmpDate: lmpIso }),
+      );
+      expect(pregRes.status).toBe(201);
+      const pregJson = (await pregRes.json()) as {
+        data: { pregnancy: { id: string } };
+      };
+      pregnancyId = pregJson.data.pregnancy.id;
+
+      const relRes = await createRelationshipPost(
+        authRequest("/api/relationships", "POST", motherToken, {
+          clinicId: clinic1Id,
+        }),
+      );
+      expect(relRes.status).toBe(201);
+      const relJson = (await relRes.json()) as {
+        data: { relationship: { id: string } };
+      };
+
+      const approveRes = await decideRelationshipPost(
+        authRequest(
+          `/api/clinic/relationships/${relJson.data.relationship.id}/decision`,
+          "POST",
+          adminKiberaToken,
+          { decision: "APPROVED" },
+        ),
+        { params: Promise.resolve({ id: relJson.data.relationship.id }) },
+      );
+      expect(approveRes.status).toBe(200);
+
+      const grantRes = await createGrantPost(
+        authRequest("/api/grants", "POST", motherToken, {
+          relationshipId: relJson.data.relationship.id,
+          targetType: "PREGNANCY",
+          targetId: pregnancyId,
+          sharingNoticeAcknowledged: true,
+          sharingNoticeVersion: SHARING_NOTICE_VERSION,
+        }),
+      );
+      expect(grantRes.status).toBe(201);
+    }
+
+    // 1. MOH216 Phase 1: MATERNAL_BOOKING_PROFILE create (server-computed BMI & PHQ-2),
+    //    verify, and linked-correct with atomic supersession (single isCurrent: true row)
     const createBookingRes = await createClinicEntryPost(
       authRequest("/api/clinic/entries", "POST", clinicianDavidToken, {
         recordType: "MATERNAL_BOOKING_PROFILE",
@@ -751,8 +848,8 @@ describe("clinic clinical APIs, audit fault-injection, verification, corrections
     expect(Number(currentBookingRows[0]?.bookingBmi)).toBe(25.7);
     expect(currentBookingRows[0]?.phq2Score).toBe(4);
 
-    // 9c. MOH216 Phase 1: Expanded clinic ANC_CONTACT (contactNumber 9, urinalysis, pallor,
-    //     O-POCUS, PHQ-2 q1:2 + q2:2 => 4, structured danger signs, clinical notes) + correction
+    // 2. MOH216 Phase 1: Expanded clinic ANC_CONTACT (contactNumber 9, urinalysis, pallor,
+    //    O-POCUS, PHQ-2 q1:2 + q2:2 => 4, structured danger signs, clinical notes) + correction
     const clinicAnc9Res = await createClinicEntryPost(
       authRequest("/api/clinic/entries", "POST", clinicianDavidToken, {
         recordType: "ANC_CONTACT",
@@ -864,8 +961,287 @@ describe("clinic clinical APIs, audit fault-injection, verification, corrections
     expect(newAnc9Row?.phq2Score).toBe(2);
     expect(newAnc9Row?.clinicalNotes).toBe("Symptoms resolved on reassessment");
 
-    // Verify GET /api/clinic/pregnancies/[id] surfaces bookingProfiles and expanded ANC fields
-    const clinicPregWithPhase1Res = await getClinicPregnancyGet(
+    // 3. MOH216 Phase 2: ANTENATAL_INVESTIGATION (Blood Group + OGTT create, verify, linked-correct)
+    const bloodGroupRes = await createClinicEntryPost(
+      authRequest("/api/clinic/entries", "POST", clinicianDavidToken, {
+        recordType: "ANTENATAL_INVESTIGATION",
+        pregnancyId,
+        investigationType: "BLOOD_GROUP",
+        datePerformed: threeDaysAgoIso,
+        resultValue: "O Positive",
+        resultStatus: "NORMAL",
+        facilityOrLab: "Kibera CHC Lab",
+        contactNumber: 1,
+      }),
+    );
+    expect(bloodGroupRes.status).toBe(201);
+
+    const ogttRes = await createClinicEntryPost(
+      authRequest("/api/clinic/entries", "POST", clinicianDavidToken, {
+        recordType: "ANTENATAL_INVESTIGATION",
+        pregnancyId,
+        investigationType: "OGTT_24_28",
+        datePerformed: todayIso,
+        resultValue: "8.4",
+        resultUnit: "mmol/L",
+        resultStatus: "ABNORMAL",
+        facilityOrLab: "Kibera CHC Lab",
+        contactNumber: 3,
+        followUpAction: "Nutrition counselling and repeat glucose review",
+      }),
+    );
+    expect(ogttRes.status).toBe(201);
+    const ogttJson = (await ogttRes.json()) as {
+      data: {
+        entryId: string;
+        verificationStatus: string;
+        antenatalInvestigation: {
+          investigationType: string;
+          resultStatus: string;
+        };
+      };
+    };
+    const ogttEntryId = ogttJson.data.entryId;
+    expect(ogttJson.data.verificationStatus).toBe("UNVERIFIED");
+    expect(ogttJson.data.antenatalInvestigation.investigationType).toBe(
+      "OGTT_24_28",
+    );
+
+    const verifyOgttRes = await verifyClinicEntryPost(
+      authRequest(
+        `/api/clinic/entries/${ogttEntryId}/verify`,
+        "POST",
+        nurseAminaToken,
+        {},
+      ),
+      { params: Promise.resolve({ entryId: ogttEntryId }) },
+    );
+    expect(verifyOgttRes.status).toBe(200);
+
+    const correctOgttRes = await correctClinicEntryPost(
+      authRequest(
+        `/api/clinic/entries/${ogttEntryId}/correct`,
+        "POST",
+        clinicianDavidToken,
+        {
+          correctionReason: "Corrected transcription from laboratory slip",
+          payload: {
+            investigationType: "OGTT_24_28",
+            datePerformed: todayIso,
+            resultValue: "7.2",
+            resultUnit: "mmol/L",
+            resultStatus: "NORMAL",
+            facilityOrLab: "Kibera CHC Lab",
+            contactNumber: 3,
+          },
+        },
+      ),
+      { params: Promise.resolve({ entryId: ogttEntryId }) },
+    );
+    expect(correctOgttRes.status).toBe(201);
+    const correctOgttJson = (await correctOgttRes.json()) as {
+      data: {
+        entryId: string;
+        predecessorEntryId: string;
+        verificationStatus: string;
+      };
+    };
+    expect(correctOgttJson.data.predecessorEntryId).toBe(ogttEntryId);
+    expect(correctOgttJson.data.verificationStatus).toBe("UNVERIFIED");
+
+    const oldOgttRow = await prisma.antenatalInvestigation.findUnique({
+      where: { entryId: ogttEntryId },
+    });
+    const newOgttRow = await prisma.antenatalInvestigation.findUnique({
+      where: { entryId: correctOgttJson.data.entryId },
+    });
+    expect(oldOgttRow?.isCurrent).toBe(false);
+    expect(newOgttRow?.isCurrent).toBe(true);
+    expect(newOgttRow?.resultValue).toBe("7.2");
+
+    // 4. MOH216 Phase 2: OPOCUS_FINDING (2nd trimester abnormal finding + referral, verify, correct)
+    const opocusRes = await createClinicEntryPost(
+      authRequest("/api/clinic/entries", "POST", clinicianDavidToken, {
+        recordType: "OPOCUS_FINDING",
+        pregnancyId,
+        trimester: 2,
+        examDate: todayIso,
+        contactNumber: 4,
+        singleFetusNormal: true,
+        fetusCount: 1,
+        placentaFundalNormal: false,
+        placentaLocation: "Low-lying anterior",
+        presentationCephalicNormal: true,
+        fetalPresentation: "Cephalic",
+        lieLongitudinalNormal: true,
+        fetalLie: "Longitudinal",
+        sdvpNormal: true,
+        sdvpCm: 4.8,
+        fhrNormal: true,
+        fhrBpm: 146,
+        biometricsCorrelateNormal: true,
+        followUpCare: "DIAGNOSTIC_ULTRASOUND",
+        notes: "Referred for formal diagnostic obstetric ultrasound",
+      }),
+    );
+    expect(opocusRes.status).toBe(201);
+    const opocusJson = (await opocusRes.json()) as {
+      data: {
+        entryId: string;
+        opocusFinding: {
+          trimester: number;
+          placentaFundalNormal: boolean | null;
+          followUpCare: string;
+        };
+      };
+    };
+    const opocusEntryId = opocusJson.data.entryId;
+    expect(opocusJson.data.opocusFinding.trimester).toBe(2);
+    expect(opocusJson.data.opocusFinding.placentaFundalNormal).toBe(false);
+    expect(opocusJson.data.opocusFinding.followUpCare).toBe(
+      "DIAGNOSTIC_ULTRASOUND",
+    );
+
+    const verifyOpocusRes = await verifyClinicEntryPost(
+      authRequest(
+        `/api/clinic/entries/${opocusEntryId}/verify`,
+        "POST",
+        nurseAminaToken,
+        {},
+      ),
+      { params: Promise.resolve({ entryId: opocusEntryId }) },
+    );
+    expect(verifyOpocusRes.status).toBe(200);
+
+    const correctOpocusRes = await correctClinicEntryPost(
+      authRequest(
+        `/api/clinic/entries/${opocusEntryId}/correct`,
+        "POST",
+        clinicianDavidToken,
+        {
+          correctionReason: "Added updated referral facility note",
+          payload: {
+            trimester: 2,
+            examDate: todayIso,
+            contactNumber: 4,
+            singleFetusNormal: true,
+            fetusCount: 1,
+            placentaFundalNormal: false,
+            placentaLocation: "Low-lying anterior — formal scan booked",
+            sdvpNormal: true,
+            sdvpCm: 4.8,
+            fhrNormal: true,
+            fhrBpm: 146,
+            biometricsCorrelateNormal: true,
+            followUpCare: "DIAGNOSTIC_ULTRASOUND",
+            notes: "Booked at County Referral Hospital imaging unit",
+          },
+        },
+      ),
+      { params: Promise.resolve({ entryId: opocusEntryId }) },
+    );
+    expect(correctOpocusRes.status).toBe(201);
+    const correctOpocusJson = (await correctOpocusRes.json()) as {
+      data: { entryId: string; predecessorEntryId: string };
+    };
+    expect(correctOpocusJson.data.predecessorEntryId).toBe(opocusEntryId);
+
+    const oldOpocusRow = await prisma.opocusFinding.findUnique({
+      where: { entryId: opocusEntryId },
+    });
+    const newOpocusRow = await prisma.opocusFinding.findUnique({
+      where: { entryId: correctOpocusJson.data.entryId },
+    });
+    expect(oldOpocusRow?.isCurrent).toBe(false);
+    expect(newOpocusRow?.isCurrent).toBe(true);
+
+    // 5. MOH216 Phase 2: PREVENTIVE_INTERVENTION (IFAS 56 tablets at 12 weeks, verify, correct)
+    const ifasRes = await createClinicEntryPost(
+      authRequest("/api/clinic/entries", "POST", clinicianDavidToken, {
+        recordType: "PREVENTIVE_INTERVENTION",
+        pregnancyId,
+        category: "IFAS",
+        itemName: "IFAS (60mg Iron + 400mcg Folic Acid)",
+        doseNumber: 1,
+        contactNumber: 1,
+        gestationWeeks: 12,
+        quantityDispensed: 56,
+        dosageInstructions: "1 tablet once daily with meals",
+        dateGiven: threeDaysAgoIso,
+        nextDueDate: nextIfasDueIso,
+        continued: true,
+        adherenceNotes: "Counselled on daily adherence",
+      }),
+    );
+    expect(ifasRes.status).toBe(201);
+    const ifasJson = (await ifasRes.json()) as {
+      data: {
+        entryId: string;
+        preventiveIntervention: {
+          category: string;
+          quantityDispensed: number | null;
+          gestationWeeks: number | null;
+        };
+      };
+    };
+    const ifasEntryId = ifasJson.data.entryId;
+    expect(ifasJson.data.preventiveIntervention.category).toBe("IFAS");
+    expect(ifasJson.data.preventiveIntervention.quantityDispensed).toBe(56);
+    expect(ifasJson.data.preventiveIntervention.gestationWeeks).toBe(12);
+
+    const verifyIfasRes = await verifyClinicEntryPost(
+      authRequest(
+        `/api/clinic/entries/${ifasEntryId}/verify`,
+        "POST",
+        nurseAminaToken,
+        {},
+      ),
+      { params: Promise.resolve({ entryId: ifasEntryId }) },
+    );
+    expect(verifyIfasRes.status).toBe(200);
+
+    const correctIfasRes = await correctClinicEntryPost(
+      authRequest(
+        `/api/clinic/entries/${ifasEntryId}/correct`,
+        "POST",
+        clinicianDavidToken,
+        {
+          correctionReason: "Corrected tablet count issued from pharmacy register",
+          payload: {
+            category: "IFAS",
+            itemName: "IFAS (60mg Iron + 400mcg Folic Acid)",
+            doseNumber: 1,
+            contactNumber: 1,
+            gestationWeeks: 12,
+            quantityDispensed: 60,
+            dosageInstructions: "1 tablet once daily with meals",
+            dateGiven: threeDaysAgoIso,
+            nextDueDate: nextIfasDueIso,
+            continued: true,
+            adherenceNotes: "60 tablets dispensed per pharmacy register",
+          },
+        },
+      ),
+      { params: Promise.resolve({ entryId: ifasEntryId }) },
+    );
+    expect(correctIfasRes.status).toBe(201);
+    const correctIfasJson = (await correctIfasRes.json()) as {
+      data: { entryId: string; predecessorEntryId: string };
+    };
+    expect(correctIfasJson.data.predecessorEntryId).toBe(ifasEntryId);
+
+    const oldIfasRow = await prisma.preventiveIntervention.findUnique({
+      where: { entryId: ifasEntryId },
+    });
+    const newIfasRow = await prisma.preventiveIntervention.findUnique({
+      where: { entryId: correctIfasJson.data.entryId },
+    });
+    expect(oldIfasRow?.isCurrent).toBe(false);
+    expect(newIfasRow?.isCurrent).toBe(true);
+    expect(newIfasRow?.quantityDispensed).toBe(60);
+
+    // 6. Verify GET /api/clinic/pregnancies/[id] returns all Phase 1 + Phase 2 arrays
+    const clinicPregRes = await getClinicPregnancyGet(
       authRequest(
         `/api/clinic/pregnancies/${pregnancyId}`,
         "GET",
@@ -873,75 +1249,46 @@ describe("clinic clinical APIs, audit fault-injection, verification, corrections
       ),
       { params: Promise.resolve({ id: pregnancyId }) },
     );
-    expect(clinicPregWithPhase1Res.status).toBe(200);
-    const clinicPregWithPhase1Json = (await clinicPregWithPhase1Res.json()) as {
+    expect(clinicPregRes.status).toBe(200);
+    const clinicPregJson = (await clinicPregRes.json()) as {
       data: {
-        maternalBookingProfiles: Array<{
-          entryId: string;
-          isCurrent: boolean;
-          bookingBmi: number | null;
-        }>;
+        maternalBookingProfiles: Array<{ entryId: string }>;
         ancContacts: Array<{
           entryId: string;
           contactNumber: number;
           phq2Score: number | null;
         }>;
+        antenatalInvestigations: Array<{
+          entryId: string;
+          isCurrent: boolean;
+        }>;
+        opocusFindings: Array<{ entryId: string; isCurrent: boolean }>;
+        preventiveInterventions: Array<{
+          entryId: string;
+          isCurrent: boolean;
+          quantityDispensed: number | null;
+        }>;
       };
     };
-    expect(clinicPregWithPhase1Json.data.maternalBookingProfiles).toHaveLength(
-      2,
-    );
+    expect(clinicPregJson.data.maternalBookingProfiles).toHaveLength(2);
     expect(
-      clinicPregWithPhase1Json.data.ancContacts.some(
+      clinicPregJson.data.ancContacts.some(
         (c) =>
           c.entryId === correctAnc9Json.data.entryId &&
           c.contactNumber === 9 &&
           c.phq2Score === 2,
       ),
     ).toBe(true);
-
-    // 10. Child-only grant boundary (AC-21): zero birthReports or reminderPreferences returned
-    const childRes = await createChildPost(
-      authRequest("/api/children", "POST", motherToken, {
-        fullName: "Baraka Child",
-        sex: "MALE",
-        dateOfBirth: childDobIso,
-      }),
-    );
-    expect(childRes.status).toBe(201);
-    const childJson = (await childRes.json()) as {
-      data: { childProfile: { id: string } };
-    };
-    const childId = childJson.data.childProfile.id;
-
-    const grantChildRes = await createGrantPost(
-      authRequest("/api/grants", "POST", motherToken, {
-        relationshipId: relationship1Id,
-        targetType: "CHILD",
-        targetId: childId,
-        sharingNoticeAcknowledged: true,
-        sharingNoticeVersion: SHARING_NOTICE_VERSION,
-      }),
-    );
-    expect(grantChildRes.status).toBe(201);
-
-    const clinicChildRes = await getClinicChildGet(
-      authRequest(
-        `/api/clinic/children/${childId}`,
-        "GET",
-        clinicianDavidToken,
+    expect(clinicPregJson.data.antenatalInvestigations).toHaveLength(3);
+    expect(clinicPregJson.data.opocusFindings).toHaveLength(2);
+    expect(clinicPregJson.data.preventiveInterventions).toHaveLength(2);
+    expect(
+      clinicPregJson.data.preventiveInterventions.some(
+        (p) =>
+          p.entryId === correctIfasJson.data.entryId &&
+          p.isCurrent &&
+          p.quantityDispensed === 60,
       ),
-      { params: Promise.resolve({ id: childId }) },
-    );
-    expect(clinicChildRes.status).toBe(200);
-    const clinicChildJson = (await clinicChildRes.json()) as {
-      data: Record<string, unknown>;
-    };
-    expect("birthReports" in clinicChildJson.data).toBe(false);
-    expect("birthEvent" in clinicChildJson.data).toBe(false);
-    expect("reminderPreferences" in clinicChildJson.data).toBe(false);
-    const serializedStr = JSON.stringify(clinicChildJson.data);
-    expect(serializedStr).not.toContain("birthReports");
-    expect(serializedStr).not.toContain("reminderPreferences");
+    ).toBe(true);
   }, 180_000);
 });

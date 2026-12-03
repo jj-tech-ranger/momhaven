@@ -507,3 +507,358 @@ export function buildMaternalWeightPlotPoints(params: {
 
   return points.sort((a, b) => a.measuredDate.localeCompare(b.measuredDate));
 }
+
+// ============================================================================
+// Phase 2: MOH216 (2025) Investigations (p.7), O-POCUS (p.11), Preventive (p.13)
+// ============================================================================
+
+export const ANTENATAL_INVESTIGATION_TYPES = [
+  "HAEMOGLOBIN",
+  "BLOOD_GROUP",
+  "RHESUS_FACTOR",
+  "ANTI_D",
+  "URINALYSIS",
+  "RBS",
+  "OGTT_24_28",
+  "MALARIA_TEST",
+  "TB_SCREENING_ICF",
+  "TB_IPT",
+  "ULTRASOUND_FIRST_LT24",
+  "ULTRASOUND_THIRD_TRIMESTER",
+  "MATERNAL_HIV",
+  "MATERNAL_SYPHILIS",
+  "MATERNAL_HEPATITIS_B",
+  "PARTNER_HIV",
+  "PARTNER_SYPHILIS",
+  "PARTNER_HEPATITIS_B",
+  "OTHER",
+] as const;
+
+export type AntenatalInvestigationType =
+  (typeof ANTENATAL_INVESTIGATION_TYPES)[number];
+
+export const ANTENATAL_INVESTIGATION_LABELS: Record<
+  AntenatalInvestigationType,
+  string
+> = {
+  HAEMOGLOBIN: "Haemoglobin (Hb)",
+  BLOOD_GROUP: "Blood group",
+  RHESUS_FACTOR: "Rhesus factor",
+  ANTI_D: "Anti-D prophylaxis",
+  URINALYSIS: "Urinalysis",
+  RBS: "Random blood sugar (RBS)",
+  OGTT_24_28: "Oral glucose tolerance test (OGTT, 24–28 wks)",
+  MALARIA_TEST: "Malaria test",
+  TB_SCREENING_ICF: "TB screening (ICF)",
+  TB_IPT: "TB preventive therapy (IPT)",
+  ULTRASOUND_FIRST_LT24: "Obstetric ultrasound (< 24 wks)",
+  ULTRASOUND_THIRD_TRIMESTER: "Obstetric ultrasound (3rd trimester)",
+  MATERNAL_HIV: "Maternal HIV test",
+  MATERNAL_SYPHILIS: "Maternal syphilis test",
+  MATERNAL_HEPATITIS_B: "Maternal Hepatitis B test",
+  PARTNER_HIV: "Partner HIV test",
+  PARTNER_SYPHILIS: "Partner syphilis test",
+  PARTNER_HEPATITIS_B: "Partner Hepatitis B test",
+  OTHER: "Other investigation",
+};
+
+export const INVESTIGATION_RESULT_STATUSES = [
+  "POSITIVE",
+  "NEGATIVE",
+  "REACTIVE",
+  "NON_REACTIVE",
+  "NORMAL",
+  "ABNORMAL",
+  "NOT_DONE",
+  "INCONCLUSIVE",
+  "PENDING",
+] as const;
+
+export type InvestigationResultStatus =
+  (typeof INVESTIGATION_RESULT_STATUSES)[number];
+
+export const INVESTIGATION_RESULT_STATUS_LABELS: Record<
+  InvestigationResultStatus,
+  string
+> = {
+  POSITIVE: "Positive",
+  NEGATIVE: "Negative",
+  REACTIVE: "Reactive",
+  NON_REACTIVE: "Non-reactive",
+  NORMAL: "Normal",
+  ABNORMAL: "Abnormal",
+  NOT_DONE: "Not done",
+  INCONCLUSIVE: "Inconclusive",
+  PENDING: "Pending",
+};
+
+const optionalIsoDateString = z
+  .string()
+  .trim()
+  .optional()
+  .nullable()
+  .transform((value) => (value && value.length > 0 ? value : null));
+
+export const antenatalInvestigationFieldsSchema = z.object({
+  investigationType: z.enum(ANTENATAL_INVESTIGATION_TYPES),
+  datePerformed: z.string().trim().min(1, "Enter the date performed."),
+  resultValue: optionalTrimmedText(120),
+  resultUnit: optionalTrimmedText(40),
+  resultStatus: z.enum(INVESTIGATION_RESULT_STATUSES),
+  facilityOrLab: optionalTrimmedText(160),
+  contactNumber: z
+    .number()
+    .int()
+    .min(ANC_MIN_CONTACT_NUMBER)
+    .max(ANC_MAX_CONTACT_NUMBER)
+    .optional()
+    .nullable(),
+  followUpAction: optionalTrimmedText(500),
+  notes: optionalTrimmedText(1000),
+});
+
+export type AntenatalInvestigationFieldsInput = z.infer<
+  typeof antenatalInvestigationFieldsSchema
+>;
+
+export const OPOCUS_FOLLOW_UP_OPTIONS = [
+  "ROUTINE_ANC",
+  "DIAGNOSTIC_ULTRASOUND",
+  "HIGH_RISK_SPECIALIZED",
+] as const;
+
+export type OpocusFollowUpOption = (typeof OPOCUS_FOLLOW_UP_OPTIONS)[number];
+
+export const OPOCUS_FOLLOW_UP_LABELS: Record<OpocusFollowUpOption, string> = {
+  ROUTINE_ANC: "Continue routine ANC",
+  DIAGNOSTIC_ULTRASOUND: "Refer for diagnostic Obstetric Ultrasound",
+  HIGH_RISK_SPECIALIZED: "Refer for high-risk / specialized obstetric care",
+};
+
+export const opocusFindingFieldsSchema = z.object({
+  trimester: z.number().int().min(1).max(3),
+  examDate: z.string().trim().min(1, "Enter the examination date."),
+  contactNumber: z
+    .number()
+    .int()
+    .min(ANC_MIN_CONTACT_NUMBER)
+    .max(ANC_MAX_CONTACT_NUMBER)
+    .optional()
+    .nullable(),
+  singleFetusNormal: z.boolean().optional().nullable(),
+  fetusCount: z.number().int().min(1).max(6).optional().nullable(),
+  placentaFundalNormal: z.boolean().optional().nullable(),
+  placentaLocation: optionalTrimmedText(120),
+  presentationCephalicNormal: z.boolean().optional().nullable(),
+  fetalPresentation: optionalTrimmedText(80),
+  lieLongitudinalNormal: z.boolean().optional().nullable(),
+  fetalLie: optionalTrimmedText(80),
+  sdvpNormal: z.boolean().optional().nullable(),
+  sdvpCm: z.number().gt(0).max(30).optional().nullable(),
+  fhrNormal: z.boolean().optional().nullable(),
+  fhrBpm: z.number().int().min(40).max(250).optional().nullable(),
+  biometricsCorrelateNormal: z.boolean().optional().nullable(),
+  followUpCare: z.enum(OPOCUS_FOLLOW_UP_OPTIONS),
+  notes: optionalTrimmedText(1000),
+});
+
+export type OpocusFindingFieldsInput = z.infer<
+  typeof opocusFindingFieldsSchema
+>;
+
+export function hasAbnormalOpocusFinding(finding: {
+  singleFetusNormal?: boolean | null;
+  placentaFundalNormal?: boolean | null;
+  presentationCephalicNormal?: boolean | null;
+  lieLongitudinalNormal?: boolean | null;
+  sdvpNormal?: boolean | null;
+  fhrNormal?: boolean | null;
+  biometricsCorrelateNormal?: boolean | null;
+}): boolean {
+  return (
+    finding.singleFetusNormal === false ||
+    finding.placentaFundalNormal === false ||
+    finding.presentationCephalicNormal === false ||
+    finding.lieLongitudinalNormal === false ||
+    finding.sdvpNormal === false ||
+    finding.fhrNormal === false ||
+    finding.biometricsCorrelateNormal === false
+  );
+}
+
+export const PREVENTIVE_INTERVENTION_CATEGORIES = [
+  "IFAS",
+  "TD_IMMUNIZATION",
+  "IPTP_SP",
+  "LLIN",
+  "DEWORMING",
+  "OTHER_SUPPLEMENT",
+] as const;
+
+export type PreventiveInterventionCategory =
+  (typeof PREVENTIVE_INTERVENTION_CATEGORIES)[number];
+
+export const PREVENTIVE_INTERVENTION_CATEGORY_LABELS: Record<
+  PreventiveInterventionCategory,
+  string
+> = {
+  IFAS: "IFAS (Iron & Folic Acid)",
+  TD_IMMUNIZATION: "Tetanus–Diphtheria (Td)",
+  IPTP_SP: "Malaria IPTp-SP",
+  LLIN: "Long-Lasting Insecticidal Net (LLIN)",
+  DEWORMING: "Deworming",
+  OTHER_SUPPLEMENT: "Other supplement / prophylaxis",
+};
+
+export interface IfasScheduleGuideEntry {
+  contactLabel: string;
+  gestationRange: string;
+  tabletsGuide: number;
+  notes: string;
+}
+
+export const IFAS_SCHEDULE_GUIDE: ReadonlyArray<IfasScheduleGuideEntry> = [
+  {
+    contactLabel: "Contact 1",
+    gestationRange: "≤ 12 weeks",
+    tabletsGuide: 56,
+    notes: "1 tablet daily (60 mg elemental iron + 400 mcg folic acid)",
+  },
+  {
+    contactLabel: "Contact 2",
+    gestationRange: "20 weeks",
+    tabletsGuide: 42,
+    notes: "Continue 1 tablet daily",
+  },
+  {
+    contactLabel: "Contact 3",
+    gestationRange: "26 weeks",
+    tabletsGuide: 28,
+    notes: "Continue 1 tablet daily",
+  },
+  {
+    contactLabel: "Contact 4",
+    gestationRange: "30 weeks",
+    tabletsGuide: 28,
+    notes: "Continue 1 tablet daily",
+  },
+  {
+    contactLabel: "Contact 5–8",
+    gestationRange: "34–40 weeks",
+    tabletsGuide: 14,
+    notes: "Refill per visit interval (1 tablet daily)",
+  },
+];
+
+export const preventiveInterventionFieldsSchema = z.object({
+  category: z.enum(PREVENTIVE_INTERVENTION_CATEGORIES),
+  itemName: z.string().trim().min(1, "Enter the item or intervention name.").max(160),
+  doseNumber: z.number().int().min(1).max(12).optional().nullable(),
+  contactNumber: z
+    .number()
+    .int()
+    .min(ANC_MIN_CONTACT_NUMBER)
+    .max(ANC_MAX_CONTACT_NUMBER)
+    .optional()
+    .nullable(),
+  gestationWeeks: z.number().int().min(0).max(45).optional().nullable(),
+  quantityDispensed: z.number().int().min(0).max(500).optional().nullable(),
+  dosageInstructions: optionalTrimmedText(300),
+  dateGiven: z.string().trim().min(1, "Enter the date given."),
+  nextDueDate: optionalIsoDateString,
+  continued: z.boolean().optional().nullable(),
+  adherenceNotes: optionalTrimmedText(500),
+});
+
+export type PreventiveInterventionFieldsInput = z.infer<
+  typeof preventiveInterventionFieldsSchema
+>;
+
+export interface SerializedAntenatalInvestigation {
+  id: string;
+  entryId: string;
+  pregnancyId: string;
+  isCurrent: boolean;
+  investigationType: AntenatalInvestigationType;
+  datePerformed: string;
+  resultValue: string | null;
+  resultUnit: string | null;
+  resultStatus: InvestigationResultStatus;
+  facilityOrLab: string | null;
+  contactNumber: number | null;
+  followUpAction: string | null;
+  notes: string | null;
+  origin: RecordOrigin;
+  creatingClinicId: string | null;
+  authorName: string;
+  clinicName: string | null;
+  verificationStatus: VerificationStatus;
+  verifiedBy: string | null;
+  verifiedAt: string | null;
+  predecessorEntryId: string | null;
+  correctionReason: string | null;
+  entryTimestamp: string;
+}
+
+export interface SerializedOpocusFinding {
+  id: string;
+  entryId: string;
+  pregnancyId: string;
+  isCurrent: boolean;
+  trimester: number;
+  examDate: string;
+  contactNumber: number | null;
+  singleFetusNormal: boolean | null;
+  fetusCount: number | null;
+  placentaFundalNormal: boolean | null;
+  placentaLocation: string | null;
+  presentationCephalicNormal: boolean | null;
+  fetalPresentation: string | null;
+  lieLongitudinalNormal: boolean | null;
+  fetalLie: string | null;
+  sdvpNormal: boolean | null;
+  sdvpCm: number | null;
+  fhrNormal: boolean | null;
+  fhrBpm: number | null;
+  biometricsCorrelateNormal: boolean | null;
+  followUpCare: OpocusFollowUpOption;
+  notes: string | null;
+  origin: RecordOrigin;
+  creatingClinicId: string | null;
+  authorName: string;
+  clinicName: string | null;
+  verificationStatus: VerificationStatus;
+  verifiedBy: string | null;
+  verifiedAt: string | null;
+  predecessorEntryId: string | null;
+  correctionReason: string | null;
+  entryTimestamp: string;
+}
+
+export interface SerializedPreventiveIntervention {
+  id: string;
+  entryId: string;
+  pregnancyId: string;
+  isCurrent: boolean;
+  category: PreventiveInterventionCategory;
+  itemName: string;
+  doseNumber: number | null;
+  contactNumber: number | null;
+  gestationWeeks: number | null;
+  quantityDispensed: number | null;
+  dosageInstructions: string | null;
+  dateGiven: string;
+  nextDueDate: string | null;
+  continued: boolean | null;
+  adherenceNotes: string | null;
+  origin: RecordOrigin;
+  creatingClinicId: string | null;
+  authorName: string;
+  clinicName: string | null;
+  verificationStatus: VerificationStatus;
+  verifiedBy: string | null;
+  verifiedAt: string | null;
+  predecessorEntryId: string | null;
+  correctionReason: string | null;
+  entryTimestamp: string;
+}

@@ -23,6 +23,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { AntenatalInvestigationsSection } from "@/components/AntenatalInvestigationsSection";
 import {
   ClinicAncExpandedFields,
   createEmptyExpandedAncDraft,
@@ -39,6 +40,8 @@ import {
   serializeBookingProfileDraft,
 } from "@/components/MaternalBookingProfileSection";
 import { MaternalWeightPlot } from "@/components/MaternalWeightPlot";
+import { OpocusFindingsSection } from "@/components/OpocusFindingsSection";
+import { PreventiveInterventionsSection } from "@/components/PreventiveInterventionsSection";
 import type {
   BirthOutcome,
   ChildSex,
@@ -55,7 +58,10 @@ import {
   DANGER_SIGN_CODES,
   DANGER_SIGN_LABELS,
   type DangerSignsMap,
+  type SerializedAntenatalInvestigation,
   type SerializedMaternalBookingProfile,
+  type SerializedOpocusFinding,
+  type SerializedPreventiveIntervention,
   URINALYSIS_FINDING_LABELS,
   type UrinalysisFindingCode,
 } from "@/lib/anc-handbook";
@@ -190,6 +196,9 @@ interface ClinicPregnancyData {
   maternalBookingProfiles?: SerializedMaternalBookingProfile[];
   datingEntries: ClinicDatingEntry[];
   ancContacts: ClinicAncContact[];
+  antenatalInvestigations?: SerializedAntenatalInvestigation[];
+  opocusFindings?: SerializedOpocusFinding[];
+  preventiveInterventions?: SerializedPreventiveIntervention[];
   birthEvent: {
     id: string;
     newbornOutcomes: ClinicNewbornOutcome[];
@@ -391,6 +400,10 @@ export function ClinicPregnancyClient({
 
   // Verify busy tracker
   const [verifyingEntryId, setVerifyingEntryId] = useState<string | null>(null);
+  const [phase2CorrectTarget, setPhase2CorrectTarget] = useState<{
+    entryId: string;
+    requestId: string | null;
+  } | null>(null);
 
   // Active inline linked correction target
   const [correctingEntryId, setCorrectingEntryId] = useState<string | null>(
@@ -611,6 +624,23 @@ export function ClinicPregnancyClient({
                 );
                 if (birthMatch) {
                   openBirthCorrection(birthMatch, initialRequestId);
+                } else {
+                  const phase2Match =
+                    (fetched.antenatalInvestigations ?? []).some(
+                      (i) => i.entryId === initialCorrectEntryId,
+                    ) ||
+                    (fetched.opocusFindings ?? []).some(
+                      (o) => o.entryId === initialCorrectEntryId,
+                    ) ||
+                    (fetched.preventiveInterventions ?? []).some(
+                      (p) => p.entryId === initialCorrectEntryId,
+                    );
+                  if (phase2Match) {
+                    setPhase2CorrectTarget({
+                      entryId: initialCorrectEntryId,
+                      requestId: initialRequestId ?? null,
+                    });
+                  }
                 }
               }
             }
@@ -1015,6 +1045,9 @@ export function ClinicPregnancyClient({
 
   const isActive = data.pregnancy.currentState === "ACTIVE";
   const bookingProfiles = data.maternalBookingProfiles ?? [];
+  const antenatalInvestigations = data.antenatalInvestigations ?? [];
+  const opocusFindings = data.opocusFindings ?? [];
+  const preventiveInterventions = data.preventiveInterventions ?? [];
   const allPredecessors = new Set<string>([
     ...bookingProfiles.flatMap((b) =>
       b.predecessorEntryId ? [b.predecessorEntryId] : [],
@@ -1024,6 +1057,15 @@ export function ClinicPregnancyClient({
     ),
     ...data.ancContacts.flatMap((a) =>
       a.predecessorEntryId ? [a.predecessorEntryId] : [],
+    ),
+    ...antenatalInvestigations.flatMap((i) =>
+      i.predecessorEntryId ? [i.predecessorEntryId] : [],
+    ),
+    ...opocusFindings.flatMap((o) =>
+      o.predecessorEntryId ? [o.predecessorEntryId] : [],
+    ),
+    ...preventiveInterventions.flatMap((p) =>
+      p.predecessorEntryId ? [p.predecessorEntryId] : [],
     ),
     ...(data.birthEvent?.birthReports ?? []).flatMap((b) =>
       b.predecessorEntryId ? [b.predecessorEntryId] : [],
@@ -1272,7 +1314,26 @@ export function ClinicPregnancyClient({
                       const b = data.birthEvent?.birthReports.find(
                         (x) => x.entryId === req.targetEntryId,
                       );
-                      if (b) openBirthCorrection(b, req.id);
+                      if (b) {
+                        openBirthCorrection(b, req.id);
+                        return;
+                      }
+                      if (
+                        antenatalInvestigations.some(
+                          (x) => x.entryId === req.targetEntryId,
+                        ) ||
+                        opocusFindings.some(
+                          (x) => x.entryId === req.targetEntryId,
+                        ) ||
+                        preventiveInterventions.some(
+                          (x) => x.entryId === req.targetEntryId,
+                        )
+                      ) {
+                        setPhase2CorrectTarget({
+                          entryId: req.targetEntryId,
+                          requestId: req.id,
+                        });
+                      }
                     }}
                     className="inline-flex min-h-9 items-center gap-1.5 rounded-full bg-[var(--brand-purple)] px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-[var(--brand-royal)]"
                   >
@@ -2667,6 +2728,66 @@ export function ClinicPregnancyClient({
           </div>
         ) : null}
       </section>
+
+      {/* Antenatal Investigations & Screening (MOH216 Page 7) */}
+      <AntenatalInvestigationsSection
+        mode="clinic"
+        pregnancyId={pregnancyId}
+        items={antenatalInvestigations}
+        isActive={isActive}
+        canWrite={canWrite}
+        clinicId={clinicId}
+        isDesignatedVerifier={isDesignatedVerifier}
+        allPredecessors={allPredecessors}
+        verifyingEntryId={verifyingEntryId}
+        activeCorrectEntryId={phase2CorrectTarget?.entryId ?? null}
+        activeRequestId={phase2CorrectTarget?.requestId ?? null}
+        onClearActiveCorrection={() => setPhase2CorrectTarget(null)}
+        onVerify={(entryId) => void handleVerify(entryId)}
+        onMutated={loadRecord}
+        onNotice={(msg) => setStatusNotice(msg)}
+        onError={(err) => setActionError(err)}
+      />
+
+      {/* O-POCUS Ultrasound Findings (MOH216 Page 11) */}
+      <OpocusFindingsSection
+        mode="clinic"
+        pregnancyId={pregnancyId}
+        items={opocusFindings}
+        isActive={isActive}
+        canWrite={canWrite}
+        clinicId={clinicId}
+        isDesignatedVerifier={isDesignatedVerifier}
+        allPredecessors={allPredecessors}
+        verifyingEntryId={verifyingEntryId}
+        activeCorrectEntryId={phase2CorrectTarget?.entryId ?? null}
+        activeRequestId={phase2CorrectTarget?.requestId ?? null}
+        onClearActiveCorrection={() => setPhase2CorrectTarget(null)}
+        onVerify={(entryId) => void handleVerify(entryId)}
+        onMutated={loadRecord}
+        onNotice={(msg) => setStatusNotice(msg)}
+        onError={(err) => setActionError(err)}
+      />
+
+      {/* Preventive Services & IFAS (MOH216 Page 13) */}
+      <PreventiveInterventionsSection
+        mode="clinic"
+        pregnancyId={pregnancyId}
+        items={preventiveInterventions}
+        isActive={isActive}
+        canWrite={canWrite}
+        clinicId={clinicId}
+        isDesignatedVerifier={isDesignatedVerifier}
+        allPredecessors={allPredecessors}
+        verifyingEntryId={verifyingEntryId}
+        activeCorrectEntryId={phase2CorrectTarget?.entryId ?? null}
+        activeRequestId={phase2CorrectTarget?.requestId ?? null}
+        onClearActiveCorrection={() => setPhase2CorrectTarget(null)}
+        onVerify={(entryId) => void handleVerify(entryId)}
+        onMutated={loadRecord}
+        onNotice={(msg) => setStatusNotice(msg)}
+        onError={(err) => setActionError(err)}
+      />
 
       {/* Birth Information & Reports */}
       <section className="mh-card p-6">

@@ -33,6 +33,9 @@ const EXPECTED_TABLES: ReadonlyArray<string> = [
   "pregnancy_dating_entries",
   "pregnancy_state_history",
   "anc_contacts",
+  "antenatal_investigations",
+  "opocus_findings",
+  "preventive_interventions",
   "birth_events",
   "newborn_outcomes",
   "birth_reports",
@@ -87,7 +90,7 @@ describe("database schema, constraints, and immutability triggers", () => {
     await pool.end();
   });
 
-  it("contains all 37 expected tables in the public schema", async () => {
+  it("contains all 40 expected tables in the public schema", async () => {
     const result = await pool.query<{ table_name: string }>(
       `SELECT table_name
        FROM information_schema.tables
@@ -97,7 +100,7 @@ describe("database schema, constraints, and immutability triggers", () => {
     const existingTables = new Set(result.rows.map((row) => row.table_name));
     const missingTables = EXPECTED_TABLES.filter((name) => !existingTables.has(name));
 
-    expect(EXPECTED_TABLES).toHaveLength(37);
+    expect(EXPECTED_TABLES).toHaveLength(40);
     expect(missingTables).toEqual([]);
   });
 
@@ -418,6 +421,131 @@ describe("database schema, constraints, and immutability triggers", () => {
          VALUES ($1, $2, $3, true, 'ANC-001', 66.50)`,
         [randomUUID(), bookingEntry2Id, pregnancyId],
       );
+
+      // 4d. Phase 2 tables: antenatal_investigations, opocus_findings, preventive_interventions
+      //     immutability triggers (blocks clinical edits & DELETE; allows is_current true -> false)
+      //     and CHECK bounds
+      const invEntryId = randomUUID();
+      const invId = randomUUID();
+      await client.query(
+        `INSERT INTO record_entries (
+           id, record_type, target_type, target_id, origin, author_user_id, creating_clinic_id, event_date
+         )
+         VALUES ($1, 'ANTENATAL_INVESTIGATION', 'PREGNANCY', $2, 'CLINIC_RECORDED', $3, $4, $5)`,
+        [invEntryId, pregnancyId, clinicHolderUserId, clinicId, "2026-06-05"],
+      );
+      await client.query(
+        `INSERT INTO antenatal_investigations (
+           id, entry_id, pregnancy_id, is_current, investigation_type, date_performed, result_value, result_status
+         )
+         VALUES ($1, $2, $3, true, 'BLOOD_GROUP', '2026-06-05', 'O Positive', 'NORMAL')`,
+        [invId, invEntryId, pregnancyId],
+      );
+      await expectQueryToFail(
+        client,
+        "sp_inv_clinical_edit",
+        `UPDATE antenatal_investigations SET result_value = 'A Positive' WHERE id = $1`,
+        [invId],
+      );
+      await expectQueryToFail(
+        client,
+        "sp_inv_delete",
+        `DELETE FROM antenatal_investigations WHERE id = $1`,
+        [invId],
+      );
+      const invUpdateRes = await client.query<{ is_current: boolean }>(
+        `UPDATE antenatal_investigations SET is_current = false WHERE id = $1 RETURNING is_current`,
+        [invId],
+      );
+      expect(invUpdateRes.rows[0]?.is_current).toBe(false);
+
+      const opocusEntryId = randomUUID();
+      const opocusId = randomUUID();
+      await client.query(
+        `INSERT INTO record_entries (
+           id, record_type, target_type, target_id, origin, author_user_id, creating_clinic_id, event_date
+         )
+         VALUES ($1, 'OPOCUS_FINDING', 'PREGNANCY', $2, 'CLINIC_RECORDED', $3, $4, $5)`,
+        [opocusEntryId, pregnancyId, clinicHolderUserId, clinicId, "2026-06-06"],
+      );
+      await expectQueryToFail(
+        client,
+        "sp_opocus_invalid_trimester",
+        `INSERT INTO opocus_findings (
+           id, entry_id, pregnancy_id, is_current, trimester, exam_date, follow_up_care
+         )
+         VALUES ($1, $2, $3, true, 4, '2026-06-06', 'ROUTINE_ANC')`,
+        [randomUUID(), opocusEntryId, pregnancyId],
+        "23514",
+      );
+      await client.query(
+        `INSERT INTO opocus_findings (
+           id, entry_id, pregnancy_id, is_current, trimester, exam_date, follow_up_care
+         )
+         VALUES ($1, $2, $3, true, 2, '2026-06-06', 'ROUTINE_ANC')`,
+        [opocusId, opocusEntryId, pregnancyId],
+      );
+      await expectQueryToFail(
+        client,
+        "sp_opocus_clinical_edit",
+        `UPDATE opocus_findings SET follow_up_care = 'HIGH_RISK_SPECIALIZED' WHERE id = $1`,
+        [opocusId],
+      );
+      await expectQueryToFail(
+        client,
+        "sp_opocus_delete",
+        `DELETE FROM opocus_findings WHERE id = $1`,
+        [opocusId],
+      );
+      const opocusUpdateRes = await client.query<{ is_current: boolean }>(
+        `UPDATE opocus_findings SET is_current = false WHERE id = $1 RETURNING is_current`,
+        [opocusId],
+      );
+      expect(opocusUpdateRes.rows[0]?.is_current).toBe(false);
+
+      const prevEntryId = randomUUID();
+      const prevId = randomUUID();
+      await client.query(
+        `INSERT INTO record_entries (
+           id, record_type, target_type, target_id, origin, author_user_id, creating_clinic_id, event_date
+         )
+         VALUES ($1, 'PREVENTIVE_INTERVENTION', 'PREGNANCY', $2, 'CLINIC_RECORDED', $3, $4, $5)`,
+        [prevEntryId, pregnancyId, clinicHolderUserId, clinicId, "2026-06-07"],
+      );
+      await expectQueryToFail(
+        client,
+        "sp_prev_invalid_qty",
+        `INSERT INTO preventive_interventions (
+           id, entry_id, pregnancy_id, is_current, category, item_name, quantity_dispensed, date_given
+         )
+         VALUES ($1, $2, $3, true, 'IFAS', 'IFAS', 600, '2026-06-07')`,
+        [randomUUID(), prevEntryId, pregnancyId],
+        "23514",
+      );
+      await client.query(
+        `INSERT INTO preventive_interventions (
+           id, entry_id, pregnancy_id, is_current, category, item_name, quantity_dispensed, date_given
+         )
+         VALUES ($1, $2, $3, true, 'IFAS', 'IFAS', 56, '2026-06-07')`,
+        [prevId, prevEntryId, pregnancyId],
+      );
+      await expectQueryToFail(
+        client,
+        "sp_prev_clinical_edit",
+        `UPDATE preventive_interventions SET quantity_dispensed = 30 WHERE id = $1`,
+        [prevId],
+      );
+      await expectQueryToFail(
+        client,
+        "sp_prev_delete",
+        `DELETE FROM preventive_interventions WHERE id = $1`,
+        [prevId],
+      );
+      const prevUpdateRes = await client.query<{ is_current: boolean }>(
+        `UPDATE preventive_interventions SET is_current = false WHERE id = $1 RETURNING is_current`,
+        [prevId],
+      );
+      expect(prevUpdateRes.rows[0]?.is_current).toBe(false);
 
       // 5. reminder_delivery_attempts: second SENT row for same (plan_id, channel) fails (23505)
       await client.query(

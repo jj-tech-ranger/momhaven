@@ -1,8 +1,12 @@
 import { UserRole } from "@/generated/prisma/client";
 import {
+  type AntenatalInvestigationType,
+  type InvestigationResultStatus,
+  type OpocusFollowUpOption,
   parseStoredDangerSigns,
   parseStoredPreviousPregnancies,
   parseStoredUrinalysisFindings,
+  type PreventiveInterventionCategory,
 } from "@/lib/anc-handbook";
 import { jsonError, jsonOk } from "@/lib/api";
 import { requireAuth } from "@/lib/auth-guard";
@@ -97,6 +101,81 @@ export async function GET(request: Request, context: RouteContext) {
       },
       ancContacts: {
         orderBy: [{ contactDate: "asc" }, { contactNumber: "asc" }],
+        include: {
+          entry: {
+            include: {
+              authorUser: {
+                select: {
+                  email: true,
+                  mother: { select: { fullName: true } },
+                  clinicStaffIdentity: { select: { fullName: true } },
+                  clinicFacility: { select: { name: true } },
+                },
+              },
+              creatingClinic: { select: { id: true, name: true } },
+              verificationEvent: {
+                include: {
+                  verifierStaff: { select: { fullName: true } },
+                  clinic: { select: { name: true } },
+                },
+              },
+            },
+          },
+        },
+      },
+      antenatalInvestigations: {
+        orderBy: [
+          { datePerformed: "desc" },
+          { entry: { entryTimestamp: "desc" } },
+        ],
+        include: {
+          entry: {
+            include: {
+              authorUser: {
+                select: {
+                  email: true,
+                  mother: { select: { fullName: true } },
+                  clinicStaffIdentity: { select: { fullName: true } },
+                  clinicFacility: { select: { name: true } },
+                },
+              },
+              creatingClinic: { select: { id: true, name: true } },
+              verificationEvent: {
+                include: {
+                  verifierStaff: { select: { fullName: true } },
+                  clinic: { select: { name: true } },
+                },
+              },
+            },
+          },
+        },
+      },
+      opocusFindings: {
+        orderBy: [{ examDate: "desc" }, { entry: { entryTimestamp: "desc" } }],
+        include: {
+          entry: {
+            include: {
+              authorUser: {
+                select: {
+                  email: true,
+                  mother: { select: { fullName: true } },
+                  clinicStaffIdentity: { select: { fullName: true } },
+                  clinicFacility: { select: { name: true } },
+                },
+              },
+              creatingClinic: { select: { id: true, name: true } },
+              verificationEvent: {
+                include: {
+                  verifierStaff: { select: { fullName: true } },
+                  clinic: { select: { name: true } },
+                },
+              },
+            },
+          },
+        },
+      },
+      preventiveInterventions: {
+        orderBy: [{ dateGiven: "desc" }, { entry: { entryTimestamp: "desc" } }],
         include: {
           entry: {
             include: {
@@ -274,6 +353,112 @@ export async function GET(request: Request, context: RouteContext) {
     entryTimestamp: contact.entry.entryTimestamp.toISOString(),
   }));
 
+  const antenatalInvestigations = episode.antenatalInvestigations.map(
+    (inv) => ({
+      id: inv.id,
+      entryId: inv.entryId,
+      pregnancyId: inv.pregnancyId,
+      isCurrent: inv.isCurrent,
+      investigationType: inv.investigationType as AntenatalInvestigationType,
+      datePerformed: formatDateOnly(inv.datePerformed),
+      resultValue: inv.resultValue,
+      resultUnit: inv.resultUnit,
+      resultStatus: inv.resultStatus as InvestigationResultStatus,
+      facilityOrLab: inv.facilityOrLab,
+      contactNumber: inv.contactNumber,
+      followUpAction: inv.followUpAction,
+      notes: inv.notes,
+      origin: inv.entry.origin,
+      creatingClinicId: inv.entry.creatingClinicId,
+      authorName: resolveAuthorName(inv.entry.authorUser),
+      clinicName: inv.entry.creatingClinic?.name ?? null,
+      verificationStatus: deriveVerificationStatus(
+        inv.entry.origin,
+        inv.entry.verificationEvent !== null,
+      ),
+      verifiedAt: inv.entry.verificationEvent
+        ? inv.entry.verificationEvent.verifiedAt.toISOString()
+        : null,
+      verifiedBy: inv.entry.verificationEvent?.verifierStaff.fullName ?? null,
+      predecessorEntryId: inv.entry.predecessorEntryId,
+      correctionReason: inv.entry.correctionReason,
+      entryTimestamp: inv.entry.entryTimestamp.toISOString(),
+    }),
+  );
+
+  const opocusFindings = episode.opocusFindings.map((f) => ({
+    id: f.id,
+    entryId: f.entryId,
+    pregnancyId: f.pregnancyId,
+    isCurrent: f.isCurrent,
+    trimester: f.trimester,
+    examDate: formatDateOnly(f.examDate),
+    contactNumber: f.contactNumber,
+    singleFetusNormal: f.singleFetusNormal,
+    fetusCount: f.fetusCount,
+    placentaFundalNormal: f.placentaFundalNormal,
+    placentaLocation: f.placentaLocation,
+    presentationCephalicNormal: f.presentationCephalicNormal,
+    fetalPresentation: f.fetalPresentation,
+    lieLongitudinalNormal: f.lieLongitudinalNormal,
+    fetalLie: f.fetalLie,
+    sdvpNormal: f.sdvpNormal,
+    sdvpCm: f.sdvpCm !== null ? Number(f.sdvpCm) : null,
+    fhrNormal: f.fhrNormal,
+    fhrBpm: f.fhrBpm,
+    biometricsCorrelateNormal: f.biometricsCorrelateNormal,
+    followUpCare: f.followUpCare as OpocusFollowUpOption,
+    notes: f.notes,
+    origin: f.entry.origin,
+    creatingClinicId: f.entry.creatingClinicId,
+    authorName: resolveAuthorName(f.entry.authorUser),
+    clinicName: f.entry.creatingClinic?.name ?? null,
+    verificationStatus: deriveVerificationStatus(
+      f.entry.origin,
+      f.entry.verificationEvent !== null,
+    ),
+    verifiedAt: f.entry.verificationEvent
+      ? f.entry.verificationEvent.verifiedAt.toISOString()
+      : null,
+    verifiedBy: f.entry.verificationEvent?.verifierStaff.fullName ?? null,
+    predecessorEntryId: f.entry.predecessorEntryId,
+    correctionReason: f.entry.correctionReason,
+    entryTimestamp: f.entry.entryTimestamp.toISOString(),
+  }));
+
+  const preventiveInterventions = episode.preventiveInterventions.map((p) => ({
+    id: p.id,
+    entryId: p.entryId,
+    pregnancyId: p.pregnancyId,
+    isCurrent: p.isCurrent,
+    category: p.category as PreventiveInterventionCategory,
+    itemName: p.itemName,
+    doseNumber: p.doseNumber,
+    contactNumber: p.contactNumber,
+    gestationWeeks: p.gestationWeeks,
+    quantityDispensed: p.quantityDispensed,
+    dosageInstructions: p.dosageInstructions,
+    dateGiven: formatDateOnly(p.dateGiven),
+    nextDueDate: p.nextDueDate ? formatDateOnly(p.nextDueDate) : null,
+    continued: p.continued,
+    adherenceNotes: p.adherenceNotes,
+    origin: p.entry.origin,
+    creatingClinicId: p.entry.creatingClinicId,
+    authorName: resolveAuthorName(p.entry.authorUser),
+    clinicName: p.entry.creatingClinic?.name ?? null,
+    verificationStatus: deriveVerificationStatus(
+      p.entry.origin,
+      p.entry.verificationEvent !== null,
+    ),
+    verifiedAt: p.entry.verificationEvent
+      ? p.entry.verificationEvent.verifiedAt.toISOString()
+      : null,
+    verifiedBy: p.entry.verificationEvent?.verifierStaff.fullName ?? null,
+    predecessorEntryId: p.entry.predecessorEntryId,
+    correctionReason: p.entry.correctionReason,
+    entryTimestamp: p.entry.entryTimestamp.toISOString(),
+  }));
+
   return jsonOk({
     pregnancy: {
       id: episode.id,
@@ -285,5 +470,8 @@ export async function GET(request: Request, context: RouteContext) {
     maternalBookingProfiles,
     datingEntries,
     ancContacts,
+    antenatalInvestigations,
+    opocusFindings,
+    preventiveInterventions,
   });
 }

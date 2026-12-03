@@ -72,6 +72,9 @@ export const ModelName = {
   PregnancyDatingEntry: 'PregnancyDatingEntry',
   PregnancyStateHistory: 'PregnancyStateHistory',
   AncContact: 'AncContact',
+  AntenatalInvestigation: 'AntenatalInvestigation',
+  OpocusFinding: 'OpocusFinding',
+  PreventiveIntervention: 'PreventiveIntervention',
   BirthEvent: 'BirthEvent',
   NewbornOutcome: 'NewbornOutcome',
   BirthReport: 'BirthReport',
@@ -438,6 +441,74 @@ export const AncContactScalarFieldEnum = {
 } as const
 
 export type AncContactScalarFieldEnum = (typeof AncContactScalarFieldEnum)[keyof typeof AncContactScalarFieldEnum]
+
+
+export const AntenatalInvestigationScalarFieldEnum = {
+  id: 'id',
+  entryId: 'entryId',
+  pregnancyId: 'pregnancyId',
+  isCurrent: 'isCurrent',
+  investigationType: 'investigationType',
+  datePerformed: 'datePerformed',
+  resultValue: 'resultValue',
+  resultUnit: 'resultUnit',
+  resultStatus: 'resultStatus',
+  facilityOrLab: 'facilityOrLab',
+  contactNumber: 'contactNumber',
+  followUpAction: 'followUpAction',
+  notes: 'notes'
+} as const
+
+export type AntenatalInvestigationScalarFieldEnum = (typeof AntenatalInvestigationScalarFieldEnum)[keyof typeof AntenatalInvestigationScalarFieldEnum]
+
+
+export const OpocusFindingScalarFieldEnum = {
+  id: 'id',
+  entryId: 'entryId',
+  pregnancyId: 'pregnancyId',
+  isCurrent: 'isCurrent',
+  trimester: 'trimester',
+  examDate: 'examDate',
+  contactNumber: 'contactNumber',
+  singleFetusNormal: 'singleFetusNormal',
+  fetusCount: 'fetusCount',
+  placentaFundalNormal: 'placentaFundalNormal',
+  placentaLocation: 'placentaLocation',
+  presentationCephalicNormal: 'presentationCephalicNormal',
+  fetalPresentation: 'fetalPresentation',
+  lieLongitudinalNormal: 'lieLongitudinalNormal',
+  fetalLie: 'fetalLie',
+  sdvpNormal: 'sdvpNormal',
+  sdvpCm: 'sdvpCm',
+  fhrNormal: 'fhrNormal',
+  fhrBpm: 'fhrBpm',
+  biometricsCorrelateNormal: 'biometricsCorrelateNormal',
+  followUpCare: 'followUpCare',
+  notes: 'notes'
+} as const
+
+export type OpocusFindingScalarFieldEnum = (typeof OpocusFindingScalarFieldEnum)[keyof typeof OpocusFindingScalarFieldEnum]
+
+
+export const PreventiveInterventionScalarFieldEnum = {
+  id: 'id',
+  entryId: 'entryId',
+  pregnancyId: 'pregnancyId',
+  isCurrent: 'isCurrent',
+  category: 'category',
+  itemName: 'itemName',
+  doseNumber: 'doseNumber',
+  contactNumber: 'contactNumber',
+  gestationWeeks: 'gestationWeeks',
+  quantityDispensed: 'quantityDispensed',
+  dosageInstructions: 'dosageInstructions',
+  dateGiven: 'dateGiven',
+  nextDueDate: 'nextDueDate',
+  continued: 'continued',
+  adherenceNotes: 'adherenceNotes'
+} as const
+
+export type PreventiveInterventionScalarFieldEnum = (typeof PreventiveInterventionScalarFieldEnum)[keyof typeof PreventiveInterventionScalarFieldEnum]
 
 
 export const BirthEventScalarFieldEnum = {

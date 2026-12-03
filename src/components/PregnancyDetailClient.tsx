@@ -14,6 +14,7 @@ import {
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { type FormEvent, useState } from "react";
+import { AntenatalInvestigationsSection } from "@/components/AntenatalInvestigationsSection";
 import {
   ClinicCorrectionRequestControl,
   ProvenancePills,
@@ -21,6 +22,8 @@ import {
 import { MaternalBookingProfileSummaryCard } from "@/components/MaternalBookingProfileSection";
 import { MaternalWeightPlot } from "@/components/MaternalWeightPlot";
 import type { SerializedObstetricSummary } from "@/components/MotherObstetricForm";
+import { OpocusFindingsSection } from "@/components/OpocusFindingsSection";
+import { PreventiveInterventionsSection } from "@/components/PreventiveInterventionsSection";
 import type {
   BirthOutcome,
   ChildSex,
@@ -34,7 +37,10 @@ import {
   DANGER_SIGN_CODES,
   DANGER_SIGN_LABELS,
   type DangerSignsMap,
+  type SerializedAntenatalInvestigation,
   type SerializedMaternalBookingProfile,
+  type SerializedOpocusFinding,
+  type SerializedPreventiveIntervention,
   URINALYSIS_FINDING_LABELS,
   type UrinalysisFindingCode,
 } from "@/lib/anc-handbook";
@@ -137,6 +143,9 @@ interface PregnancyDetailClientProps {
   maternalBookingProfiles?: ReadonlyArray<SerializedMaternalBookingProfile>;
   datingEntries: ReadonlyArray<SerializedDatingEntry>;
   ancContacts: ReadonlyArray<SerializedAncContact>;
+  antenatalInvestigations?: ReadonlyArray<SerializedAntenatalInvestigation>;
+  opocusFindings?: ReadonlyArray<SerializedOpocusFinding>;
+  preventiveInterventions?: ReadonlyArray<SerializedPreventiveIntervention>;
   birthInfo: SerializedBirthInfo | null;
   obstetricSummary?: SerializedObstetricSummary | null;
 }
@@ -154,6 +163,9 @@ export function PregnancyDetailClient({
   maternalBookingProfiles = [],
   datingEntries,
   ancContacts,
+  antenatalInvestigations = [],
+  opocusFindings = [],
+  preventiveInterventions = [],
   birthInfo,
   obstetricSummary = null,
 }: PregnancyDetailClientProps) {
@@ -1723,6 +1735,30 @@ export function PregnancyDetailClient({
           </div>
         ) : null}
       </section>
+
+      {/* Antenatal Investigations & Screening (Read-only Clinic Record) */}
+      <AntenatalInvestigationsSection
+        mode="mother"
+        pregnancyId={pregnancy.id}
+        items={antenatalInvestigations}
+        onNotice={(msg) => setStatusNotice(msg)}
+      />
+
+      {/* O-POCUS Ultrasound Findings (Read-only Clinic Record) */}
+      <OpocusFindingsSection
+        mode="mother"
+        pregnancyId={pregnancy.id}
+        items={opocusFindings}
+        onNotice={(msg) => setStatusNotice(msg)}
+      />
+
+      {/* Preventive Services & IFAS (Read-only Clinic Record) */}
+      <PreventiveInterventionsSection
+        mode="mother"
+        pregnancyId={pregnancy.id}
+        items={preventiveInterventions}
+        onNotice={(msg) => setStatusNotice(msg)}
+      />
 
       {/* End Pregnancy Record (Two-Step Confirmation) */}
       {isActive ? (
