@@ -14,6 +14,14 @@ import {
 } from "@/lib/child";
 import { todayInNairobi } from "@/lib/clock";
 import {
+  type ChildGeneralCondition,
+  type PostnatalVisitTiming,
+  parsePretermSupplements,
+  type SerializedChildPostnatalVisit,
+  type SickleCellResult,
+  type UmbilicalCordStatus,
+} from "@/lib/phase3-handbook";
+import {
   deriveVerificationStatus,
   formatDateOnly,
   isValidUuid,
@@ -99,6 +107,28 @@ export default async function ChildDetailPage({
       },
       growthMeasurements: {
         orderBy: [{ measuredDate: "asc" }, { entry: { entryTimestamp: "asc" } }],
+        include: {
+          entry: {
+            include: {
+              authorUser: {
+                select: {
+                  email: true,
+                  mother: { select: { fullName: true } },
+                  clinicStaffIdentity: { select: { fullName: true } },
+                  clinicFacility: { select: { name: true } },
+                },
+              },
+              creatingClinic: { select: { name: true } },
+              verificationEvent: {
+                include: { verifierStaff: { select: { fullName: true } } },
+              },
+            },
+          },
+        },
+      },
+      // NEVER include exposedInfantEids in general child overview
+      childPostnatalVisits: {
+        orderBy: [{ visitDate: "desc" }, { entry: { entryTimestamp: "desc" } }],
         include: {
           entry: {
             include: {
@@ -224,6 +254,54 @@ export default async function ChildDetailPage({
     },
   );
 
+  const childPostnatalVisits: SerializedChildPostnatalVisit[] =
+    child.childPostnatalVisits.map((v) => ({
+      id: v.id,
+      entryId: v.entryId,
+      childId: v.childId,
+      isCurrent: v.isCurrent,
+      visitTiming: v.visitTiming as PostnatalVisitTiming,
+      visitDate: formatDateOnly(v.visitDate),
+      generalCondition:
+        (v.generalCondition as ChildGeneralCondition | null) ?? null,
+      temperatureC: v.temperatureC !== null ? Number(v.temperatureC) : null,
+      respiratoryRate: v.respiratoryRate,
+      oxygenSaturationPct: v.oxygenSaturationPct,
+      pallorPresent: v.pallorPresent,
+      jaundicePresent: v.jaundicePresent,
+      dehydrationPresent: v.dehydrationPresent,
+      wetDiapersPerDay: v.wetDiapersPerDay,
+      exclusiveBreastfeeding: v.exclusiveBreastfeeding,
+      bfPositioningCorrect: v.bfPositioningCorrect,
+      bfAttachmentGood: v.bfAttachmentGood,
+      unableToBreastfeed: v.unableToBreastfeed,
+      otherFeedsBefore6Mo: v.otherFeedsBefore6Mo,
+      umbilicalCordStatus:
+        (v.umbilicalCordStatus as UmbilicalCordStatus | null) ?? null,
+      sleepProblems: v.sleepProblems,
+      irritable: v.irritable,
+      lethargy: v.lethargy,
+      immunizationStarted: v.immunizationStarted,
+      pretermSupplements: parsePretermSupplements(v.pretermSupplements),
+      sickleCellScreening:
+        (v.sickleCellScreening as SickleCellResult | null) ?? null,
+      clinicalNotes: v.clinicalNotes,
+      nextVisitDate: v.nextVisitDate ? formatDateOnly(v.nextVisitDate) : null,
+      origin: v.entry.origin,
+      creatingClinicId: v.entry.creatingClinicId,
+      authorName: resolveAuthorName(v.entry.authorUser),
+      clinicName: v.entry.creatingClinic?.name ?? null,
+      verificationStatus: deriveVerificationStatus(
+        v.entry.origin,
+        v.entry.verificationEvent !== null,
+      ),
+      verifiedBy: v.entry.verificationEvent?.verifierStaff.fullName ?? null,
+      verifiedAt: v.entry.verificationEvent?.verifiedAt.toISOString() ?? null,
+      predecessorEntryId: v.entry.predecessorEntryId,
+      correctionReason: v.entry.correctionReason,
+      entryTimestamp: v.entry.entryTimestamp.toISOString(),
+    }));
+
   return (
     <MotherShell activeTab="journey">
       <ChildDetailClient
@@ -231,6 +309,7 @@ export default async function ChildDetailPage({
         lifecycleHistory={lifecycleHistory}
         immunizations={immunizations}
         growthMeasurements={growthMeasurements}
+        childPostnatalVisits={childPostnatalVisits}
       />
     </MotherShell>
   );

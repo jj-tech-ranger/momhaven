@@ -22,6 +22,8 @@ import {
   useRef,
   useState,
 } from "react";
+import { ChildPostnatalSection } from "@/components/ChildPostnatalSection";
+import { ClinicSensitiveChildEidSection } from "@/components/ClinicSensitiveChildEidSection";
 import { GrowthPlot, type GrowthPlotPoint } from "@/components/GrowthPlot";
 import type {
   ChildSex,
@@ -33,6 +35,7 @@ import type {
   UserRole,
 } from "@/generated/prisma/client";
 import { en } from "@/lib/i18n";
+import type { SerializedChildPostnatalVisit } from "@/lib/phase3-handbook";
 import type { VerificationStatus } from "@/lib/pregnancy";
 
 interface ClinicChildImmunization {
@@ -117,6 +120,7 @@ interface ClinicChildData {
   lifecycleHistory: ClinicChildLifecycle[];
   immunizations: ClinicChildImmunization[];
   growthMeasurements: ClinicChildGrowth[];
+  childPostnatalVisits?: SerializedChildPostnatalVisit[];
   correctionRequests: ClinicChildCorrectionRequest[];
 }
 
@@ -239,6 +243,10 @@ export function ClinicChildClient({
   const [errorStatus, setErrorStatus] = useState<403 | 500 | null>(null);
   const [statusNotice, setStatusNotice] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
+  const [phase3CorrectTarget, setPhase3CorrectTarget] = useState<{
+    entryId: string;
+    requestId: string | null;
+  } | null>(null);
 
   // Add immunization form
   const [showAddImm, setShowAddImm] = useState(false);
@@ -423,6 +431,20 @@ export function ClinicChildClient({
               );
               if (lc) {
                 openLifecycleCorrection(lc, initialRequestId);
+              } else if (
+                (fetched.childPostnatalVisits ?? []).some(
+                  (v) => v.entryId === initialCorrectEntryId,
+                ) ||
+                fetched.correctionRequests.some(
+                  (r) =>
+                    r.targetEntryId === initialCorrectEntryId &&
+                    r.targetRecordType === "EXPOSED_INFANT_EID",
+                )
+              ) {
+                setPhase3CorrectTarget({
+                  entryId: initialCorrectEntryId,
+                  requestId: initialRequestId ?? null,
+                });
               }
             }
           }
@@ -723,12 +745,17 @@ export function ClinicChildClient({
   const isTrackingEnded = data.child.effectiveState === "TRACKING_ENDED";
   const isDeceased = data.child.effectiveState === "DECEASED";
 
+  const childPostnatalVisits = data.childPostnatalVisits ?? [];
+
   const allPredecessors = new Set<string>([
     ...data.immunizations.flatMap((i) =>
       i.predecessorEntryId ? [i.predecessorEntryId] : [],
     ),
     ...data.growthMeasurements.flatMap((g) =>
       g.predecessorEntryId ? [g.predecessorEntryId] : [],
+    ),
+    ...childPostnatalVisits.flatMap((v) =>
+      v.predecessorEntryId ? [v.predecessorEntryId] : [],
     ),
   ]);
 
@@ -963,7 +990,21 @@ export function ClinicChildClient({
                       const lc = data.lifecycleHistory.find(
                         (x) => x.entryId === req.targetEntryId,
                       );
-                      if (lc) openLifecycleCorrection(lc, req.id);
+                      if (lc) {
+                        openLifecycleCorrection(lc, req.id);
+                        return;
+                      }
+                      if (
+                        childPostnatalVisits.some(
+                          (x) => x.entryId === req.targetEntryId,
+                        ) ||
+                        req.targetRecordType === "EXPOSED_INFANT_EID"
+                      ) {
+                        setPhase3CorrectTarget({
+                          entryId: req.targetEntryId,
+                          requestId: req.id,
+                        });
+                      }
                     }}
                     className="inline-flex min-h-9 items-center gap-1.5 rounded-full bg-[var(--brand-purple)] px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-[var(--brand-royal)]"
                   >
@@ -2003,6 +2044,41 @@ export function ClinicChildClient({
           </div>
         ) : null}
       </section>
+
+      {/* Baby Postnatal Care (MOH216 Pages 24-25) */}
+      <ChildPostnatalSection
+        mode="clinic"
+        childId={childId}
+        items={childPostnatalVisits}
+        isActive={isActive}
+        canWrite={canWrite}
+        clinicId={clinicId}
+        isDesignatedVerifier={isDesignatedVerifier}
+        allPredecessors={allPredecessors}
+        verifyingEntryId={verifyingEntryId}
+        activeCorrectEntryId={phase3CorrectTarget?.entryId ?? null}
+        activeRequestId={phase3CorrectTarget?.requestId ?? null}
+        onClearActiveCorrection={() => setPhase3CorrectTarget(null)}
+        onVerify={(entryId) => void handleVerify(entryId)}
+        onMutated={loadRecord}
+        onNotice={(msg) => setStatusNotice(msg)}
+        onError={(err) => setActionError(err)}
+      />
+
+      {/* Restricted EID / Exposed-Infant Section (HEALTHCARE_WORKER ONLY, Audited) */}
+      {canWrite ? (
+        <ClinicSensitiveChildEidSection
+          childId={childId}
+          clinicId={clinicId}
+          isActive={isActive}
+          isDesignatedVerifier={isDesignatedVerifier}
+          activeCorrectEntryId={phase3CorrectTarget?.entryId ?? null}
+          activeRequestId={phase3CorrectTarget?.requestId ?? null}
+          onClearActiveCorrection={() => setPhase3CorrectTarget(null)}
+          onNotice={(msg) => setStatusNotice(msg)}
+          onError={(err) => setActionError(err)}
+        />
+      ) : null}
     </div>
   );
 }

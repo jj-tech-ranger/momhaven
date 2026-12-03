@@ -75,6 +75,12 @@ export const ModelName = {
   AntenatalInvestigation: 'AntenatalInvestigation',
   OpocusFinding: 'OpocusFinding',
   PreventiveIntervention: 'PreventiveIntervention',
+  SerologyFollowup: 'SerologyFollowup',
+  ExposedInfantEid: 'ExposedInfantEid',
+  ConfidentialIpvAssessment: 'ConfidentialIpvAssessment',
+  DeliveryRecord: 'DeliveryRecord',
+  MaternalPostnatalVisit: 'MaternalPostnatalVisit',
+  ChildPostnatalVisit: 'ChildPostnatalVisit',
   BirthEvent: 'BirthEvent',
   NewbornOutcome: 'NewbornOutcome',
   BirthReport: 'BirthReport',
@@ -509,6 +515,181 @@ export const PreventiveInterventionScalarFieldEnum = {
 } as const
 
 export type PreventiveInterventionScalarFieldEnum = (typeof PreventiveInterventionScalarFieldEnum)[keyof typeof PreventiveInterventionScalarFieldEnum]
+
+
+export const SerologyFollowupScalarFieldEnum = {
+  id: 'id',
+  entryId: 'entryId',
+  pregnancyId: 'pregnancyId',
+  isCurrent: 'isCurrent',
+  timepoint: 'timepoint',
+  testDate: 'testDate',
+  hivResult: 'hivResult',
+  syphilisResult: 'syphilisResult',
+  hepatitisBResult: 'hepatitisBResult',
+  prepEligibilityAssessed: 'prepEligibilityAssessed',
+  dateTestedPositive: 'dateTestedPositive',
+  dateArtInitiated: 'dateArtInitiated',
+  artRegimen: 'artRegimen',
+  viralLoadStage: 'viralLoadStage',
+  viralLoadDate: 'viralLoadDate',
+  viralLoadResult: 'viralLoadResult',
+  infantFeedingCounselled: 'infantFeedingCounselled',
+  exclusiveBfCounselled: 'exclusiveBfCounselled',
+  earlyInitiationCounselled: 'earlyInitiationCounselled',
+  notes: 'notes'
+} as const
+
+export type SerologyFollowupScalarFieldEnum = (typeof SerologyFollowupScalarFieldEnum)[keyof typeof SerologyFollowupScalarFieldEnum]
+
+
+export const ExposedInfantEidScalarFieldEnum = {
+  id: 'id',
+  entryId: 'entryId',
+  childId: 'childId',
+  isCurrent: 'isCurrent',
+  testMilestone: 'testMilestone',
+  sampleDate: 'sampleDate',
+  result: 'result',
+  riskCategory: 'riskCategory',
+  arvProphylaxisRegimen: 'arvProphylaxisRegimen',
+  ctxProphylaxisStarted: 'ctxProphylaxisStarted',
+  hepBBirthDoseGiven: 'hepBBirthDoseGiven',
+  hepBImmunoglobulinGiven: 'hepBImmunoglobulinGiven',
+  notes: 'notes'
+} as const
+
+export type ExposedInfantEidScalarFieldEnum = (typeof ExposedInfantEidScalarFieldEnum)[keyof typeof ExposedInfantEidScalarFieldEnum]
+
+
+export const ConfidentialIpvAssessmentScalarFieldEnum = {
+  id: 'id',
+  entryId: 'entryId',
+  pregnancyId: 'pregnancyId',
+  isCurrent: 'isCurrent',
+  encounterContext: 'encounterContext',
+  contactNumber: 'contactNumber',
+  assessmentDate: 'assessmentDate',
+  screeningDone: 'screeningDone',
+  disclosureStatus: 'disclosureStatus',
+  safetyPlanDiscussed: 'safetyPlanDiscussed',
+  referralOffered: 'referralOffered',
+  referralDetails: 'referralDetails',
+  clinicianNotes: 'clinicianNotes'
+} as const
+
+export type ConfidentialIpvAssessmentScalarFieldEnum = (typeof ConfidentialIpvAssessmentScalarFieldEnum)[keyof typeof ConfidentialIpvAssessmentScalarFieldEnum]
+
+
+export const DeliveryRecordScalarFieldEnum = {
+  id: 'id',
+  entryId: 'entryId',
+  pregnancyId: 'pregnancyId',
+  isCurrent: 'isCurrent',
+  deliveryDate: 'deliveryDate',
+  deliveryTime: 'deliveryTime',
+  gestationWeeks: 'gestationWeeks',
+  termStatus: 'termStatus',
+  placeOfChildbirth: 'placeOfChildbirth',
+  modeOfBirth: 'modeOfBirth',
+  maternalCondition: 'maternalCondition',
+  bpSystolic: 'bpSystolic',
+  bpDiastolic: 'bpDiastolic',
+  pulseBpm: 'pulseBpm',
+  temperatureC: 'temperatureC',
+  complications: 'complications',
+  motherDrugsAdministered: 'motherDrugsAdministered',
+  motherOtherDrugs: 'motherOtherDrugs',
+  postpartumFpGiven: 'postpartumFpGiven',
+  conductedByCadre: 'conductedByCadre',
+  skinToSkinImmediate: 'skinToSkinImmediate',
+  breastfeedingWithin1Hr: 'breastfeedingWithin1Hr',
+  apgar1Min: 'apgar1Min',
+  apgar5Min: 'apgar5Min',
+  apgar10Min: 'apgar10Min',
+  resuscitationDone: 'resuscitationDone',
+  babyDrugsAdministered: 'babyDrugsAdministered',
+  birthLengthCm: 'birthLengthCm',
+  headCircumferenceCm: 'headCircumferenceCm',
+  delayedBathing24Hr: 'delayedBathing24Hr',
+  notes: 'notes'
+} as const
+
+export type DeliveryRecordScalarFieldEnum = (typeof DeliveryRecordScalarFieldEnum)[keyof typeof DeliveryRecordScalarFieldEnum]
+
+
+export const MaternalPostnatalVisitScalarFieldEnum = {
+  id: 'id',
+  entryId: 'entryId',
+  pregnancyId: 'pregnancyId',
+  isCurrent: 'isCurrent',
+  visitTiming: 'visitTiming',
+  visitDate: 'visitDate',
+  bpSystolic: 'bpSystolic',
+  bpDiastolic: 'bpDiastolic',
+  temperatureC: 'temperatureC',
+  pulseBpm: 'pulseBpm',
+  respiratoryRate: 'respiratoryRate',
+  generalCondition: 'generalCondition',
+  breastExam: 'breastExam',
+  csWoundStatus: 'csWoundStatus',
+  sutureLineStatus: 'sutureLineStatus',
+  uterineInvolution: 'uterineInvolution',
+  pelvicExam: 'pelvicExam',
+  episiotomyOrTear: 'episiotomyOrTear',
+  fistulaScreened: 'fistulaScreened',
+  fistulaResult: 'fistulaResult',
+  lochiaNotes: 'lochiaNotes',
+  haemoglobinGdl: 'haemoglobinGdl',
+  fpCounselled: 'fpCounselled',
+  fpMethod: 'fpMethod',
+  cervicalCancerScreened: 'cervicalCancerScreened',
+  cervicalScreeningMethod: 'cervicalScreeningMethod',
+  cervicalScreeningResult: 'cervicalScreeningResult',
+  breastCancerExamResult: 'breastCancerExamResult',
+  groupPncEnrolled: 'groupPncEnrolled',
+  phq2Q1: 'phq2Q1',
+  phq2Q2: 'phq2Q2',
+  phq2Score: 'phq2Score',
+  clinicalNotes: 'clinicalNotes',
+  nextVisitDate: 'nextVisitDate'
+} as const
+
+export type MaternalPostnatalVisitScalarFieldEnum = (typeof MaternalPostnatalVisitScalarFieldEnum)[keyof typeof MaternalPostnatalVisitScalarFieldEnum]
+
+
+export const ChildPostnatalVisitScalarFieldEnum = {
+  id: 'id',
+  entryId: 'entryId',
+  childId: 'childId',
+  isCurrent: 'isCurrent',
+  visitTiming: 'visitTiming',
+  visitDate: 'visitDate',
+  generalCondition: 'generalCondition',
+  temperatureC: 'temperatureC',
+  respiratoryRate: 'respiratoryRate',
+  oxygenSaturationPct: 'oxygenSaturationPct',
+  pallorPresent: 'pallorPresent',
+  jaundicePresent: 'jaundicePresent',
+  dehydrationPresent: 'dehydrationPresent',
+  wetDiapersPerDay: 'wetDiapersPerDay',
+  exclusiveBreastfeeding: 'exclusiveBreastfeeding',
+  bfPositioningCorrect: 'bfPositioningCorrect',
+  bfAttachmentGood: 'bfAttachmentGood',
+  unableToBreastfeed: 'unableToBreastfeed',
+  otherFeedsBefore6Mo: 'otherFeedsBefore6Mo',
+  umbilicalCordStatus: 'umbilicalCordStatus',
+  sleepProblems: 'sleepProblems',
+  irritable: 'irritable',
+  lethargy: 'lethargy',
+  immunizationStarted: 'immunizationStarted',
+  pretermSupplements: 'pretermSupplements',
+  sickleCellScreening: 'sickleCellScreening',
+  clinicalNotes: 'clinicalNotes',
+  nextVisitDate: 'nextVisitDate'
+} as const
+
+export type ChildPostnatalVisitScalarFieldEnum = (typeof ChildPostnatalVisitScalarFieldEnum)[keyof typeof ChildPostnatalVisitScalarFieldEnum]
 
 
 export const BirthEventScalarFieldEnum = {

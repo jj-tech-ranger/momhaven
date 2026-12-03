@@ -4,6 +4,7 @@ import {
   CorrectionRequestState,
   GrantTargetType,
   RecordOrigin,
+  RecordType,
   UserRole,
 } from "@/generated/prisma/client";
 import { jsonError, jsonOk, zodFieldErrors } from "@/lib/api";
@@ -36,7 +37,12 @@ export async function GET(request: Request) {
   }
 
   const rows = await prisma.correctionRequest.findMany({
-    where: { motherId },
+    where: {
+      motherId,
+      targetEntry: {
+        recordType: { not: RecordType.CONFIDENTIAL_IPV_ASSESSMENT },
+      },
+    },
     orderBy: { createdAt: "desc" },
     include: {
       responsibleClinic: { select: { name: true } },
@@ -122,7 +128,7 @@ export async function POST(request: Request) {
     },
   });
 
-  if (!entry) {
+  if (!entry || entry.recordType === RecordType.CONFIDENTIAL_IPV_ASSESSMENT) {
     return jsonError("NOT_FOUND", "This record is not available.", 404);
   }
 

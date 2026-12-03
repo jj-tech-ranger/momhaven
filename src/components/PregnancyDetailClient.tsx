@@ -19,8 +19,10 @@ import {
   ClinicCorrectionRequestControl,
   ProvenancePills,
 } from "@/components/ClinicalProvenanceControls";
+import { DeliveryAndPostnatalSection } from "@/components/DeliveryAndPostnatalSection";
 import { MaternalBookingProfileSummaryCard } from "@/components/MaternalBookingProfileSection";
 import { MaternalWeightPlot } from "@/components/MaternalWeightPlot";
+import { MotherConfidentialSerologyDisclosure } from "@/components/MotherConfidentialSerologyDisclosure";
 import type { SerializedObstetricSummary } from "@/components/MotherObstetricForm";
 import { OpocusFindingsSection } from "@/components/OpocusFindingsSection";
 import { PreventiveInterventionsSection } from "@/components/PreventiveInterventionsSection";
@@ -45,6 +47,10 @@ import {
   type UrinalysisFindingCode,
 } from "@/lib/anc-handbook";
 import { en } from "@/lib/i18n";
+import type {
+  SerializedDeliveryRecord,
+  SerializedMaternalPostnatalVisit,
+} from "@/lib/phase3-handbook";
 import type { GestationalEstimate, VerificationStatus } from "@/lib/pregnancy";
 
 export interface SerializedPregnancyEpisode {
@@ -146,6 +152,8 @@ interface PregnancyDetailClientProps {
   antenatalInvestigations?: ReadonlyArray<SerializedAntenatalInvestigation>;
   opocusFindings?: ReadonlyArray<SerializedOpocusFinding>;
   preventiveInterventions?: ReadonlyArray<SerializedPreventiveIntervention>;
+  deliveryRecords?: ReadonlyArray<SerializedDeliveryRecord>;
+  maternalPostnatalVisits?: ReadonlyArray<SerializedMaternalPostnatalVisit>;
   birthInfo: SerializedBirthInfo | null;
   obstetricSummary?: SerializedObstetricSummary | null;
 }
@@ -166,6 +174,8 @@ export function PregnancyDetailClient({
   antenatalInvestigations = [],
   opocusFindings = [],
   preventiveInterventions = [],
+  deliveryRecords = [],
+  maternalPostnatalVisits = [],
   birthInfo,
   obstetricSummary = null,
 }: PregnancyDetailClientProps) {
@@ -1757,6 +1767,22 @@ export function PregnancyDetailClient({
         mode="mother"
         pregnancyId={pregnancy.id}
         items={preventiveInterventions}
+        onNotice={(msg) => setStatusNotice(msg)}
+      />
+
+      {/* Childbirth / Delivery Record & Maternal Postnatal Care (Read-only Clinic Record) */}
+      <DeliveryAndPostnatalSection
+        mode="mother"
+        pregnancyId={pregnancy.id}
+        deliveryRecords={deliveryRecords}
+        maternalPostnatalVisits={maternalPostnatalVisits}
+        onNotice={(msg) => setStatusNotice(msg)}
+      />
+
+      {/* Confidential Lab & Serology Results (Privacy-shielded opt-in; NEVER includes IPV) */}
+      <MotherConfidentialSerologyDisclosure
+        mode="pregnancy"
+        targetId={pregnancy.id}
         onNotice={(msg) => setStatusNotice(msg)}
       />
 

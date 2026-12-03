@@ -191,6 +191,8 @@ export type ChildProfileWhereInput = {
   lifecycleHistory?: Prisma.ChildLifecycleHistoryListRelationFilter
   immunizationAdministrations?: Prisma.ImmunizationAdministrationListRelationFilter
   growthMeasurements?: Prisma.GrowthMeasurementListRelationFilter
+  exposedInfantEids?: Prisma.ExposedInfantEidListRelationFilter
+  childPostnatalVisits?: Prisma.ChildPostnatalVisitListRelationFilter
 }
 
 export type ChildProfileOrderByWithRelationInput = {
@@ -208,6 +210,8 @@ export type ChildProfileOrderByWithRelationInput = {
   lifecycleHistory?: Prisma.ChildLifecycleHistoryOrderByRelationAggregateInput
   immunizationAdministrations?: Prisma.ImmunizationAdministrationOrderByRelationAggregateInput
   growthMeasurements?: Prisma.GrowthMeasurementOrderByRelationAggregateInput
+  exposedInfantEids?: Prisma.ExposedInfantEidOrderByRelationAggregateInput
+  childPostnatalVisits?: Prisma.ChildPostnatalVisitOrderByRelationAggregateInput
 }
 
 export type ChildProfileWhereUniqueInput = Prisma.AtLeast<{
@@ -228,6 +232,8 @@ export type ChildProfileWhereUniqueInput = Prisma.AtLeast<{
   lifecycleHistory?: Prisma.ChildLifecycleHistoryListRelationFilter
   immunizationAdministrations?: Prisma.ImmunizationAdministrationListRelationFilter
   growthMeasurements?: Prisma.GrowthMeasurementListRelationFilter
+  exposedInfantEids?: Prisma.ExposedInfantEidListRelationFilter
+  childPostnatalVisits?: Prisma.ChildPostnatalVisitListRelationFilter
 }, "id" | "newbornOutcomeId">
 
 export type ChildProfileOrderByWithAggregationInput = {
@@ -265,6 +271,8 @@ export type ChildProfileCreateInput = {
   lifecycleHistory?: Prisma.ChildLifecycleHistoryCreateNestedManyWithoutChildInput
   immunizationAdministrations?: Prisma.ImmunizationAdministrationCreateNestedManyWithoutChildInput
   growthMeasurements?: Prisma.GrowthMeasurementCreateNestedManyWithoutChildInput
+  exposedInfantEids?: Prisma.ExposedInfantEidCreateNestedManyWithoutChildInput
+  childPostnatalVisits?: Prisma.ChildPostnatalVisitCreateNestedManyWithoutChildInput
 }
 
 export type ChildProfileUncheckedCreateInput = {
@@ -280,6 +288,8 @@ export type ChildProfileUncheckedCreateInput = {
   lifecycleHistory?: Prisma.ChildLifecycleHistoryUncheckedCreateNestedManyWithoutChildInput
   immunizationAdministrations?: Prisma.ImmunizationAdministrationUncheckedCreateNestedManyWithoutChildInput
   growthMeasurements?: Prisma.GrowthMeasurementUncheckedCreateNestedManyWithoutChildInput
+  exposedInfantEids?: Prisma.ExposedInfantEidUncheckedCreateNestedManyWithoutChildInput
+  childPostnatalVisits?: Prisma.ChildPostnatalVisitUncheckedCreateNestedManyWithoutChildInput
 }
 
 export type ChildProfileUpdateInput = {
@@ -295,6 +305,8 @@ export type ChildProfileUpdateInput = {
   lifecycleHistory?: Prisma.ChildLifecycleHistoryUpdateManyWithoutChildNestedInput
   immunizationAdministrations?: Prisma.ImmunizationAdministrationUpdateManyWithoutChildNestedInput
   growthMeasurements?: Prisma.GrowthMeasurementUpdateManyWithoutChildNestedInput
+  exposedInfantEids?: Prisma.ExposedInfantEidUpdateManyWithoutChildNestedInput
+  childPostnatalVisits?: Prisma.ChildPostnatalVisitUpdateManyWithoutChildNestedInput
 }
 
 export type ChildProfileUncheckedUpdateInput = {
@@ -310,6 +322,8 @@ export type ChildProfileUncheckedUpdateInput = {
   lifecycleHistory?: Prisma.ChildLifecycleHistoryUncheckedUpdateManyWithoutChildNestedInput
   immunizationAdministrations?: Prisma.ImmunizationAdministrationUncheckedUpdateManyWithoutChildNestedInput
   growthMeasurements?: Prisma.GrowthMeasurementUncheckedUpdateManyWithoutChildNestedInput
+  exposedInfantEids?: Prisma.ExposedInfantEidUncheckedUpdateManyWithoutChildNestedInput
+  childPostnatalVisits?: Prisma.ChildPostnatalVisitUncheckedUpdateManyWithoutChildNestedInput
 }
 
 export type ChildProfileCreateManyInput = {
@@ -349,6 +363,11 @@ export type ChildProfileNullableScalarRelationFilter = {
   isNot?: Prisma.ChildProfileWhereInput | null
 }
 
+export type ChildProfileScalarRelationFilter = {
+  is?: Prisma.ChildProfileWhereInput
+  isNot?: Prisma.ChildProfileWhereInput
+}
+
 export type ChildProfileCountOrderByAggregateInput = {
   id?: Prisma.SortOrder
   motherId?: Prisma.SortOrder
@@ -371,11 +390,6 @@ export type ChildProfileMinOrderByAggregateInput = {
   newbornOutcomeId?: Prisma.SortOrder
   currentState?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
-}
-
-export type ChildProfileScalarRelationFilter = {
-  is?: Prisma.ChildProfileWhereInput
-  isNot?: Prisma.ChildProfileWhereInput
 }
 
 export type ChildProfileCreateNestedManyWithoutMotherInput = {
@@ -434,6 +448,34 @@ export type ChildProfileUpdateOneWithoutRecordAccessGrantsNestedInput = {
   delete?: Prisma.ChildProfileWhereInput | boolean
   connect?: Prisma.ChildProfileWhereUniqueInput
   update?: Prisma.XOR<Prisma.XOR<Prisma.ChildProfileUpdateToOneWithWhereWithoutRecordAccessGrantsInput, Prisma.ChildProfileUpdateWithoutRecordAccessGrantsInput>, Prisma.ChildProfileUncheckedUpdateWithoutRecordAccessGrantsInput>
+}
+
+export type ChildProfileCreateNestedOneWithoutExposedInfantEidsInput = {
+  create?: Prisma.XOR<Prisma.ChildProfileCreateWithoutExposedInfantEidsInput, Prisma.ChildProfileUncheckedCreateWithoutExposedInfantEidsInput>
+  connectOrCreate?: Prisma.ChildProfileCreateOrConnectWithoutExposedInfantEidsInput
+  connect?: Prisma.ChildProfileWhereUniqueInput
+}
+
+export type ChildProfileUpdateOneRequiredWithoutExposedInfantEidsNestedInput = {
+  create?: Prisma.XOR<Prisma.ChildProfileCreateWithoutExposedInfantEidsInput, Prisma.ChildProfileUncheckedCreateWithoutExposedInfantEidsInput>
+  connectOrCreate?: Prisma.ChildProfileCreateOrConnectWithoutExposedInfantEidsInput
+  upsert?: Prisma.ChildProfileUpsertWithoutExposedInfantEidsInput
+  connect?: Prisma.ChildProfileWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.ChildProfileUpdateToOneWithWhereWithoutExposedInfantEidsInput, Prisma.ChildProfileUpdateWithoutExposedInfantEidsInput>, Prisma.ChildProfileUncheckedUpdateWithoutExposedInfantEidsInput>
+}
+
+export type ChildProfileCreateNestedOneWithoutChildPostnatalVisitsInput = {
+  create?: Prisma.XOR<Prisma.ChildProfileCreateWithoutChildPostnatalVisitsInput, Prisma.ChildProfileUncheckedCreateWithoutChildPostnatalVisitsInput>
+  connectOrCreate?: Prisma.ChildProfileCreateOrConnectWithoutChildPostnatalVisitsInput
+  connect?: Prisma.ChildProfileWhereUniqueInput
+}
+
+export type ChildProfileUpdateOneRequiredWithoutChildPostnatalVisitsNestedInput = {
+  create?: Prisma.XOR<Prisma.ChildProfileCreateWithoutChildPostnatalVisitsInput, Prisma.ChildProfileUncheckedCreateWithoutChildPostnatalVisitsInput>
+  connectOrCreate?: Prisma.ChildProfileCreateOrConnectWithoutChildPostnatalVisitsInput
+  upsert?: Prisma.ChildProfileUpsertWithoutChildPostnatalVisitsInput
+  connect?: Prisma.ChildProfileWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.ChildProfileUpdateToOneWithWhereWithoutChildPostnatalVisitsInput, Prisma.ChildProfileUpdateWithoutChildPostnatalVisitsInput>, Prisma.ChildProfileUncheckedUpdateWithoutChildPostnatalVisitsInput>
 }
 
 export type ChildProfileCreateNestedOneWithoutNewbornOutcomeInput = {
@@ -572,6 +614,8 @@ export type ChildProfileCreateWithoutMotherInput = {
   lifecycleHistory?: Prisma.ChildLifecycleHistoryCreateNestedManyWithoutChildInput
   immunizationAdministrations?: Prisma.ImmunizationAdministrationCreateNestedManyWithoutChildInput
   growthMeasurements?: Prisma.GrowthMeasurementCreateNestedManyWithoutChildInput
+  exposedInfantEids?: Prisma.ExposedInfantEidCreateNestedManyWithoutChildInput
+  childPostnatalVisits?: Prisma.ChildPostnatalVisitCreateNestedManyWithoutChildInput
 }
 
 export type ChildProfileUncheckedCreateWithoutMotherInput = {
@@ -586,6 +630,8 @@ export type ChildProfileUncheckedCreateWithoutMotherInput = {
   lifecycleHistory?: Prisma.ChildLifecycleHistoryUncheckedCreateNestedManyWithoutChildInput
   immunizationAdministrations?: Prisma.ImmunizationAdministrationUncheckedCreateNestedManyWithoutChildInput
   growthMeasurements?: Prisma.GrowthMeasurementUncheckedCreateNestedManyWithoutChildInput
+  exposedInfantEids?: Prisma.ExposedInfantEidUncheckedCreateNestedManyWithoutChildInput
+  childPostnatalVisits?: Prisma.ChildPostnatalVisitUncheckedCreateNestedManyWithoutChildInput
 }
 
 export type ChildProfileCreateOrConnectWithoutMotherInput = {
@@ -637,6 +683,8 @@ export type ChildProfileCreateWithoutRecordAccessGrantsInput = {
   lifecycleHistory?: Prisma.ChildLifecycleHistoryCreateNestedManyWithoutChildInput
   immunizationAdministrations?: Prisma.ImmunizationAdministrationCreateNestedManyWithoutChildInput
   growthMeasurements?: Prisma.GrowthMeasurementCreateNestedManyWithoutChildInput
+  exposedInfantEids?: Prisma.ExposedInfantEidCreateNestedManyWithoutChildInput
+  childPostnatalVisits?: Prisma.ChildPostnatalVisitCreateNestedManyWithoutChildInput
 }
 
 export type ChildProfileUncheckedCreateWithoutRecordAccessGrantsInput = {
@@ -651,6 +699,8 @@ export type ChildProfileUncheckedCreateWithoutRecordAccessGrantsInput = {
   lifecycleHistory?: Prisma.ChildLifecycleHistoryUncheckedCreateNestedManyWithoutChildInput
   immunizationAdministrations?: Prisma.ImmunizationAdministrationUncheckedCreateNestedManyWithoutChildInput
   growthMeasurements?: Prisma.GrowthMeasurementUncheckedCreateNestedManyWithoutChildInput
+  exposedInfantEids?: Prisma.ExposedInfantEidUncheckedCreateNestedManyWithoutChildInput
+  childPostnatalVisits?: Prisma.ChildPostnatalVisitUncheckedCreateNestedManyWithoutChildInput
 }
 
 export type ChildProfileCreateOrConnectWithoutRecordAccessGrantsInput = {
@@ -681,6 +731,8 @@ export type ChildProfileUpdateWithoutRecordAccessGrantsInput = {
   lifecycleHistory?: Prisma.ChildLifecycleHistoryUpdateManyWithoutChildNestedInput
   immunizationAdministrations?: Prisma.ImmunizationAdministrationUpdateManyWithoutChildNestedInput
   growthMeasurements?: Prisma.GrowthMeasurementUpdateManyWithoutChildNestedInput
+  exposedInfantEids?: Prisma.ExposedInfantEidUpdateManyWithoutChildNestedInput
+  childPostnatalVisits?: Prisma.ChildPostnatalVisitUpdateManyWithoutChildNestedInput
 }
 
 export type ChildProfileUncheckedUpdateWithoutRecordAccessGrantsInput = {
@@ -695,6 +747,168 @@ export type ChildProfileUncheckedUpdateWithoutRecordAccessGrantsInput = {
   lifecycleHistory?: Prisma.ChildLifecycleHistoryUncheckedUpdateManyWithoutChildNestedInput
   immunizationAdministrations?: Prisma.ImmunizationAdministrationUncheckedUpdateManyWithoutChildNestedInput
   growthMeasurements?: Prisma.GrowthMeasurementUncheckedUpdateManyWithoutChildNestedInput
+  exposedInfantEids?: Prisma.ExposedInfantEidUncheckedUpdateManyWithoutChildNestedInput
+  childPostnatalVisits?: Prisma.ChildPostnatalVisitUncheckedUpdateManyWithoutChildNestedInput
+}
+
+export type ChildProfileCreateWithoutExposedInfantEidsInput = {
+  id?: string
+  currentState?: $Enums.ChildState
+  createdAt?: Date | string
+  mother: Prisma.MotherCreateNestedOneWithoutChildProfilesInput
+  newbornOutcome?: Prisma.NewbornOutcomeCreateNestedOneWithoutChildProfileInput
+  recordAccessGrants?: Prisma.RecordAccessGrantCreateNestedManyWithoutChildInput
+  profileEntries?: Prisma.ChildProfileEntryCreateNestedManyWithoutChildInput
+  matchedDuplicateResolutions?: Prisma.DuplicateChildResolutionCreateNestedManyWithoutMatchedChildInput
+  createdDuplicateResolutions?: Prisma.DuplicateChildResolutionCreateNestedManyWithoutCreatedChildInput
+  lifecycleHistory?: Prisma.ChildLifecycleHistoryCreateNestedManyWithoutChildInput
+  immunizationAdministrations?: Prisma.ImmunizationAdministrationCreateNestedManyWithoutChildInput
+  growthMeasurements?: Prisma.GrowthMeasurementCreateNestedManyWithoutChildInput
+  childPostnatalVisits?: Prisma.ChildPostnatalVisitCreateNestedManyWithoutChildInput
+}
+
+export type ChildProfileUncheckedCreateWithoutExposedInfantEidsInput = {
+  id?: string
+  motherId: string
+  newbornOutcomeId?: string | null
+  currentState?: $Enums.ChildState
+  createdAt?: Date | string
+  recordAccessGrants?: Prisma.RecordAccessGrantUncheckedCreateNestedManyWithoutChildInput
+  profileEntries?: Prisma.ChildProfileEntryUncheckedCreateNestedManyWithoutChildInput
+  matchedDuplicateResolutions?: Prisma.DuplicateChildResolutionUncheckedCreateNestedManyWithoutMatchedChildInput
+  createdDuplicateResolutions?: Prisma.DuplicateChildResolutionUncheckedCreateNestedManyWithoutCreatedChildInput
+  lifecycleHistory?: Prisma.ChildLifecycleHistoryUncheckedCreateNestedManyWithoutChildInput
+  immunizationAdministrations?: Prisma.ImmunizationAdministrationUncheckedCreateNestedManyWithoutChildInput
+  growthMeasurements?: Prisma.GrowthMeasurementUncheckedCreateNestedManyWithoutChildInput
+  childPostnatalVisits?: Prisma.ChildPostnatalVisitUncheckedCreateNestedManyWithoutChildInput
+}
+
+export type ChildProfileCreateOrConnectWithoutExposedInfantEidsInput = {
+  where: Prisma.ChildProfileWhereUniqueInput
+  create: Prisma.XOR<Prisma.ChildProfileCreateWithoutExposedInfantEidsInput, Prisma.ChildProfileUncheckedCreateWithoutExposedInfantEidsInput>
+}
+
+export type ChildProfileUpsertWithoutExposedInfantEidsInput = {
+  update: Prisma.XOR<Prisma.ChildProfileUpdateWithoutExposedInfantEidsInput, Prisma.ChildProfileUncheckedUpdateWithoutExposedInfantEidsInput>
+  create: Prisma.XOR<Prisma.ChildProfileCreateWithoutExposedInfantEidsInput, Prisma.ChildProfileUncheckedCreateWithoutExposedInfantEidsInput>
+  where?: Prisma.ChildProfileWhereInput
+}
+
+export type ChildProfileUpdateToOneWithWhereWithoutExposedInfantEidsInput = {
+  where?: Prisma.ChildProfileWhereInput
+  data: Prisma.XOR<Prisma.ChildProfileUpdateWithoutExposedInfantEidsInput, Prisma.ChildProfileUncheckedUpdateWithoutExposedInfantEidsInput>
+}
+
+export type ChildProfileUpdateWithoutExposedInfantEidsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  currentState?: Prisma.EnumChildStateFieldUpdateOperationsInput | $Enums.ChildState
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  mother?: Prisma.MotherUpdateOneRequiredWithoutChildProfilesNestedInput
+  newbornOutcome?: Prisma.NewbornOutcomeUpdateOneWithoutChildProfileNestedInput
+  recordAccessGrants?: Prisma.RecordAccessGrantUpdateManyWithoutChildNestedInput
+  profileEntries?: Prisma.ChildProfileEntryUpdateManyWithoutChildNestedInput
+  matchedDuplicateResolutions?: Prisma.DuplicateChildResolutionUpdateManyWithoutMatchedChildNestedInput
+  createdDuplicateResolutions?: Prisma.DuplicateChildResolutionUpdateManyWithoutCreatedChildNestedInput
+  lifecycleHistory?: Prisma.ChildLifecycleHistoryUpdateManyWithoutChildNestedInput
+  immunizationAdministrations?: Prisma.ImmunizationAdministrationUpdateManyWithoutChildNestedInput
+  growthMeasurements?: Prisma.GrowthMeasurementUpdateManyWithoutChildNestedInput
+  childPostnatalVisits?: Prisma.ChildPostnatalVisitUpdateManyWithoutChildNestedInput
+}
+
+export type ChildProfileUncheckedUpdateWithoutExposedInfantEidsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  motherId?: Prisma.StringFieldUpdateOperationsInput | string
+  newbornOutcomeId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  currentState?: Prisma.EnumChildStateFieldUpdateOperationsInput | $Enums.ChildState
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  recordAccessGrants?: Prisma.RecordAccessGrantUncheckedUpdateManyWithoutChildNestedInput
+  profileEntries?: Prisma.ChildProfileEntryUncheckedUpdateManyWithoutChildNestedInput
+  matchedDuplicateResolutions?: Prisma.DuplicateChildResolutionUncheckedUpdateManyWithoutMatchedChildNestedInput
+  createdDuplicateResolutions?: Prisma.DuplicateChildResolutionUncheckedUpdateManyWithoutCreatedChildNestedInput
+  lifecycleHistory?: Prisma.ChildLifecycleHistoryUncheckedUpdateManyWithoutChildNestedInput
+  immunizationAdministrations?: Prisma.ImmunizationAdministrationUncheckedUpdateManyWithoutChildNestedInput
+  growthMeasurements?: Prisma.GrowthMeasurementUncheckedUpdateManyWithoutChildNestedInput
+  childPostnatalVisits?: Prisma.ChildPostnatalVisitUncheckedUpdateManyWithoutChildNestedInput
+}
+
+export type ChildProfileCreateWithoutChildPostnatalVisitsInput = {
+  id?: string
+  currentState?: $Enums.ChildState
+  createdAt?: Date | string
+  mother: Prisma.MotherCreateNestedOneWithoutChildProfilesInput
+  newbornOutcome?: Prisma.NewbornOutcomeCreateNestedOneWithoutChildProfileInput
+  recordAccessGrants?: Prisma.RecordAccessGrantCreateNestedManyWithoutChildInput
+  profileEntries?: Prisma.ChildProfileEntryCreateNestedManyWithoutChildInput
+  matchedDuplicateResolutions?: Prisma.DuplicateChildResolutionCreateNestedManyWithoutMatchedChildInput
+  createdDuplicateResolutions?: Prisma.DuplicateChildResolutionCreateNestedManyWithoutCreatedChildInput
+  lifecycleHistory?: Prisma.ChildLifecycleHistoryCreateNestedManyWithoutChildInput
+  immunizationAdministrations?: Prisma.ImmunizationAdministrationCreateNestedManyWithoutChildInput
+  growthMeasurements?: Prisma.GrowthMeasurementCreateNestedManyWithoutChildInput
+  exposedInfantEids?: Prisma.ExposedInfantEidCreateNestedManyWithoutChildInput
+}
+
+export type ChildProfileUncheckedCreateWithoutChildPostnatalVisitsInput = {
+  id?: string
+  motherId: string
+  newbornOutcomeId?: string | null
+  currentState?: $Enums.ChildState
+  createdAt?: Date | string
+  recordAccessGrants?: Prisma.RecordAccessGrantUncheckedCreateNestedManyWithoutChildInput
+  profileEntries?: Prisma.ChildProfileEntryUncheckedCreateNestedManyWithoutChildInput
+  matchedDuplicateResolutions?: Prisma.DuplicateChildResolutionUncheckedCreateNestedManyWithoutMatchedChildInput
+  createdDuplicateResolutions?: Prisma.DuplicateChildResolutionUncheckedCreateNestedManyWithoutCreatedChildInput
+  lifecycleHistory?: Prisma.ChildLifecycleHistoryUncheckedCreateNestedManyWithoutChildInput
+  immunizationAdministrations?: Prisma.ImmunizationAdministrationUncheckedCreateNestedManyWithoutChildInput
+  growthMeasurements?: Prisma.GrowthMeasurementUncheckedCreateNestedManyWithoutChildInput
+  exposedInfantEids?: Prisma.ExposedInfantEidUncheckedCreateNestedManyWithoutChildInput
+}
+
+export type ChildProfileCreateOrConnectWithoutChildPostnatalVisitsInput = {
+  where: Prisma.ChildProfileWhereUniqueInput
+  create: Prisma.XOR<Prisma.ChildProfileCreateWithoutChildPostnatalVisitsInput, Prisma.ChildProfileUncheckedCreateWithoutChildPostnatalVisitsInput>
+}
+
+export type ChildProfileUpsertWithoutChildPostnatalVisitsInput = {
+  update: Prisma.XOR<Prisma.ChildProfileUpdateWithoutChildPostnatalVisitsInput, Prisma.ChildProfileUncheckedUpdateWithoutChildPostnatalVisitsInput>
+  create: Prisma.XOR<Prisma.ChildProfileCreateWithoutChildPostnatalVisitsInput, Prisma.ChildProfileUncheckedCreateWithoutChildPostnatalVisitsInput>
+  where?: Prisma.ChildProfileWhereInput
+}
+
+export type ChildProfileUpdateToOneWithWhereWithoutChildPostnatalVisitsInput = {
+  where?: Prisma.ChildProfileWhereInput
+  data: Prisma.XOR<Prisma.ChildProfileUpdateWithoutChildPostnatalVisitsInput, Prisma.ChildProfileUncheckedUpdateWithoutChildPostnatalVisitsInput>
+}
+
+export type ChildProfileUpdateWithoutChildPostnatalVisitsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  currentState?: Prisma.EnumChildStateFieldUpdateOperationsInput | $Enums.ChildState
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  mother?: Prisma.MotherUpdateOneRequiredWithoutChildProfilesNestedInput
+  newbornOutcome?: Prisma.NewbornOutcomeUpdateOneWithoutChildProfileNestedInput
+  recordAccessGrants?: Prisma.RecordAccessGrantUpdateManyWithoutChildNestedInput
+  profileEntries?: Prisma.ChildProfileEntryUpdateManyWithoutChildNestedInput
+  matchedDuplicateResolutions?: Prisma.DuplicateChildResolutionUpdateManyWithoutMatchedChildNestedInput
+  createdDuplicateResolutions?: Prisma.DuplicateChildResolutionUpdateManyWithoutCreatedChildNestedInput
+  lifecycleHistory?: Prisma.ChildLifecycleHistoryUpdateManyWithoutChildNestedInput
+  immunizationAdministrations?: Prisma.ImmunizationAdministrationUpdateManyWithoutChildNestedInput
+  growthMeasurements?: Prisma.GrowthMeasurementUpdateManyWithoutChildNestedInput
+  exposedInfantEids?: Prisma.ExposedInfantEidUpdateManyWithoutChildNestedInput
+}
+
+export type ChildProfileUncheckedUpdateWithoutChildPostnatalVisitsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  motherId?: Prisma.StringFieldUpdateOperationsInput | string
+  newbornOutcomeId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  currentState?: Prisma.EnumChildStateFieldUpdateOperationsInput | $Enums.ChildState
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  recordAccessGrants?: Prisma.RecordAccessGrantUncheckedUpdateManyWithoutChildNestedInput
+  profileEntries?: Prisma.ChildProfileEntryUncheckedUpdateManyWithoutChildNestedInput
+  matchedDuplicateResolutions?: Prisma.DuplicateChildResolutionUncheckedUpdateManyWithoutMatchedChildNestedInput
+  createdDuplicateResolutions?: Prisma.DuplicateChildResolutionUncheckedUpdateManyWithoutCreatedChildNestedInput
+  lifecycleHistory?: Prisma.ChildLifecycleHistoryUncheckedUpdateManyWithoutChildNestedInput
+  immunizationAdministrations?: Prisma.ImmunizationAdministrationUncheckedUpdateManyWithoutChildNestedInput
+  growthMeasurements?: Prisma.GrowthMeasurementUncheckedUpdateManyWithoutChildNestedInput
+  exposedInfantEids?: Prisma.ExposedInfantEidUncheckedUpdateManyWithoutChildNestedInput
 }
 
 export type ChildProfileCreateWithoutNewbornOutcomeInput = {
@@ -709,6 +923,8 @@ export type ChildProfileCreateWithoutNewbornOutcomeInput = {
   lifecycleHistory?: Prisma.ChildLifecycleHistoryCreateNestedManyWithoutChildInput
   immunizationAdministrations?: Prisma.ImmunizationAdministrationCreateNestedManyWithoutChildInput
   growthMeasurements?: Prisma.GrowthMeasurementCreateNestedManyWithoutChildInput
+  exposedInfantEids?: Prisma.ExposedInfantEidCreateNestedManyWithoutChildInput
+  childPostnatalVisits?: Prisma.ChildPostnatalVisitCreateNestedManyWithoutChildInput
 }
 
 export type ChildProfileUncheckedCreateWithoutNewbornOutcomeInput = {
@@ -723,6 +939,8 @@ export type ChildProfileUncheckedCreateWithoutNewbornOutcomeInput = {
   lifecycleHistory?: Prisma.ChildLifecycleHistoryUncheckedCreateNestedManyWithoutChildInput
   immunizationAdministrations?: Prisma.ImmunizationAdministrationUncheckedCreateNestedManyWithoutChildInput
   growthMeasurements?: Prisma.GrowthMeasurementUncheckedCreateNestedManyWithoutChildInput
+  exposedInfantEids?: Prisma.ExposedInfantEidUncheckedCreateNestedManyWithoutChildInput
+  childPostnatalVisits?: Prisma.ChildPostnatalVisitUncheckedCreateNestedManyWithoutChildInput
 }
 
 export type ChildProfileCreateOrConnectWithoutNewbornOutcomeInput = {
@@ -753,6 +971,8 @@ export type ChildProfileUpdateWithoutNewbornOutcomeInput = {
   lifecycleHistory?: Prisma.ChildLifecycleHistoryUpdateManyWithoutChildNestedInput
   immunizationAdministrations?: Prisma.ImmunizationAdministrationUpdateManyWithoutChildNestedInput
   growthMeasurements?: Prisma.GrowthMeasurementUpdateManyWithoutChildNestedInput
+  exposedInfantEids?: Prisma.ExposedInfantEidUpdateManyWithoutChildNestedInput
+  childPostnatalVisits?: Prisma.ChildPostnatalVisitUpdateManyWithoutChildNestedInput
 }
 
 export type ChildProfileUncheckedUpdateWithoutNewbornOutcomeInput = {
@@ -767,6 +987,8 @@ export type ChildProfileUncheckedUpdateWithoutNewbornOutcomeInput = {
   lifecycleHistory?: Prisma.ChildLifecycleHistoryUncheckedUpdateManyWithoutChildNestedInput
   immunizationAdministrations?: Prisma.ImmunizationAdministrationUncheckedUpdateManyWithoutChildNestedInput
   growthMeasurements?: Prisma.GrowthMeasurementUncheckedUpdateManyWithoutChildNestedInput
+  exposedInfantEids?: Prisma.ExposedInfantEidUncheckedUpdateManyWithoutChildNestedInput
+  childPostnatalVisits?: Prisma.ChildPostnatalVisitUncheckedUpdateManyWithoutChildNestedInput
 }
 
 export type ChildProfileCreateWithoutProfileEntriesInput = {
@@ -781,6 +1003,8 @@ export type ChildProfileCreateWithoutProfileEntriesInput = {
   lifecycleHistory?: Prisma.ChildLifecycleHistoryCreateNestedManyWithoutChildInput
   immunizationAdministrations?: Prisma.ImmunizationAdministrationCreateNestedManyWithoutChildInput
   growthMeasurements?: Prisma.GrowthMeasurementCreateNestedManyWithoutChildInput
+  exposedInfantEids?: Prisma.ExposedInfantEidCreateNestedManyWithoutChildInput
+  childPostnatalVisits?: Prisma.ChildPostnatalVisitCreateNestedManyWithoutChildInput
 }
 
 export type ChildProfileUncheckedCreateWithoutProfileEntriesInput = {
@@ -795,6 +1019,8 @@ export type ChildProfileUncheckedCreateWithoutProfileEntriesInput = {
   lifecycleHistory?: Prisma.ChildLifecycleHistoryUncheckedCreateNestedManyWithoutChildInput
   immunizationAdministrations?: Prisma.ImmunizationAdministrationUncheckedCreateNestedManyWithoutChildInput
   growthMeasurements?: Prisma.GrowthMeasurementUncheckedCreateNestedManyWithoutChildInput
+  exposedInfantEids?: Prisma.ExposedInfantEidUncheckedCreateNestedManyWithoutChildInput
+  childPostnatalVisits?: Prisma.ChildPostnatalVisitUncheckedCreateNestedManyWithoutChildInput
 }
 
 export type ChildProfileCreateOrConnectWithoutProfileEntriesInput = {
@@ -825,6 +1051,8 @@ export type ChildProfileUpdateWithoutProfileEntriesInput = {
   lifecycleHistory?: Prisma.ChildLifecycleHistoryUpdateManyWithoutChildNestedInput
   immunizationAdministrations?: Prisma.ImmunizationAdministrationUpdateManyWithoutChildNestedInput
   growthMeasurements?: Prisma.GrowthMeasurementUpdateManyWithoutChildNestedInput
+  exposedInfantEids?: Prisma.ExposedInfantEidUpdateManyWithoutChildNestedInput
+  childPostnatalVisits?: Prisma.ChildPostnatalVisitUpdateManyWithoutChildNestedInput
 }
 
 export type ChildProfileUncheckedUpdateWithoutProfileEntriesInput = {
@@ -839,6 +1067,8 @@ export type ChildProfileUncheckedUpdateWithoutProfileEntriesInput = {
   lifecycleHistory?: Prisma.ChildLifecycleHistoryUncheckedUpdateManyWithoutChildNestedInput
   immunizationAdministrations?: Prisma.ImmunizationAdministrationUncheckedUpdateManyWithoutChildNestedInput
   growthMeasurements?: Prisma.GrowthMeasurementUncheckedUpdateManyWithoutChildNestedInput
+  exposedInfantEids?: Prisma.ExposedInfantEidUncheckedUpdateManyWithoutChildNestedInput
+  childPostnatalVisits?: Prisma.ChildPostnatalVisitUncheckedUpdateManyWithoutChildNestedInput
 }
 
 export type ChildProfileCreateWithoutMatchedDuplicateResolutionsInput = {
@@ -853,6 +1083,8 @@ export type ChildProfileCreateWithoutMatchedDuplicateResolutionsInput = {
   lifecycleHistory?: Prisma.ChildLifecycleHistoryCreateNestedManyWithoutChildInput
   immunizationAdministrations?: Prisma.ImmunizationAdministrationCreateNestedManyWithoutChildInput
   growthMeasurements?: Prisma.GrowthMeasurementCreateNestedManyWithoutChildInput
+  exposedInfantEids?: Prisma.ExposedInfantEidCreateNestedManyWithoutChildInput
+  childPostnatalVisits?: Prisma.ChildPostnatalVisitCreateNestedManyWithoutChildInput
 }
 
 export type ChildProfileUncheckedCreateWithoutMatchedDuplicateResolutionsInput = {
@@ -867,6 +1099,8 @@ export type ChildProfileUncheckedCreateWithoutMatchedDuplicateResolutionsInput =
   lifecycleHistory?: Prisma.ChildLifecycleHistoryUncheckedCreateNestedManyWithoutChildInput
   immunizationAdministrations?: Prisma.ImmunizationAdministrationUncheckedCreateNestedManyWithoutChildInput
   growthMeasurements?: Prisma.GrowthMeasurementUncheckedCreateNestedManyWithoutChildInput
+  exposedInfantEids?: Prisma.ExposedInfantEidUncheckedCreateNestedManyWithoutChildInput
+  childPostnatalVisits?: Prisma.ChildPostnatalVisitUncheckedCreateNestedManyWithoutChildInput
 }
 
 export type ChildProfileCreateOrConnectWithoutMatchedDuplicateResolutionsInput = {
@@ -886,6 +1120,8 @@ export type ChildProfileCreateWithoutCreatedDuplicateResolutionsInput = {
   lifecycleHistory?: Prisma.ChildLifecycleHistoryCreateNestedManyWithoutChildInput
   immunizationAdministrations?: Prisma.ImmunizationAdministrationCreateNestedManyWithoutChildInput
   growthMeasurements?: Prisma.GrowthMeasurementCreateNestedManyWithoutChildInput
+  exposedInfantEids?: Prisma.ExposedInfantEidCreateNestedManyWithoutChildInput
+  childPostnatalVisits?: Prisma.ChildPostnatalVisitCreateNestedManyWithoutChildInput
 }
 
 export type ChildProfileUncheckedCreateWithoutCreatedDuplicateResolutionsInput = {
@@ -900,6 +1136,8 @@ export type ChildProfileUncheckedCreateWithoutCreatedDuplicateResolutionsInput =
   lifecycleHistory?: Prisma.ChildLifecycleHistoryUncheckedCreateNestedManyWithoutChildInput
   immunizationAdministrations?: Prisma.ImmunizationAdministrationUncheckedCreateNestedManyWithoutChildInput
   growthMeasurements?: Prisma.GrowthMeasurementUncheckedCreateNestedManyWithoutChildInput
+  exposedInfantEids?: Prisma.ExposedInfantEidUncheckedCreateNestedManyWithoutChildInput
+  childPostnatalVisits?: Prisma.ChildPostnatalVisitUncheckedCreateNestedManyWithoutChildInput
 }
 
 export type ChildProfileCreateOrConnectWithoutCreatedDuplicateResolutionsInput = {
@@ -930,6 +1168,8 @@ export type ChildProfileUpdateWithoutMatchedDuplicateResolutionsInput = {
   lifecycleHistory?: Prisma.ChildLifecycleHistoryUpdateManyWithoutChildNestedInput
   immunizationAdministrations?: Prisma.ImmunizationAdministrationUpdateManyWithoutChildNestedInput
   growthMeasurements?: Prisma.GrowthMeasurementUpdateManyWithoutChildNestedInput
+  exposedInfantEids?: Prisma.ExposedInfantEidUpdateManyWithoutChildNestedInput
+  childPostnatalVisits?: Prisma.ChildPostnatalVisitUpdateManyWithoutChildNestedInput
 }
 
 export type ChildProfileUncheckedUpdateWithoutMatchedDuplicateResolutionsInput = {
@@ -944,6 +1184,8 @@ export type ChildProfileUncheckedUpdateWithoutMatchedDuplicateResolutionsInput =
   lifecycleHistory?: Prisma.ChildLifecycleHistoryUncheckedUpdateManyWithoutChildNestedInput
   immunizationAdministrations?: Prisma.ImmunizationAdministrationUncheckedUpdateManyWithoutChildNestedInput
   growthMeasurements?: Prisma.GrowthMeasurementUncheckedUpdateManyWithoutChildNestedInput
+  exposedInfantEids?: Prisma.ExposedInfantEidUncheckedUpdateManyWithoutChildNestedInput
+  childPostnatalVisits?: Prisma.ChildPostnatalVisitUncheckedUpdateManyWithoutChildNestedInput
 }
 
 export type ChildProfileUpsertWithoutCreatedDuplicateResolutionsInput = {
@@ -969,6 +1211,8 @@ export type ChildProfileUpdateWithoutCreatedDuplicateResolutionsInput = {
   lifecycleHistory?: Prisma.ChildLifecycleHistoryUpdateManyWithoutChildNestedInput
   immunizationAdministrations?: Prisma.ImmunizationAdministrationUpdateManyWithoutChildNestedInput
   growthMeasurements?: Prisma.GrowthMeasurementUpdateManyWithoutChildNestedInput
+  exposedInfantEids?: Prisma.ExposedInfantEidUpdateManyWithoutChildNestedInput
+  childPostnatalVisits?: Prisma.ChildPostnatalVisitUpdateManyWithoutChildNestedInput
 }
 
 export type ChildProfileUncheckedUpdateWithoutCreatedDuplicateResolutionsInput = {
@@ -983,6 +1227,8 @@ export type ChildProfileUncheckedUpdateWithoutCreatedDuplicateResolutionsInput =
   lifecycleHistory?: Prisma.ChildLifecycleHistoryUncheckedUpdateManyWithoutChildNestedInput
   immunizationAdministrations?: Prisma.ImmunizationAdministrationUncheckedUpdateManyWithoutChildNestedInput
   growthMeasurements?: Prisma.GrowthMeasurementUncheckedUpdateManyWithoutChildNestedInput
+  exposedInfantEids?: Prisma.ExposedInfantEidUncheckedUpdateManyWithoutChildNestedInput
+  childPostnatalVisits?: Prisma.ChildPostnatalVisitUncheckedUpdateManyWithoutChildNestedInput
 }
 
 export type ChildProfileCreateWithoutLifecycleHistoryInput = {
@@ -997,6 +1243,8 @@ export type ChildProfileCreateWithoutLifecycleHistoryInput = {
   createdDuplicateResolutions?: Prisma.DuplicateChildResolutionCreateNestedManyWithoutCreatedChildInput
   immunizationAdministrations?: Prisma.ImmunizationAdministrationCreateNestedManyWithoutChildInput
   growthMeasurements?: Prisma.GrowthMeasurementCreateNestedManyWithoutChildInput
+  exposedInfantEids?: Prisma.ExposedInfantEidCreateNestedManyWithoutChildInput
+  childPostnatalVisits?: Prisma.ChildPostnatalVisitCreateNestedManyWithoutChildInput
 }
 
 export type ChildProfileUncheckedCreateWithoutLifecycleHistoryInput = {
@@ -1011,6 +1259,8 @@ export type ChildProfileUncheckedCreateWithoutLifecycleHistoryInput = {
   createdDuplicateResolutions?: Prisma.DuplicateChildResolutionUncheckedCreateNestedManyWithoutCreatedChildInput
   immunizationAdministrations?: Prisma.ImmunizationAdministrationUncheckedCreateNestedManyWithoutChildInput
   growthMeasurements?: Prisma.GrowthMeasurementUncheckedCreateNestedManyWithoutChildInput
+  exposedInfantEids?: Prisma.ExposedInfantEidUncheckedCreateNestedManyWithoutChildInput
+  childPostnatalVisits?: Prisma.ChildPostnatalVisitUncheckedCreateNestedManyWithoutChildInput
 }
 
 export type ChildProfileCreateOrConnectWithoutLifecycleHistoryInput = {
@@ -1041,6 +1291,8 @@ export type ChildProfileUpdateWithoutLifecycleHistoryInput = {
   createdDuplicateResolutions?: Prisma.DuplicateChildResolutionUpdateManyWithoutCreatedChildNestedInput
   immunizationAdministrations?: Prisma.ImmunizationAdministrationUpdateManyWithoutChildNestedInput
   growthMeasurements?: Prisma.GrowthMeasurementUpdateManyWithoutChildNestedInput
+  exposedInfantEids?: Prisma.ExposedInfantEidUpdateManyWithoutChildNestedInput
+  childPostnatalVisits?: Prisma.ChildPostnatalVisitUpdateManyWithoutChildNestedInput
 }
 
 export type ChildProfileUncheckedUpdateWithoutLifecycleHistoryInput = {
@@ -1055,6 +1307,8 @@ export type ChildProfileUncheckedUpdateWithoutLifecycleHistoryInput = {
   createdDuplicateResolutions?: Prisma.DuplicateChildResolutionUncheckedUpdateManyWithoutCreatedChildNestedInput
   immunizationAdministrations?: Prisma.ImmunizationAdministrationUncheckedUpdateManyWithoutChildNestedInput
   growthMeasurements?: Prisma.GrowthMeasurementUncheckedUpdateManyWithoutChildNestedInput
+  exposedInfantEids?: Prisma.ExposedInfantEidUncheckedUpdateManyWithoutChildNestedInput
+  childPostnatalVisits?: Prisma.ChildPostnatalVisitUncheckedUpdateManyWithoutChildNestedInput
 }
 
 export type ChildProfileCreateWithoutImmunizationAdministrationsInput = {
@@ -1069,6 +1323,8 @@ export type ChildProfileCreateWithoutImmunizationAdministrationsInput = {
   createdDuplicateResolutions?: Prisma.DuplicateChildResolutionCreateNestedManyWithoutCreatedChildInput
   lifecycleHistory?: Prisma.ChildLifecycleHistoryCreateNestedManyWithoutChildInput
   growthMeasurements?: Prisma.GrowthMeasurementCreateNestedManyWithoutChildInput
+  exposedInfantEids?: Prisma.ExposedInfantEidCreateNestedManyWithoutChildInput
+  childPostnatalVisits?: Prisma.ChildPostnatalVisitCreateNestedManyWithoutChildInput
 }
 
 export type ChildProfileUncheckedCreateWithoutImmunizationAdministrationsInput = {
@@ -1083,6 +1339,8 @@ export type ChildProfileUncheckedCreateWithoutImmunizationAdministrationsInput =
   createdDuplicateResolutions?: Prisma.DuplicateChildResolutionUncheckedCreateNestedManyWithoutCreatedChildInput
   lifecycleHistory?: Prisma.ChildLifecycleHistoryUncheckedCreateNestedManyWithoutChildInput
   growthMeasurements?: Prisma.GrowthMeasurementUncheckedCreateNestedManyWithoutChildInput
+  exposedInfantEids?: Prisma.ExposedInfantEidUncheckedCreateNestedManyWithoutChildInput
+  childPostnatalVisits?: Prisma.ChildPostnatalVisitUncheckedCreateNestedManyWithoutChildInput
 }
 
 export type ChildProfileCreateOrConnectWithoutImmunizationAdministrationsInput = {
@@ -1113,6 +1371,8 @@ export type ChildProfileUpdateWithoutImmunizationAdministrationsInput = {
   createdDuplicateResolutions?: Prisma.DuplicateChildResolutionUpdateManyWithoutCreatedChildNestedInput
   lifecycleHistory?: Prisma.ChildLifecycleHistoryUpdateManyWithoutChildNestedInput
   growthMeasurements?: Prisma.GrowthMeasurementUpdateManyWithoutChildNestedInput
+  exposedInfantEids?: Prisma.ExposedInfantEidUpdateManyWithoutChildNestedInput
+  childPostnatalVisits?: Prisma.ChildPostnatalVisitUpdateManyWithoutChildNestedInput
 }
 
 export type ChildProfileUncheckedUpdateWithoutImmunizationAdministrationsInput = {
@@ -1127,6 +1387,8 @@ export type ChildProfileUncheckedUpdateWithoutImmunizationAdministrationsInput =
   createdDuplicateResolutions?: Prisma.DuplicateChildResolutionUncheckedUpdateManyWithoutCreatedChildNestedInput
   lifecycleHistory?: Prisma.ChildLifecycleHistoryUncheckedUpdateManyWithoutChildNestedInput
   growthMeasurements?: Prisma.GrowthMeasurementUncheckedUpdateManyWithoutChildNestedInput
+  exposedInfantEids?: Prisma.ExposedInfantEidUncheckedUpdateManyWithoutChildNestedInput
+  childPostnatalVisits?: Prisma.ChildPostnatalVisitUncheckedUpdateManyWithoutChildNestedInput
 }
 
 export type ChildProfileCreateWithoutGrowthMeasurementsInput = {
@@ -1141,6 +1403,8 @@ export type ChildProfileCreateWithoutGrowthMeasurementsInput = {
   createdDuplicateResolutions?: Prisma.DuplicateChildResolutionCreateNestedManyWithoutCreatedChildInput
   lifecycleHistory?: Prisma.ChildLifecycleHistoryCreateNestedManyWithoutChildInput
   immunizationAdministrations?: Prisma.ImmunizationAdministrationCreateNestedManyWithoutChildInput
+  exposedInfantEids?: Prisma.ExposedInfantEidCreateNestedManyWithoutChildInput
+  childPostnatalVisits?: Prisma.ChildPostnatalVisitCreateNestedManyWithoutChildInput
 }
 
 export type ChildProfileUncheckedCreateWithoutGrowthMeasurementsInput = {
@@ -1155,6 +1419,8 @@ export type ChildProfileUncheckedCreateWithoutGrowthMeasurementsInput = {
   createdDuplicateResolutions?: Prisma.DuplicateChildResolutionUncheckedCreateNestedManyWithoutCreatedChildInput
   lifecycleHistory?: Prisma.ChildLifecycleHistoryUncheckedCreateNestedManyWithoutChildInput
   immunizationAdministrations?: Prisma.ImmunizationAdministrationUncheckedCreateNestedManyWithoutChildInput
+  exposedInfantEids?: Prisma.ExposedInfantEidUncheckedCreateNestedManyWithoutChildInput
+  childPostnatalVisits?: Prisma.ChildPostnatalVisitUncheckedCreateNestedManyWithoutChildInput
 }
 
 export type ChildProfileCreateOrConnectWithoutGrowthMeasurementsInput = {
@@ -1185,6 +1451,8 @@ export type ChildProfileUpdateWithoutGrowthMeasurementsInput = {
   createdDuplicateResolutions?: Prisma.DuplicateChildResolutionUpdateManyWithoutCreatedChildNestedInput
   lifecycleHistory?: Prisma.ChildLifecycleHistoryUpdateManyWithoutChildNestedInput
   immunizationAdministrations?: Prisma.ImmunizationAdministrationUpdateManyWithoutChildNestedInput
+  exposedInfantEids?: Prisma.ExposedInfantEidUpdateManyWithoutChildNestedInput
+  childPostnatalVisits?: Prisma.ChildPostnatalVisitUpdateManyWithoutChildNestedInput
 }
 
 export type ChildProfileUncheckedUpdateWithoutGrowthMeasurementsInput = {
@@ -1199,6 +1467,8 @@ export type ChildProfileUncheckedUpdateWithoutGrowthMeasurementsInput = {
   createdDuplicateResolutions?: Prisma.DuplicateChildResolutionUncheckedUpdateManyWithoutCreatedChildNestedInput
   lifecycleHistory?: Prisma.ChildLifecycleHistoryUncheckedUpdateManyWithoutChildNestedInput
   immunizationAdministrations?: Prisma.ImmunizationAdministrationUncheckedUpdateManyWithoutChildNestedInput
+  exposedInfantEids?: Prisma.ExposedInfantEidUncheckedUpdateManyWithoutChildNestedInput
+  childPostnatalVisits?: Prisma.ChildPostnatalVisitUncheckedUpdateManyWithoutChildNestedInput
 }
 
 export type ChildProfileCreateManyMotherInput = {
@@ -1220,6 +1490,8 @@ export type ChildProfileUpdateWithoutMotherInput = {
   lifecycleHistory?: Prisma.ChildLifecycleHistoryUpdateManyWithoutChildNestedInput
   immunizationAdministrations?: Prisma.ImmunizationAdministrationUpdateManyWithoutChildNestedInput
   growthMeasurements?: Prisma.GrowthMeasurementUpdateManyWithoutChildNestedInput
+  exposedInfantEids?: Prisma.ExposedInfantEidUpdateManyWithoutChildNestedInput
+  childPostnatalVisits?: Prisma.ChildPostnatalVisitUpdateManyWithoutChildNestedInput
 }
 
 export type ChildProfileUncheckedUpdateWithoutMotherInput = {
@@ -1234,6 +1506,8 @@ export type ChildProfileUncheckedUpdateWithoutMotherInput = {
   lifecycleHistory?: Prisma.ChildLifecycleHistoryUncheckedUpdateManyWithoutChildNestedInput
   immunizationAdministrations?: Prisma.ImmunizationAdministrationUncheckedUpdateManyWithoutChildNestedInput
   growthMeasurements?: Prisma.GrowthMeasurementUncheckedUpdateManyWithoutChildNestedInput
+  exposedInfantEids?: Prisma.ExposedInfantEidUncheckedUpdateManyWithoutChildNestedInput
+  childPostnatalVisits?: Prisma.ChildPostnatalVisitUncheckedUpdateManyWithoutChildNestedInput
 }
 
 export type ChildProfileUncheckedUpdateManyWithoutMotherInput = {
@@ -1256,6 +1530,8 @@ export type ChildProfileCountOutputType = {
   lifecycleHistory: number
   immunizationAdministrations: number
   growthMeasurements: number
+  exposedInfantEids: number
+  childPostnatalVisits: number
 }
 
 export type ChildProfileCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -1266,6 +1542,8 @@ export type ChildProfileCountOutputTypeSelect<ExtArgs extends runtime.Types.Exte
   lifecycleHistory?: boolean | ChildProfileCountOutputTypeCountLifecycleHistoryArgs
   immunizationAdministrations?: boolean | ChildProfileCountOutputTypeCountImmunizationAdministrationsArgs
   growthMeasurements?: boolean | ChildProfileCountOutputTypeCountGrowthMeasurementsArgs
+  exposedInfantEids?: boolean | ChildProfileCountOutputTypeCountExposedInfantEidsArgs
+  childPostnatalVisits?: boolean | ChildProfileCountOutputTypeCountChildPostnatalVisitsArgs
 }
 
 /**
@@ -1327,6 +1605,20 @@ export type ChildProfileCountOutputTypeCountGrowthMeasurementsArgs<ExtArgs exten
   where?: Prisma.GrowthMeasurementWhereInput
 }
 
+/**
+ * ChildProfileCountOutputType without action
+ */
+export type ChildProfileCountOutputTypeCountExposedInfantEidsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.ExposedInfantEidWhereInput
+}
+
+/**
+ * ChildProfileCountOutputType without action
+ */
+export type ChildProfileCountOutputTypeCountChildPostnatalVisitsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.ChildPostnatalVisitWhereInput
+}
+
 
 export type ChildProfileSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
@@ -1343,6 +1635,8 @@ export type ChildProfileSelect<ExtArgs extends runtime.Types.Extensions.Internal
   lifecycleHistory?: boolean | Prisma.ChildProfile$lifecycleHistoryArgs<ExtArgs>
   immunizationAdministrations?: boolean | Prisma.ChildProfile$immunizationAdministrationsArgs<ExtArgs>
   growthMeasurements?: boolean | Prisma.ChildProfile$growthMeasurementsArgs<ExtArgs>
+  exposedInfantEids?: boolean | Prisma.ChildProfile$exposedInfantEidsArgs<ExtArgs>
+  childPostnatalVisits?: boolean | Prisma.ChildProfile$childPostnatalVisitsArgs<ExtArgs>
   _count?: boolean | Prisma.ChildProfileCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["childProfile"]>
 
@@ -1385,6 +1679,8 @@ export type ChildProfileInclude<ExtArgs extends runtime.Types.Extensions.Interna
   lifecycleHistory?: boolean | Prisma.ChildProfile$lifecycleHistoryArgs<ExtArgs>
   immunizationAdministrations?: boolean | Prisma.ChildProfile$immunizationAdministrationsArgs<ExtArgs>
   growthMeasurements?: boolean | Prisma.ChildProfile$growthMeasurementsArgs<ExtArgs>
+  exposedInfantEids?: boolean | Prisma.ChildProfile$exposedInfantEidsArgs<ExtArgs>
+  childPostnatalVisits?: boolean | Prisma.ChildProfile$childPostnatalVisitsArgs<ExtArgs>
   _count?: boolean | Prisma.ChildProfileCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type ChildProfileIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -1408,6 +1704,8 @@ export type $ChildProfilePayload<ExtArgs extends runtime.Types.Extensions.Intern
     lifecycleHistory: Prisma.$ChildLifecycleHistoryPayload<ExtArgs>[]
     immunizationAdministrations: Prisma.$ImmunizationAdministrationPayload<ExtArgs>[]
     growthMeasurements: Prisma.$GrowthMeasurementPayload<ExtArgs>[]
+    exposedInfantEids: Prisma.$ExposedInfantEidPayload<ExtArgs>[]
+    childPostnatalVisits: Prisma.$ChildPostnatalVisitPayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
@@ -1818,6 +2116,8 @@ export interface Prisma__ChildProfileClient<T, Null = never, ExtArgs extends run
   lifecycleHistory<T extends Prisma.ChildProfile$lifecycleHistoryArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.ChildProfile$lifecycleHistoryArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$ChildLifecycleHistoryPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   immunizationAdministrations<T extends Prisma.ChildProfile$immunizationAdministrationsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.ChildProfile$immunizationAdministrationsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$ImmunizationAdministrationPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   growthMeasurements<T extends Prisma.ChildProfile$growthMeasurementsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.ChildProfile$growthMeasurementsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$GrowthMeasurementPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  exposedInfantEids<T extends Prisma.ChildProfile$exposedInfantEidsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.ChildProfile$exposedInfantEidsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$ExposedInfantEidPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  childPostnatalVisits<T extends Prisma.ChildProfile$childPostnatalVisitsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.ChildProfile$childPostnatalVisitsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$ChildPostnatalVisitPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -2437,6 +2737,54 @@ export type ChildProfile$growthMeasurementsArgs<ExtArgs extends runtime.Types.Ex
   take?: number
   skip?: number
   distinct?: Prisma.GrowthMeasurementScalarFieldEnum | Prisma.GrowthMeasurementScalarFieldEnum[]
+}
+
+/**
+ * ChildProfile.exposedInfantEids
+ */
+export type ChildProfile$exposedInfantEidsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the ExposedInfantEid
+   */
+  select?: Prisma.ExposedInfantEidSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the ExposedInfantEid
+   */
+  omit?: Prisma.ExposedInfantEidOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.ExposedInfantEidInclude<ExtArgs> | null
+  where?: Prisma.ExposedInfantEidWhereInput
+  orderBy?: Prisma.ExposedInfantEidOrderByWithRelationInput | Prisma.ExposedInfantEidOrderByWithRelationInput[]
+  cursor?: Prisma.ExposedInfantEidWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.ExposedInfantEidScalarFieldEnum | Prisma.ExposedInfantEidScalarFieldEnum[]
+}
+
+/**
+ * ChildProfile.childPostnatalVisits
+ */
+export type ChildProfile$childPostnatalVisitsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the ChildPostnatalVisit
+   */
+  select?: Prisma.ChildPostnatalVisitSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the ChildPostnatalVisit
+   */
+  omit?: Prisma.ChildPostnatalVisitOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.ChildPostnatalVisitInclude<ExtArgs> | null
+  where?: Prisma.ChildPostnatalVisitWhereInput
+  orderBy?: Prisma.ChildPostnatalVisitOrderByWithRelationInput | Prisma.ChildPostnatalVisitOrderByWithRelationInput[]
+  cursor?: Prisma.ChildPostnatalVisitWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.ChildPostnatalVisitScalarFieldEnum | Prisma.ChildPostnatalVisitScalarFieldEnum[]
 }
 
 /**

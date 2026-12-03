@@ -11,6 +11,18 @@ import {
 import { jsonError, jsonOk } from "@/lib/api";
 import { requireAuth } from "@/lib/auth-guard";
 import {
+  type CervicalScreeningMethod,
+  type DeliveryCadre,
+  type DeliveryMode,
+  type DeliveryPlace,
+  type DeliveryTermStatus,
+  type FistulaResult,
+  type PostnatalVisitTiming,
+  parseBabyDeliveryDrugs,
+  parseDeliveryComplications,
+  parseMotherDeliveryDrugs,
+} from "@/lib/phase3-handbook";
+import {
   computeEstimateFromDatingEntries,
   deriveVerificationStatus,
   formatDateOnly,
@@ -176,6 +188,58 @@ export async function GET(request: Request, context: RouteContext) {
       },
       preventiveInterventions: {
         orderBy: [{ dateGiven: "desc" }, { entry: { entryTimestamp: "desc" } }],
+        include: {
+          entry: {
+            include: {
+              authorUser: {
+                select: {
+                  email: true,
+                  mother: { select: { fullName: true } },
+                  clinicStaffIdentity: { select: { fullName: true } },
+                  clinicFacility: { select: { name: true } },
+                },
+              },
+              creatingClinic: { select: { id: true, name: true } },
+              verificationEvent: {
+                include: {
+                  verifierStaff: { select: { fullName: true } },
+                  clinic: { select: { name: true } },
+                },
+              },
+            },
+          },
+        },
+      },
+      // NEVER include serologyFollowups or confidentialIpvAssessments in general pregnancy overview
+      deliveryRecords: {
+        orderBy: [
+          { deliveryDate: "desc" },
+          { entry: { entryTimestamp: "desc" } },
+        ],
+        include: {
+          entry: {
+            include: {
+              authorUser: {
+                select: {
+                  email: true,
+                  mother: { select: { fullName: true } },
+                  clinicStaffIdentity: { select: { fullName: true } },
+                  clinicFacility: { select: { name: true } },
+                },
+              },
+              creatingClinic: { select: { id: true, name: true } },
+              verificationEvent: {
+                include: {
+                  verifierStaff: { select: { fullName: true } },
+                  clinic: { select: { name: true } },
+                },
+              },
+            },
+          },
+        },
+      },
+      maternalPostnatalVisits: {
+        orderBy: [{ visitDate: "desc" }, { entry: { entryTimestamp: "desc" } }],
         include: {
           entry: {
             include: {
@@ -459,6 +523,112 @@ export async function GET(request: Request, context: RouteContext) {
     entryTimestamp: p.entry.entryTimestamp.toISOString(),
   }));
 
+  const deliveryRecords = episode.deliveryRecords.map((d) => ({
+    id: d.id,
+    entryId: d.entryId,
+    pregnancyId: d.pregnancyId,
+    isCurrent: d.isCurrent,
+    deliveryDate: formatDateOnly(d.deliveryDate),
+    deliveryTime: d.deliveryTime,
+    gestationWeeks: d.gestationWeeks,
+    termStatus: (d.termStatus as DeliveryTermStatus | null) ?? null,
+    placeOfChildbirth: d.placeOfChildbirth as DeliveryPlace,
+    modeOfBirth: d.modeOfBirth as DeliveryMode,
+    maternalCondition: d.maternalCondition,
+    bpSystolic: d.bpSystolic,
+    bpDiastolic: d.bpDiastolic,
+    pulseBpm: d.pulseBpm,
+    temperatureC: d.temperatureC !== null ? Number(d.temperatureC) : null,
+    complications: parseDeliveryComplications(d.complications),
+    motherDrugsAdministered: parseMotherDeliveryDrugs(
+      d.motherDrugsAdministered,
+    ),
+    motherOtherDrugs: d.motherOtherDrugs,
+    postpartumFpGiven: d.postpartumFpGiven,
+    conductedByCadre: (d.conductedByCadre as DeliveryCadre | null) ?? null,
+    skinToSkinImmediate: d.skinToSkinImmediate,
+    breastfeedingWithin1Hr: d.breastfeedingWithin1Hr,
+    apgar1Min: d.apgar1Min,
+    apgar5Min: d.apgar5Min,
+    apgar10Min: d.apgar10Min,
+    resuscitationDone: d.resuscitationDone,
+    babyDrugsAdministered: parseBabyDeliveryDrugs(d.babyDrugsAdministered),
+    birthLengthCm: d.birthLengthCm !== null ? Number(d.birthLengthCm) : null,
+    headCircumferenceCm:
+      d.headCircumferenceCm !== null ? Number(d.headCircumferenceCm) : null,
+    delayedBathing24Hr: d.delayedBathing24Hr,
+    notes: d.notes,
+    origin: d.entry.origin,
+    creatingClinicId: d.entry.creatingClinicId,
+    authorName: resolveAuthorName(d.entry.authorUser),
+    clinicName: d.entry.creatingClinic?.name ?? null,
+    verificationStatus: deriveVerificationStatus(
+      d.entry.origin,
+      d.entry.verificationEvent !== null,
+    ),
+    verifiedAt: d.entry.verificationEvent
+      ? d.entry.verificationEvent.verifiedAt.toISOString()
+      : null,
+    verifiedBy: d.entry.verificationEvent?.verifierStaff.fullName ?? null,
+    predecessorEntryId: d.entry.predecessorEntryId,
+    correctionReason: d.entry.correctionReason,
+    entryTimestamp: d.entry.entryTimestamp.toISOString(),
+  }));
+
+  const maternalPostnatalVisits = episode.maternalPostnatalVisits.map((v) => ({
+    id: v.id,
+    entryId: v.entryId,
+    pregnancyId: v.pregnancyId,
+    isCurrent: v.isCurrent,
+    visitTiming: v.visitTiming as PostnatalVisitTiming,
+    visitDate: formatDateOnly(v.visitDate),
+    bpSystolic: v.bpSystolic,
+    bpDiastolic: v.bpDiastolic,
+    temperatureC: v.temperatureC !== null ? Number(v.temperatureC) : null,
+    pulseBpm: v.pulseBpm,
+    respiratoryRate: v.respiratoryRate,
+    generalCondition: v.generalCondition,
+    breastExam: v.breastExam,
+    csWoundStatus: v.csWoundStatus,
+    sutureLineStatus: v.sutureLineStatus,
+    uterineInvolution: v.uterineInvolution,
+    pelvicExam: v.pelvicExam,
+    episiotomyOrTear: v.episiotomyOrTear,
+    fistulaScreened: v.fistulaScreened,
+    fistulaResult: (v.fistulaResult as FistulaResult | null) ?? null,
+    lochiaNotes: v.lochiaNotes,
+    haemoglobinGdl:
+      v.haemoglobinGdl !== null ? Number(v.haemoglobinGdl) : null,
+    fpCounselled: v.fpCounselled,
+    fpMethod: v.fpMethod,
+    cervicalCancerScreened: v.cervicalCancerScreened,
+    cervicalScreeningMethod:
+      (v.cervicalScreeningMethod as CervicalScreeningMethod | null) ?? null,
+    cervicalScreeningResult: v.cervicalScreeningResult,
+    breastCancerExamResult: v.breastCancerExamResult,
+    groupPncEnrolled: v.groupPncEnrolled,
+    phq2Q1: v.phq2Q1,
+    phq2Q2: v.phq2Q2,
+    phq2Score: v.phq2Score,
+    clinicalNotes: v.clinicalNotes,
+    nextVisitDate: v.nextVisitDate ? formatDateOnly(v.nextVisitDate) : null,
+    origin: v.entry.origin,
+    creatingClinicId: v.entry.creatingClinicId,
+    authorName: resolveAuthorName(v.entry.authorUser),
+    clinicName: v.entry.creatingClinic?.name ?? null,
+    verificationStatus: deriveVerificationStatus(
+      v.entry.origin,
+      v.entry.verificationEvent !== null,
+    ),
+    verifiedAt: v.entry.verificationEvent
+      ? v.entry.verificationEvent.verifiedAt.toISOString()
+      : null,
+    verifiedBy: v.entry.verificationEvent?.verifierStaff.fullName ?? null,
+    predecessorEntryId: v.entry.predecessorEntryId,
+    correctionReason: v.entry.correctionReason,
+    entryTimestamp: v.entry.entryTimestamp.toISOString(),
+  }));
+
   return jsonOk({
     pregnancy: {
       id: episode.id,
@@ -473,5 +643,7 @@ export async function GET(request: Request, context: RouteContext) {
     antenatalInvestigations,
     opocusFindings,
     preventiveInterventions,
+    deliveryRecords,
+    maternalPostnatalVisits,
   });
 }

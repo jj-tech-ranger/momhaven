@@ -138,6 +138,36 @@ export type OpocusFinding = Prisma.OpocusFindingModel
  */
 export type PreventiveIntervention = Prisma.PreventiveInterventionModel
 /**
+ * Model SerologyFollowup
+ * 
+ */
+export type SerologyFollowup = Prisma.SerologyFollowupModel
+/**
+ * Model ExposedInfantEid
+ * 
+ */
+export type ExposedInfantEid = Prisma.ExposedInfantEidModel
+/**
+ * Model ConfidentialIpvAssessment
+ * 
+ */
+export type ConfidentialIpvAssessment = Prisma.ConfidentialIpvAssessmentModel
+/**
+ * Model DeliveryRecord
+ * 
+ */
+export type DeliveryRecord = Prisma.DeliveryRecordModel
+/**
+ * Model MaternalPostnatalVisit
+ * 
+ */
+export type MaternalPostnatalVisit = Prisma.MaternalPostnatalVisitModel
+/**
+ * Model ChildPostnatalVisit
+ * 
+ */
+export type ChildPostnatalVisit = Prisma.ChildPostnatalVisitModel
+/**
  * Model BirthEvent
  * 
  */

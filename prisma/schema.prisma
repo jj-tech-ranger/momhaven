@@ -77,6 +77,12 @@ enum RecordType {
   ANTENATAL_INVESTIGATION
   OPOCUS_FINDING
   PREVENTIVE_INTERVENTION
+  SEROLOGY_FOLLOWUP
+  EXPOSED_INFANT_EID
+  CONFIDENTIAL_IPV_ASSESSMENT
+  DELIVERY_RECORD
+  MATERNAL_POSTNATAL_VISIT
+  CHILD_POSTNATAL_VISIT
   BIRTH_REPORT
   CHILD_PROFILE
   CHILD_LIFECYCLE
@@ -439,6 +445,12 @@ model RecordEntry {
   antenatalInvestigation     AntenatalInvestigation?
   opocusFinding              OpocusFinding?
   preventiveIntervention     PreventiveIntervention?
+  serologyFollowup           SerologyFollowup?
+  exposedInfantEid           ExposedInfantEid?
+  confidentialIpvAssessment  ConfidentialIpvAssessment?
+  deliveryRecord             DeliveryRecord?
+  maternalPostnatalVisit     MaternalPostnatalVisit?
+  childPostnatalVisit        ChildPostnatalVisit?
   birthReport                BirthReport?
   childProfileEntry          ChildProfileEntry?
   childLifecycleHistory      ChildLifecycleHistory?
@@ -512,10 +524,14 @@ model PregnancyEpisode {
   datingEntries      PregnancyDatingEntry[]
   stateHistory       PregnancyStateHistory[]
   ancContacts             AncContact[]
-  antenatalInvestigations AntenatalInvestigation[]
-  opocusFindings          OpocusFinding[]
-  preventiveInterventions PreventiveIntervention[]
-  birthEvent              BirthEvent?
+  antenatalInvestigations    AntenatalInvestigation[]
+  opocusFindings             OpocusFinding[]
+  preventiveInterventions    PreventiveIntervention[]
+  serologyFollowups          SerologyFollowup[]
+  confidentialIpvAssessments ConfidentialIpvAssessment[]
+  deliveryRecords            DeliveryRecord[]
+  maternalPostnatalVisits    MaternalPostnatalVisit[]
+  birthEvent                 BirthEvent?
 
   @@map("pregnancy_episodes")
 }
@@ -718,6 +734,199 @@ model PreventiveIntervention {
   @@map("preventive_interventions")
 }
 
+model SerologyFollowup {
+  id                         String    @id @default(uuid()) @db.Uuid
+  entryId                    String    @unique @map("entry_id") @db.Uuid
+  pregnancyId                String    @map("pregnancy_id") @db.Uuid
+  isCurrent                  Boolean   @default(true) @map("is_current")
+  timepoint                  String
+  testDate                   DateTime  @map("test_date") @db.Date
+  hivResult                  String?   @map("hiv_result")
+  syphilisResult             String?   @map("syphilis_result")
+  hepatitisBResult           String?   @map("hepatitis_b_result")
+  prepEligibilityAssessed    Boolean?  @map("prep_eligibility_assessed")
+  dateTestedPositive         DateTime? @map("date_tested_positive") @db.Date
+  dateArtInitiated           DateTime? @map("date_art_initiated") @db.Date
+  artRegimen                 String?   @map("art_regimen")
+  viralLoadStage             String?   @map("viral_load_stage")
+  viralLoadDate              DateTime? @map("viral_load_date") @db.Date
+  viralLoadResult            String?   @map("viral_load_result")
+  infantFeedingCounselled    Boolean?  @map("infant_feeding_counselled")
+  exclusiveBfCounselled      Boolean?  @map("exclusive_bf_counselled")
+  earlyInitiationCounselled  Boolean?  @map("early_initiation_counselled")
+  notes                      String?
+
+  entry     RecordEntry      @relation(fields: [entryId], references: [id], onDelete: Restrict)
+  pregnancy PregnancyEpisode @relation(fields: [pregnancyId], references: [id], onDelete: Restrict)
+
+  @@index([pregnancyId])
+  @@map("serology_followups")
+}
+
+model ExposedInfantEid {
+  id                      String   @id @default(uuid()) @db.Uuid
+  entryId                 String   @unique @map("entry_id") @db.Uuid
+  childId                 String   @map("child_id") @db.Uuid
+  isCurrent               Boolean  @default(true) @map("is_current")
+  testMilestone           String   @map("test_milestone")
+  sampleDate              DateTime @map("sample_date") @db.Date
+  result                  String
+  riskCategory            String?  @map("risk_category")
+  arvProphylaxisRegimen   String?  @map("arv_prophylaxis_regimen")
+  ctxProphylaxisStarted   Boolean? @map("ctx_prophylaxis_started")
+  hepBBirthDoseGiven      Boolean? @map("hep_b_birth_dose_given")
+  hepBImmunoglobulinGiven Boolean? @map("hep_b_immunoglobulin_given")
+  notes                   String?
+
+  entry RecordEntry  @relation(fields: [entryId], references: [id], onDelete: Restrict)
+  child ChildProfile @relation(fields: [childId], references: [id], onDelete: Restrict)
+
+  @@index([childId])
+  @@map("exposed_infant_eids")
+}
+
+model ConfidentialIpvAssessment {
+  id                  String   @id @default(uuid()) @db.Uuid
+  entryId             String   @unique @map("entry_id") @db.Uuid
+  pregnancyId         String   @map("pregnancy_id") @db.Uuid
+  isCurrent           Boolean  @default(true) @map("is_current")
+  encounterContext    String   @map("encounter_context")
+  contactNumber       Int?     @map("contact_number")
+  assessmentDate      DateTime @map("assessment_date") @db.Date
+  screeningDone       Boolean  @map("screening_done")
+  disclosureStatus    String   @map("disclosure_status")
+  safetyPlanDiscussed Boolean? @map("safety_plan_discussed")
+  referralOffered     Boolean? @map("referral_offered")
+  referralDetails     String?  @map("referral_details")
+  clinicianNotes      String?  @map("clinician_notes")
+
+  entry     RecordEntry      @relation(fields: [entryId], references: [id], onDelete: Restrict)
+  pregnancy PregnancyEpisode @relation(fields: [pregnancyId], references: [id], onDelete: Restrict)
+
+  @@index([pregnancyId])
+  @@map("confidential_ipv_assessments")
+}
+
+model DeliveryRecord {
+  id                      String   @id @default(uuid()) @db.Uuid
+  entryId                 String   @unique @map("entry_id") @db.Uuid
+  pregnancyId             String   @map("pregnancy_id") @db.Uuid
+  isCurrent               Boolean  @default(true) @map("is_current")
+  deliveryDate            DateTime @map("delivery_date") @db.Date
+  deliveryTime            String?  @map("delivery_time")
+  gestationWeeks          Int?     @map("gestation_weeks")
+  termStatus              String?  @map("term_status")
+  placeOfChildbirth       String   @map("place_of_childbirth")
+  modeOfBirth             String   @map("mode_of_birth")
+  maternalCondition       String?  @map("maternal_condition")
+  bpSystolic              Int?     @map("bp_systolic")
+  bpDiastolic             Int?     @map("bp_diastolic")
+  pulseBpm                Int?     @map("pulse_bpm")
+  temperatureC            Decimal? @map("temperature_c") @db.Decimal(4, 1)
+  complications           Json?
+  motherDrugsAdministered Json?    @map("mother_drugs_administered")
+  motherOtherDrugs        String?  @map("mother_other_drugs")
+  postpartumFpGiven       Boolean? @map("postpartum_fp_given")
+  conductedByCadre        String?  @map("conducted_by_cadre")
+  skinToSkinImmediate     Boolean? @map("skin_to_skin_immediate")
+  breastfeedingWithin1Hr  Boolean? @map("breastfeeding_within_1hr")
+  apgar1Min               Int?     @map("apgar_1_min")
+  apgar5Min               Int?     @map("apgar_5_min")
+  apgar10Min              Int?     @map("apgar_10_min")
+  resuscitationDone       Boolean? @map("resuscitation_done")
+  babyDrugsAdministered   Json?    @map("baby_drugs_administered")
+  birthLengthCm           Decimal? @map("birth_length_cm") @db.Decimal(4, 1)
+  headCircumferenceCm     Decimal? @map("head_circumference_cm") @db.Decimal(4, 1)
+  delayedBathing24Hr      Boolean? @map("delayed_bathing_24hr")
+  notes                   String?
+
+  entry     RecordEntry      @relation(fields: [entryId], references: [id], onDelete: Restrict)
+  pregnancy PregnancyEpisode @relation(fields: [pregnancyId], references: [id], onDelete: Restrict)
+
+  @@index([pregnancyId])
+  @@map("delivery_records")
+}
+
+model MaternalPostnatalVisit {
+  id                      String    @id @default(uuid()) @db.Uuid
+  entryId                 String    @unique @map("entry_id") @db.Uuid
+  pregnancyId             String    @map("pregnancy_id") @db.Uuid
+  isCurrent               Boolean   @default(true) @map("is_current")
+  visitTiming             String    @map("visit_timing")
+  visitDate               DateTime  @map("visit_date") @db.Date
+  bpSystolic              Int?      @map("bp_systolic")
+  bpDiastolic             Int?      @map("bp_diastolic")
+  temperatureC            Decimal?  @map("temperature_c") @db.Decimal(4, 1)
+  pulseBpm                Int?      @map("pulse_bpm")
+  respiratoryRate         Int?      @map("respiratory_rate")
+  generalCondition        String?   @map("general_condition")
+  breastExam              String?   @map("breast_exam")
+  csWoundStatus           String?   @map("cs_wound_status")
+  sutureLineStatus        String?   @map("suture_line_status")
+  uterineInvolution       String?   @map("uterine_involution")
+  pelvicExam              String?   @map("pelvic_exam")
+  episiotomyOrTear        String?   @map("episiotomy_or_tear")
+  fistulaScreened         Boolean?  @map("fistula_screened")
+  fistulaResult           String?   @map("fistula_result")
+  lochiaNotes             String?   @map("lochia_notes")
+  haemoglobinGdl          Decimal?  @map("haemoglobin_gdl") @db.Decimal(4, 1)
+  fpCounselled            Boolean?  @map("fp_counselled")
+  fpMethod                String?   @map("fp_method")
+  cervicalCancerScreened  Boolean?  @map("cervical_cancer_screened")
+  cervicalScreeningMethod String?   @map("cervical_screening_method")
+  cervicalScreeningResult String?   @map("cervical_screening_result")
+  breastCancerExamResult  String?   @map("breast_cancer_exam_result")
+  groupPncEnrolled        Boolean?  @map("group_pnc_enrolled")
+  phq2Q1                  Int?      @map("phq2_q1")
+  phq2Q2                  Int?      @map("phq2_q2")
+  phq2Score               Int?      @map("phq2_score")
+  clinicalNotes           String?   @map("clinical_notes")
+  nextVisitDate           DateTime? @map("next_visit_date") @db.Date
+
+  entry     RecordEntry      @relation(fields: [entryId], references: [id], onDelete: Restrict)
+  pregnancy PregnancyEpisode @relation(fields: [pregnancyId], references: [id], onDelete: Restrict)
+
+  @@index([pregnancyId])
+  @@map("maternal_postnatal_visits")
+}
+
+model ChildPostnatalVisit {
+  id                     String    @id @default(uuid()) @db.Uuid
+  entryId                String    @unique @map("entry_id") @db.Uuid
+  childId                String    @map("child_id") @db.Uuid
+  isCurrent              Boolean   @default(true) @map("is_current")
+  visitTiming            String    @map("visit_timing")
+  visitDate              DateTime  @map("visit_date") @db.Date
+  generalCondition       String?   @map("general_condition")
+  temperatureC           Decimal?  @map("temperature_c") @db.Decimal(4, 1)
+  respiratoryRate        Int?      @map("respiratory_rate")
+  oxygenSaturationPct    Int?      @map("oxygen_saturation_pct")
+  pallorPresent          Boolean?  @map("pallor_present")
+  jaundicePresent        Boolean?  @map("jaundice_present")
+  dehydrationPresent     Boolean?  @map("dehydration_present")
+  wetDiapersPerDay       Int?      @map("wet_diapers_per_day")
+  exclusiveBreastfeeding Boolean?  @map("exclusive_breastfeeding")
+  bfPositioningCorrect   Boolean?  @map("bf_positioning_correct")
+  bfAttachmentGood       Boolean?  @map("bf_attachment_good")
+  unableToBreastfeed     Boolean?  @map("unable_to_breastfeed")
+  otherFeedsBefore6Mo    Boolean?  @map("other_feeds_before_6mo")
+  umbilicalCordStatus    String?   @map("umbilical_cord_status")
+  sleepProblems          Boolean?  @map("sleep_problems")
+  irritable              Boolean?
+  lethargy               Boolean?
+  immunizationStarted    Boolean?  @map("immunization_started")
+  pretermSupplements     Json?     @map("preterm_supplements")
+  sickleCellScreening    String?   @map("sickle_cell_screening")
+  clinicalNotes          String?   @map("clinical_notes")
+  nextVisitDate          DateTime? @map("next_visit_date") @db.Date
+
+  entry RecordEntry  @relation(fields: [entryId], references: [id], onDelete: Restrict)
+  child ChildProfile @relation(fields: [childId], references: [id], onDelete: Restrict)
+
+  @@index([childId])
+  @@map("child_postnatal_visits")
+}
+
 model BirthEvent {
   id          String   @id @default(uuid()) @db.Uuid
   pregnancyId String   @unique @map("pregnancy_id") @db.Uuid
@@ -801,6 +1010,8 @@ model ChildProfile {
   lifecycleHistory            ChildLifecycleHistory[]
   immunizationAdministrations ImmunizationAdministration[]
   growthMeasurements          GrowthMeasurement[]
+  exposedInfantEids           ExposedInfantEid[]
+  childPostnatalVisits        ChildPostnatalVisit[]
 
   @@map("child_profiles")
 }

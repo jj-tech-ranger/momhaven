@@ -44,6 +44,14 @@ import {
   isValidUuid,
   parseIsoDateOnly,
 } from "@/lib/pregnancy";
+import {
+  childPostnatalFieldsSchema,
+  confidentialIpvFieldsSchema,
+  deliveryRecordFieldsSchema,
+  exposedInfantEidFieldsSchema,
+  maternalPostnatalFieldsSchema,
+  serologyFollowupFieldsSchema,
+} from "@/lib/phase3-handbook";
 import { prisma } from "@/lib/prisma";
 
 interface RouteContext {
@@ -241,6 +249,12 @@ export async function POST(request: Request, context: RouteContext) {
       antenatalInvestigation: true,
       opocusFinding: true,
       preventiveIntervention: true,
+      serologyFollowup: true,
+      exposedInfantEid: true,
+      confidentialIpvAssessment: true,
+      deliveryRecord: true,
+      maternalPostnatalVisit: true,
+      childPostnatalVisit: true,
       birthReport: true,
       immunizationAdministration: true,
       growthMeasurement: true,
@@ -926,6 +940,489 @@ export async function POST(request: Request, context: RouteContext) {
             nextDueDate: nextDueObj,
             continued: d.continued ?? null,
             adherenceNotes: d.adherenceNotes ?? null,
+          },
+        });
+        newEntryId = newEntry.id;
+      } else if (target.recordType === RecordType.SEROLOGY_FOLLOWUP) {
+        if (!target.serologyFollowup) {
+          throw new DomainHttpError("NOT_FOUND", "Serology entry not found.", 404);
+        }
+        const parsed = serologyFollowupFieldsSchema.safeParse(payload);
+        if (!parsed.success) {
+          throw new DomainHttpError(
+            "VALIDATION_ERROR",
+            "Please check the highlighted fields.",
+            400,
+            zodFieldErrors(parsed.error),
+          );
+        }
+        const d = parsed.data;
+        const testDateObj = parseIsoDateOnly(d.testDate);
+        if (!testDateObj || isFutureInNairobi(d.testDate)) {
+          throw new DomainHttpError(
+            "VALIDATION_ERROR",
+            "Enter a valid calendar date not in the future.",
+            400,
+            { testDate: ["Enter a valid calendar date not in the future."] },
+          );
+        }
+        const datePosObj = d.dateTestedPositive
+          ? parseIsoDateOnly(d.dateTestedPositive)
+          : null;
+        const dateArtObj = d.dateArtInitiated
+          ? parseIsoDateOnly(d.dateArtInitiated)
+          : null;
+        const vlDateObj = d.viralLoadDate
+          ? parseIsoDateOnly(d.viralLoadDate)
+          : null;
+
+        if (target.serologyFollowup.isCurrent) {
+          await tx.serologyFollowup.update({
+            where: { id: target.serologyFollowup.id },
+            data: { isCurrent: false },
+          });
+        }
+
+        const newEntry = await tx.recordEntry.create({
+          data: {
+            recordType: RecordType.SEROLOGY_FOLLOWUP,
+            targetType: GrantTargetType.PREGNANCY,
+            targetId: target.targetId,
+            origin: RecordOrigin.CLINIC_RECORDED,
+            authorUserId: auth.user.userId,
+            creatingClinicId: clinicId,
+            predecessorEntryId: target.id,
+            correctionReason,
+            eventDate: testDateObj,
+          },
+        });
+
+        await tx.serologyFollowup.create({
+          data: {
+            entryId: newEntry.id,
+            pregnancyId: target.serologyFollowup.pregnancyId,
+            isCurrent: true,
+            timepoint: d.timepoint,
+            testDate: testDateObj,
+            hivResult: d.hivResult ?? null,
+            syphilisResult: d.syphilisResult ?? null,
+            hepatitisBResult: d.hepatitisBResult ?? null,
+            prepEligibilityAssessed: d.prepEligibilityAssessed ?? null,
+            dateTestedPositive: datePosObj,
+            dateArtInitiated: dateArtObj,
+            artRegimen: d.artRegimen ?? null,
+            viralLoadStage: d.viralLoadStage ?? null,
+            viralLoadDate: vlDateObj,
+            viralLoadResult: d.viralLoadResult ?? null,
+            infantFeedingCounselled: d.infantFeedingCounselled ?? null,
+            exclusiveBfCounselled: d.exclusiveBfCounselled ?? null,
+            earlyInitiationCounselled: d.earlyInitiationCounselled ?? null,
+            notes: d.notes ?? null,
+          },
+        });
+        newEntryId = newEntry.id;
+      } else if (target.recordType === RecordType.CONFIDENTIAL_IPV_ASSESSMENT) {
+        if (!target.confidentialIpvAssessment) {
+          throw new DomainHttpError("NOT_FOUND", "IPV assessment entry not found.", 404);
+        }
+        const parsed = confidentialIpvFieldsSchema.safeParse(payload);
+        if (!parsed.success) {
+          throw new DomainHttpError(
+            "VALIDATION_ERROR",
+            "Please check the highlighted fields.",
+            400,
+            zodFieldErrors(parsed.error),
+          );
+        }
+        const d = parsed.data;
+        const assessmentDateObj = parseIsoDateOnly(d.assessmentDate);
+        if (!assessmentDateObj || isFutureInNairobi(d.assessmentDate)) {
+          throw new DomainHttpError(
+            "VALIDATION_ERROR",
+            "Enter a valid calendar date not in the future.",
+            400,
+            { assessmentDate: ["Enter a valid calendar date not in the future."] },
+          );
+        }
+
+        if (target.confidentialIpvAssessment.isCurrent) {
+          await tx.confidentialIpvAssessment.update({
+            where: { id: target.confidentialIpvAssessment.id },
+            data: { isCurrent: false },
+          });
+        }
+
+        const newEntry = await tx.recordEntry.create({
+          data: {
+            recordType: RecordType.CONFIDENTIAL_IPV_ASSESSMENT,
+            targetType: GrantTargetType.PREGNANCY,
+            targetId: target.targetId,
+            origin: RecordOrigin.CLINIC_RECORDED,
+            authorUserId: auth.user.userId,
+            creatingClinicId: clinicId,
+            predecessorEntryId: target.id,
+            correctionReason,
+            eventDate: assessmentDateObj,
+          },
+        });
+
+        await tx.confidentialIpvAssessment.create({
+          data: {
+            entryId: newEntry.id,
+            pregnancyId: target.confidentialIpvAssessment.pregnancyId,
+            isCurrent: true,
+            encounterContext: d.encounterContext,
+            contactNumber: d.contactNumber ?? null,
+            assessmentDate: assessmentDateObj,
+            screeningDone: d.screeningDone,
+            disclosureStatus: d.disclosureStatus,
+            safetyPlanDiscussed: d.safetyPlanDiscussed ?? null,
+            referralOffered: d.referralOffered ?? null,
+            referralDetails: d.referralDetails ?? null,
+            clinicianNotes: d.clinicianNotes ?? null,
+          },
+        });
+        newEntryId = newEntry.id;
+      } else if (target.recordType === RecordType.DELIVERY_RECORD) {
+        if (!target.deliveryRecord) {
+          throw new DomainHttpError("NOT_FOUND", "Delivery record not found.", 404);
+        }
+        const parsed = deliveryRecordFieldsSchema.safeParse(payload);
+        if (!parsed.success) {
+          throw new DomainHttpError(
+            "VALIDATION_ERROR",
+            "Please check the highlighted fields.",
+            400,
+            zodFieldErrors(parsed.error),
+          );
+        }
+        const d = parsed.data;
+        const deliveryDateObj = parseIsoDateOnly(d.deliveryDate);
+        if (!deliveryDateObj || isFutureInNairobi(d.deliveryDate)) {
+          throw new DomainHttpError(
+            "VALIDATION_ERROR",
+            "Enter a valid calendar date not in the future.",
+            400,
+            { deliveryDate: ["Enter a valid calendar date not in the future."] },
+          );
+        }
+
+        if (target.deliveryRecord.isCurrent) {
+          await tx.deliveryRecord.update({
+            where: { id: target.deliveryRecord.id },
+            data: { isCurrent: false },
+          });
+        }
+
+        const newEntry = await tx.recordEntry.create({
+          data: {
+            recordType: RecordType.DELIVERY_RECORD,
+            targetType: GrantTargetType.PREGNANCY,
+            targetId: target.targetId,
+            origin: RecordOrigin.CLINIC_RECORDED,
+            authorUserId: auth.user.userId,
+            creatingClinicId: clinicId,
+            predecessorEntryId: target.id,
+            correctionReason,
+            eventDate: deliveryDateObj,
+          },
+        });
+
+        await tx.deliveryRecord.create({
+          data: {
+            entryId: newEntry.id,
+            pregnancyId: target.deliveryRecord.pregnancyId,
+            isCurrent: true,
+            deliveryDate: deliveryDateObj,
+            deliveryTime: d.deliveryTime ?? null,
+            gestationWeeks: d.gestationWeeks ?? null,
+            termStatus: d.termStatus ?? null,
+            placeOfChildbirth: d.placeOfChildbirth,
+            modeOfBirth: d.modeOfBirth,
+            maternalCondition: d.maternalCondition ?? null,
+            bpSystolic: d.bpSystolic ?? null,
+            bpDiastolic: d.bpDiastolic ?? null,
+            pulseBpm: d.pulseBpm ?? null,
+            temperatureC: d.temperatureC ?? null,
+            complications: d.complications
+              ? (d.complications as Prisma.InputJsonValue)
+              : Prisma.DbNull,
+            motherDrugsAdministered: d.motherDrugsAdministered
+              ? (d.motherDrugsAdministered as Prisma.InputJsonValue)
+              : Prisma.DbNull,
+            motherOtherDrugs: d.motherOtherDrugs ?? null,
+            postpartumFpGiven: d.postpartumFpGiven ?? null,
+            conductedByCadre: d.conductedByCadre ?? null,
+            skinToSkinImmediate: d.skinToSkinImmediate ?? null,
+            breastfeedingWithin1Hr: d.breastfeedingWithin1Hr ?? null,
+            apgar1Min: d.apgar1Min ?? null,
+            apgar5Min: d.apgar5Min ?? null,
+            apgar10Min: d.apgar10Min ?? null,
+            resuscitationDone: d.resuscitationDone ?? null,
+            babyDrugsAdministered: d.babyDrugsAdministered
+              ? (d.babyDrugsAdministered as Prisma.InputJsonValue)
+              : Prisma.DbNull,
+            birthLengthCm: d.birthLengthCm ?? null,
+            headCircumferenceCm: d.headCircumferenceCm ?? null,
+            delayedBathing24Hr: d.delayedBathing24Hr ?? null,
+            notes: d.notes ?? null,
+          },
+        });
+        newEntryId = newEntry.id;
+      } else if (target.recordType === RecordType.MATERNAL_POSTNATAL_VISIT) {
+        if (!target.maternalPostnatalVisit) {
+          throw new DomainHttpError("NOT_FOUND", "Postnatal visit entry not found.", 404);
+        }
+        const parsed = maternalPostnatalFieldsSchema.safeParse(payload);
+        if (!parsed.success) {
+          throw new DomainHttpError(
+            "VALIDATION_ERROR",
+            "Please check the highlighted fields.",
+            400,
+            zodFieldErrors(parsed.error),
+          );
+        }
+        const d = parsed.data;
+        const visitDateObj = parseIsoDateOnly(d.visitDate);
+        if (!visitDateObj || isFutureInNairobi(d.visitDate)) {
+          throw new DomainHttpError(
+            "VALIDATION_ERROR",
+            "Enter a valid calendar date not in the future.",
+            400,
+            { visitDate: ["Enter a valid calendar date not in the future."] },
+          );
+        }
+        const nextVisitObj = d.nextVisitDate
+          ? parseIsoDateOnly(d.nextVisitDate)
+          : null;
+        if (d.nextVisitDate && (!nextVisitObj || d.nextVisitDate < d.visitDate)) {
+          throw new DomainHttpError(
+            "VALIDATION_ERROR",
+            "Next visit date must be on or after the visit date.",
+            400,
+            { nextVisitDate: ["Next visit date must be on or after the visit date."] },
+          );
+        }
+        const hasQ1 = d.phq2Q1 !== null && d.phq2Q1 !== undefined;
+        const hasQ2 = d.phq2Q2 !== null && d.phq2Q2 !== undefined;
+        if (hasQ1 !== hasQ2) {
+          throw new DomainHttpError(
+            "VALIDATION_ERROR",
+            "Please answer both PHQ-2 questions or leave both blank.",
+            400,
+            { [hasQ1 ? "phq2Q2" : "phq2Q1"]: ["Please answer both PHQ-2 questions."] },
+          );
+        }
+        const phq2Result = computePhq2Score(d.phq2Q1, d.phq2Q2);
+
+        if (target.maternalPostnatalVisit.isCurrent) {
+          await tx.maternalPostnatalVisit.update({
+            where: { id: target.maternalPostnatalVisit.id },
+            data: { isCurrent: false },
+          });
+        }
+
+        const newEntry = await tx.recordEntry.create({
+          data: {
+            recordType: RecordType.MATERNAL_POSTNATAL_VISIT,
+            targetType: GrantTargetType.PREGNANCY,
+            targetId: target.targetId,
+            origin: RecordOrigin.CLINIC_RECORDED,
+            authorUserId: auth.user.userId,
+            creatingClinicId: clinicId,
+            predecessorEntryId: target.id,
+            correctionReason,
+            eventDate: visitDateObj,
+          },
+        });
+
+        await tx.maternalPostnatalVisit.create({
+          data: {
+            entryId: newEntry.id,
+            pregnancyId: target.maternalPostnatalVisit.pregnancyId,
+            isCurrent: true,
+            visitTiming: d.visitTiming,
+            visitDate: visitDateObj,
+            bpSystolic: d.bpSystolic ?? null,
+            bpDiastolic: d.bpDiastolic ?? null,
+            temperatureC: d.temperatureC ?? null,
+            pulseBpm: d.pulseBpm ?? null,
+            respiratoryRate: d.respiratoryRate ?? null,
+            generalCondition: d.generalCondition ?? null,
+            breastExam: d.breastExam ?? null,
+            csWoundStatus: d.csWoundStatus ?? null,
+            sutureLineStatus: d.sutureLineStatus ?? null,
+            uterineInvolution: d.uterineInvolution ?? null,
+            pelvicExam: d.pelvicExam ?? null,
+            episiotomyOrTear: d.episiotomyOrTear ?? null,
+            fistulaScreened: d.fistulaScreened ?? null,
+            fistulaResult: d.fistulaResult ?? null,
+            lochiaNotes: d.lochiaNotes ?? null,
+            haemoglobinGdl: d.haemoglobinGdl ?? null,
+            fpCounselled: d.fpCounselled ?? null,
+            fpMethod: d.fpMethod ?? null,
+            cervicalCancerScreened: d.cervicalCancerScreened ?? null,
+            cervicalScreeningMethod: d.cervicalScreeningMethod ?? null,
+            cervicalScreeningResult: d.cervicalScreeningResult ?? null,
+            breastCancerExamResult: d.breastCancerExamResult ?? null,
+            groupPncEnrolled: d.groupPncEnrolled ?? null,
+            phq2Q1: d.phq2Q1 ?? null,
+            phq2Q2: d.phq2Q2 ?? null,
+            phq2Score: phq2Result?.score ?? null,
+            clinicalNotes: d.clinicalNotes ?? null,
+            nextVisitDate: nextVisitObj,
+          },
+        });
+        newEntryId = newEntry.id;
+      } else if (target.recordType === RecordType.EXPOSED_INFANT_EID) {
+        if (!target.exposedInfantEid) {
+          throw new DomainHttpError("NOT_FOUND", "EID entry not found.", 404);
+        }
+        const parsed = exposedInfantEidFieldsSchema.safeParse(payload);
+        if (!parsed.success) {
+          throw new DomainHttpError(
+            "VALIDATION_ERROR",
+            "Please check the highlighted fields.",
+            400,
+            zodFieldErrors(parsed.error),
+          );
+        }
+        const d = parsed.data;
+        const sampleDateObj = parseIsoDateOnly(d.sampleDate);
+        if (!sampleDateObj || isFutureInNairobi(d.sampleDate)) {
+          throw new DomainHttpError(
+            "VALIDATION_ERROR",
+            "Enter a valid calendar date not in the future.",
+            400,
+            { sampleDate: ["Enter a valid calendar date not in the future."] },
+          );
+        }
+
+        if (target.exposedInfantEid.isCurrent) {
+          await tx.exposedInfantEid.update({
+            where: { id: target.exposedInfantEid.id },
+            data: { isCurrent: false },
+          });
+        }
+
+        const newEntry = await tx.recordEntry.create({
+          data: {
+            recordType: RecordType.EXPOSED_INFANT_EID,
+            targetType: GrantTargetType.CHILD,
+            targetId: target.targetId,
+            origin: RecordOrigin.CLINIC_RECORDED,
+            authorUserId: auth.user.userId,
+            creatingClinicId: clinicId,
+            predecessorEntryId: target.id,
+            correctionReason,
+            eventDate: sampleDateObj,
+          },
+        });
+
+        await tx.exposedInfantEid.create({
+          data: {
+            entryId: newEntry.id,
+            childId: target.exposedInfantEid.childId,
+            isCurrent: true,
+            testMilestone: d.testMilestone,
+            sampleDate: sampleDateObj,
+            result: d.result,
+            riskCategory: d.riskCategory ?? null,
+            arvProphylaxisRegimen: d.arvProphylaxisRegimen ?? null,
+            ctxProphylaxisStarted: d.ctxProphylaxisStarted ?? null,
+            hepBBirthDoseGiven: d.hepBBirthDoseGiven ?? null,
+            hepBImmunoglobulinGiven: d.hepBImmunoglobulinGiven ?? null,
+            notes: d.notes ?? null,
+          },
+        });
+        newEntryId = newEntry.id;
+      } else if (target.recordType === RecordType.CHILD_POSTNATAL_VISIT) {
+        if (!target.childPostnatalVisit) {
+          throw new DomainHttpError("NOT_FOUND", "Child postnatal visit not found.", 404);
+        }
+        const parsed = childPostnatalFieldsSchema.safeParse(payload);
+        if (!parsed.success) {
+          throw new DomainHttpError(
+            "VALIDATION_ERROR",
+            "Please check the highlighted fields.",
+            400,
+            zodFieldErrors(parsed.error),
+          );
+        }
+        const d = parsed.data;
+        const visitDateObj = parseIsoDateOnly(d.visitDate);
+        if (!visitDateObj || isFutureInNairobi(d.visitDate)) {
+          throw new DomainHttpError(
+            "VALIDATION_ERROR",
+            "Enter a valid calendar date not in the future.",
+            400,
+            { visitDate: ["Enter a valid calendar date not in the future."] },
+          );
+        }
+        const nextVisitObj = d.nextVisitDate
+          ? parseIsoDateOnly(d.nextVisitDate)
+          : null;
+        if (d.nextVisitDate && (!nextVisitObj || d.nextVisitDate < d.visitDate)) {
+          throw new DomainHttpError(
+            "VALIDATION_ERROR",
+            "Next visit date must be on or after the visit date.",
+            400,
+            { nextVisitDate: ["Next visit date must be on or after the visit date."] },
+          );
+        }
+
+        if (target.childPostnatalVisit.isCurrent) {
+          await tx.childPostnatalVisit.update({
+            where: { id: target.childPostnatalVisit.id },
+            data: { isCurrent: false },
+          });
+        }
+
+        const newEntry = await tx.recordEntry.create({
+          data: {
+            recordType: RecordType.CHILD_POSTNATAL_VISIT,
+            targetType: GrantTargetType.CHILD,
+            targetId: target.targetId,
+            origin: RecordOrigin.CLINIC_RECORDED,
+            authorUserId: auth.user.userId,
+            creatingClinicId: clinicId,
+            predecessorEntryId: target.id,
+            correctionReason,
+            eventDate: visitDateObj,
+          },
+        });
+
+        await tx.childPostnatalVisit.create({
+          data: {
+            entryId: newEntry.id,
+            childId: target.childPostnatalVisit.childId,
+            isCurrent: true,
+            visitTiming: d.visitTiming,
+            visitDate: visitDateObj,
+            generalCondition: d.generalCondition ?? null,
+            temperatureC: d.temperatureC ?? null,
+            respiratoryRate: d.respiratoryRate ?? null,
+            oxygenSaturationPct: d.oxygenSaturationPct ?? null,
+            pallorPresent: d.pallorPresent ?? null,
+            jaundicePresent: d.jaundicePresent ?? null,
+            dehydrationPresent: d.dehydrationPresent ?? null,
+            wetDiapersPerDay: d.wetDiapersPerDay ?? null,
+            exclusiveBreastfeeding: d.exclusiveBreastfeeding ?? null,
+            bfPositioningCorrect: d.bfPositioningCorrect ?? null,
+            bfAttachmentGood: d.bfAttachmentGood ?? null,
+            unableToBreastfeed: d.unableToBreastfeed ?? null,
+            otherFeedsBefore6Mo: d.otherFeedsBefore6Mo ?? null,
+            umbilicalCordStatus: d.umbilicalCordStatus ?? null,
+            sleepProblems: d.sleepProblems ?? null,
+            irritable: d.irritable ?? null,
+            lethargy: d.lethargy ?? null,
+            immunizationStarted: d.immunizationStarted ?? null,
+            pretermSupplements: d.pretermSupplements
+              ? (d.pretermSupplements as Prisma.InputJsonValue)
+              : Prisma.DbNull,
+            sickleCellScreening: d.sickleCellScreening ?? null,
+            clinicalNotes: d.clinicalNotes ?? null,
+            nextVisitDate: nextVisitObj,
           },
         });
         newEntryId = newEntry.id;

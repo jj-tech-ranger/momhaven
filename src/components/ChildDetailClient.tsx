@@ -12,11 +12,13 @@ import {
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { type FormEvent, useState } from "react";
+import { ChildPostnatalSection } from "@/components/ChildPostnatalSection";
 import {
   ClinicCorrectionRequestControl,
   ProvenancePills,
 } from "@/components/ClinicalProvenanceControls";
 import { GrowthPlot, type GrowthPlotPoint } from "@/components/GrowthPlot";
+import { MotherConfidentialSerologyDisclosure } from "@/components/MotherConfidentialSerologyDisclosure";
 import type {
   ChildSex,
   ChildState,
@@ -24,6 +26,7 @@ import type {
   RecordOrigin,
 } from "@/generated/prisma/client";
 import { en } from "@/lib/i18n";
+import type { SerializedChildPostnatalVisit } from "@/lib/phase3-handbook";
 import type { VerificationStatus } from "@/lib/pregnancy";
 
 export interface SerializedChildOverview {
@@ -72,6 +75,7 @@ interface ChildDetailClientProps {
   lifecycleHistory: ReadonlyArray<SerializedChildLifecycleItem>;
   immunizations: ReadonlyArray<SerializedChildImmunization>;
   growthMeasurements: ReadonlyArray<GrowthPlotPoint>;
+  childPostnatalVisits?: ReadonlyArray<SerializedChildPostnatalVisit>;
 }
 
 interface ApiErrorShape {
@@ -711,6 +715,7 @@ export function ChildDetailClient({
   lifecycleHistory,
   immunizations,
   growthMeasurements,
+  childPostnatalVisits = [],
 }: ChildDetailClientProps) {
   const router = useRouter();
   const isActive = child.effectiveState === "ACTIVE";
@@ -1881,6 +1886,21 @@ export function ChildDetailClient({
           ) : null}
         </div>
       ) : null}
+
+      {/* Baby Postnatal Care (Read-only Clinic Record) */}
+      <ChildPostnatalSection
+        mode="mother"
+        childId={child.id}
+        items={childPostnatalVisits}
+        onNotice={(msg) => setStatusNotice(msg)}
+      />
+
+      {/* Confidential Infant Lab / EID Results (Privacy-shielded opt-in) */}
+      <MotherConfidentialSerologyDisclosure
+        mode="child"
+        targetId={child.id}
+        onNotice={(msg) => setStatusNotice(msg)}
+      />
     </div>
   );
 }

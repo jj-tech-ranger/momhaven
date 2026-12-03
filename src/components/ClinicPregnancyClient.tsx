@@ -31,6 +31,8 @@ import {
   expandedAncDraftFromEntry,
   serializeExpandedAncDraft,
 } from "@/components/ClinicAncExpandedFields";
+import { ClinicSensitivePregnancySection } from "@/components/ClinicSensitivePregnancySection";
+import { DeliveryAndPostnatalSection } from "@/components/DeliveryAndPostnatalSection";
 import {
   bookingDraftFromProfile,
   type BookingProfileDraft,
@@ -66,6 +68,10 @@ import {
   type UrinalysisFindingCode,
 } from "@/lib/anc-handbook";
 import { en } from "@/lib/i18n";
+import type {
+  SerializedDeliveryRecord,
+  SerializedMaternalPostnatalVisit,
+} from "@/lib/phase3-handbook";
 import type { GestationalEstimate, VerificationStatus } from "@/lib/pregnancy";
 
 interface ClinicDatingEntry {
@@ -199,6 +205,8 @@ interface ClinicPregnancyData {
   antenatalInvestigations?: SerializedAntenatalInvestigation[];
   opocusFindings?: SerializedOpocusFinding[];
   preventiveInterventions?: SerializedPreventiveIntervention[];
+  deliveryRecords?: SerializedDeliveryRecord[];
+  maternalPostnatalVisits?: SerializedMaternalPostnatalVisit[];
   birthEvent: {
     id: string;
     newbornOutcomes: ClinicNewbornOutcome[];
@@ -634,8 +642,21 @@ export function ClinicPregnancyClient({
                     ) ||
                     (fetched.preventiveInterventions ?? []).some(
                       (p) => p.entryId === initialCorrectEntryId,
+                    ) ||
+                    (fetched.deliveryRecords ?? []).some(
+                      (d) => d.entryId === initialCorrectEntryId,
+                    ) ||
+                    (fetched.maternalPostnatalVisits ?? []).some(
+                      (v) => v.entryId === initialCorrectEntryId,
                     );
-                  if (phase2Match) {
+                  if (
+                    phase2Match ||
+                    fetched.correctionRequests.some(
+                      (r) =>
+                        r.targetEntryId === initialCorrectEntryId &&
+                        r.targetRecordType === "SEROLOGY_FOLLOWUP",
+                    )
+                  ) {
                     setPhase2CorrectTarget({
                       entryId: initialCorrectEntryId,
                       requestId: initialRequestId ?? null,
@@ -1048,6 +1069,8 @@ export function ClinicPregnancyClient({
   const antenatalInvestigations = data.antenatalInvestigations ?? [];
   const opocusFindings = data.opocusFindings ?? [];
   const preventiveInterventions = data.preventiveInterventions ?? [];
+  const deliveryRecords = data.deliveryRecords ?? [];
+  const maternalPostnatalVisits = data.maternalPostnatalVisits ?? [];
   const allPredecessors = new Set<string>([
     ...bookingProfiles.flatMap((b) =>
       b.predecessorEntryId ? [b.predecessorEntryId] : [],
@@ -1066,6 +1089,12 @@ export function ClinicPregnancyClient({
     ),
     ...preventiveInterventions.flatMap((p) =>
       p.predecessorEntryId ? [p.predecessorEntryId] : [],
+    ),
+    ...deliveryRecords.flatMap((d) =>
+      d.predecessorEntryId ? [d.predecessorEntryId] : [],
+    ),
+    ...maternalPostnatalVisits.flatMap((v) =>
+      v.predecessorEntryId ? [v.predecessorEntryId] : [],
     ),
     ...(data.birthEvent?.birthReports ?? []).flatMap((b) =>
       b.predecessorEntryId ? [b.predecessorEntryId] : [],
@@ -1327,7 +1356,14 @@ export function ClinicPregnancyClient({
                         ) ||
                         preventiveInterventions.some(
                           (x) => x.entryId === req.targetEntryId,
-                        )
+                        ) ||
+                        deliveryRecords.some(
+                          (x) => x.entryId === req.targetEntryId,
+                        ) ||
+                        maternalPostnatalVisits.some(
+                          (x) => x.entryId === req.targetEntryId,
+                        ) ||
+                        req.targetRecordType === "SEROLOGY_FOLLOWUP"
                       ) {
                         setPhase2CorrectTarget({
                           entryId: req.targetEntryId,
@@ -3369,6 +3405,40 @@ export function ClinicPregnancyClient({
           </div>
         ) : null}
       </section>
+
+      {/* Childbirth / Delivery Record & Maternal Postnatal Care (MOH216 Pages 15 & 24-26) */}
+      <DeliveryAndPostnatalSection
+        mode="clinic"
+        pregnancyId={pregnancyId}
+        deliveryRecords={deliveryRecords}
+        maternalPostnatalVisits={maternalPostnatalVisits}
+        canWrite={canWrite}
+        clinicId={clinicId}
+        isDesignatedVerifier={isDesignatedVerifier}
+        allPredecessors={allPredecessors}
+        verifyingEntryId={verifyingEntryId}
+        activeCorrectEntryId={phase2CorrectTarget?.entryId ?? null}
+        activeRequestId={phase2CorrectTarget?.requestId ?? null}
+        onClearActiveCorrection={() => setPhase2CorrectTarget(null)}
+        onVerify={(entryId) => void handleVerify(entryId)}
+        onMutated={loadRecord}
+        onNotice={(msg) => setStatusNotice(msg)}
+        onError={(err) => setActionError(err)}
+      />
+
+      {/* Restricted Clinical Section: Serology/HIV & Confidential IPV (HEALTHCARE_WORKER ONLY, Audited) */}
+      {canWrite ? (
+        <ClinicSensitivePregnancySection
+          pregnancyId={pregnancyId}
+          clinicId={clinicId}
+          isDesignatedVerifier={isDesignatedVerifier}
+          activeCorrectEntryId={phase2CorrectTarget?.entryId ?? null}
+          activeRequestId={phase2CorrectTarget?.requestId ?? null}
+          onClearActiveCorrection={() => setPhase2CorrectTarget(null)}
+          onNotice={(msg) => setStatusNotice(msg)}
+          onError={(err) => setActionError(err)}
+        />
+      ) : null}
     </div>
   );
 }

@@ -421,6 +421,12 @@ export const ModelName = {
   AntenatalInvestigation: 'AntenatalInvestigation',
   OpocusFinding: 'OpocusFinding',
   PreventiveIntervention: 'PreventiveIntervention',
+  SerologyFollowup: 'SerologyFollowup',
+  ExposedInfantEid: 'ExposedInfantEid',
+  ConfidentialIpvAssessment: 'ConfidentialIpvAssessment',
+  DeliveryRecord: 'DeliveryRecord',
+  MaternalPostnatalVisit: 'MaternalPostnatalVisit',
+  ChildPostnatalVisit: 'ChildPostnatalVisit',
   BirthEvent: 'BirthEvent',
   NewbornOutcome: 'NewbornOutcome',
   BirthReport: 'BirthReport',
@@ -452,7 +458,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "userAccount" | "authToken" | "userSession" | "mother" | "clinicFacility" | "clinicStaffIdentity" | "staffLoginStatusHistory" | "clinicRelationship" | "clinicRelationshipStateHistory" | "recordAccessGrant" | "recordAccessGrantStateHistory" | "inAppNotification" | "recordEntry" | "correctionRequest" | "verificationEvent" | "maternalObstetricEntry" | "pregnancyEpisode" | "maternalBookingProfile" | "pregnancyDatingEntry" | "pregnancyStateHistory" | "ancContact" | "antenatalInvestigation" | "opocusFinding" | "preventiveIntervention" | "birthEvent" | "newbornOutcome" | "birthReport" | "childProfileProposal" | "childProfile" | "childProfileEntry" | "duplicateChildResolution" | "childLifecycleHistory" | "immunizationAdministration" | "growthMeasurement" | "reminderPlan" | "reminderPreference" | "reminderDeliveryAttempt" | "motherCompletion" | "clinicAttendance" | "auditEvent"
+    modelProps: "userAccount" | "authToken" | "userSession" | "mother" | "clinicFacility" | "clinicStaffIdentity" | "staffLoginStatusHistory" | "clinicRelationship" | "clinicRelationshipStateHistory" | "recordAccessGrant" | "recordAccessGrantStateHistory" | "inAppNotification" | "recordEntry" | "correctionRequest" | "verificationEvent" | "maternalObstetricEntry" | "pregnancyEpisode" | "maternalBookingProfile" | "pregnancyDatingEntry" | "pregnancyStateHistory" | "ancContact" | "antenatalInvestigation" | "opocusFinding" | "preventiveIntervention" | "serologyFollowup" | "exposedInfantEid" | "confidentialIpvAssessment" | "deliveryRecord" | "maternalPostnatalVisit" | "childPostnatalVisit" | "birthEvent" | "newbornOutcome" | "birthReport" | "childProfileProposal" | "childProfile" | "childProfileEntry" | "duplicateChildResolution" | "childLifecycleHistory" | "immunizationAdministration" | "growthMeasurement" | "reminderPlan" | "reminderPreference" | "reminderDeliveryAttempt" | "motherCompletion" | "clinicAttendance" | "auditEvent"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -2232,6 +2238,450 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         }
       }
     }
+    SerologyFollowup: {
+      payload: Prisma.$SerologyFollowupPayload<ExtArgs>
+      fields: Prisma.SerologyFollowupFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.SerologyFollowupFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SerologyFollowupPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.SerologyFollowupFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SerologyFollowupPayload>
+        }
+        findFirst: {
+          args: Prisma.SerologyFollowupFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SerologyFollowupPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.SerologyFollowupFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SerologyFollowupPayload>
+        }
+        findMany: {
+          args: Prisma.SerologyFollowupFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SerologyFollowupPayload>[]
+        }
+        create: {
+          args: Prisma.SerologyFollowupCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SerologyFollowupPayload>
+        }
+        createMany: {
+          args: Prisma.SerologyFollowupCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.SerologyFollowupCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SerologyFollowupPayload>[]
+        }
+        delete: {
+          args: Prisma.SerologyFollowupDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SerologyFollowupPayload>
+        }
+        update: {
+          args: Prisma.SerologyFollowupUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SerologyFollowupPayload>
+        }
+        deleteMany: {
+          args: Prisma.SerologyFollowupDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.SerologyFollowupUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.SerologyFollowupUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SerologyFollowupPayload>[]
+        }
+        upsert: {
+          args: Prisma.SerologyFollowupUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SerologyFollowupPayload>
+        }
+        aggregate: {
+          args: Prisma.SerologyFollowupAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateSerologyFollowup>
+        }
+        groupBy: {
+          args: Prisma.SerologyFollowupGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.SerologyFollowupGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.SerologyFollowupCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.SerologyFollowupCountAggregateOutputType> | number
+        }
+      }
+    }
+    ExposedInfantEid: {
+      payload: Prisma.$ExposedInfantEidPayload<ExtArgs>
+      fields: Prisma.ExposedInfantEidFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.ExposedInfantEidFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ExposedInfantEidPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.ExposedInfantEidFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ExposedInfantEidPayload>
+        }
+        findFirst: {
+          args: Prisma.ExposedInfantEidFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ExposedInfantEidPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.ExposedInfantEidFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ExposedInfantEidPayload>
+        }
+        findMany: {
+          args: Prisma.ExposedInfantEidFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ExposedInfantEidPayload>[]
+        }
+        create: {
+          args: Prisma.ExposedInfantEidCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ExposedInfantEidPayload>
+        }
+        createMany: {
+          args: Prisma.ExposedInfantEidCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.ExposedInfantEidCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ExposedInfantEidPayload>[]
+        }
+        delete: {
+          args: Prisma.ExposedInfantEidDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ExposedInfantEidPayload>
+        }
+        update: {
+          args: Prisma.ExposedInfantEidUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ExposedInfantEidPayload>
+        }
+        deleteMany: {
+          args: Prisma.ExposedInfantEidDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.ExposedInfantEidUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.ExposedInfantEidUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ExposedInfantEidPayload>[]
+        }
+        upsert: {
+          args: Prisma.ExposedInfantEidUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ExposedInfantEidPayload>
+        }
+        aggregate: {
+          args: Prisma.ExposedInfantEidAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateExposedInfantEid>
+        }
+        groupBy: {
+          args: Prisma.ExposedInfantEidGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.ExposedInfantEidGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.ExposedInfantEidCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.ExposedInfantEidCountAggregateOutputType> | number
+        }
+      }
+    }
+    ConfidentialIpvAssessment: {
+      payload: Prisma.$ConfidentialIpvAssessmentPayload<ExtArgs>
+      fields: Prisma.ConfidentialIpvAssessmentFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.ConfidentialIpvAssessmentFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ConfidentialIpvAssessmentPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.ConfidentialIpvAssessmentFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ConfidentialIpvAssessmentPayload>
+        }
+        findFirst: {
+          args: Prisma.ConfidentialIpvAssessmentFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ConfidentialIpvAssessmentPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.ConfidentialIpvAssessmentFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ConfidentialIpvAssessmentPayload>
+        }
+        findMany: {
+          args: Prisma.ConfidentialIpvAssessmentFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ConfidentialIpvAssessmentPayload>[]
+        }
+        create: {
+          args: Prisma.ConfidentialIpvAssessmentCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ConfidentialIpvAssessmentPayload>
+        }
+        createMany: {
+          args: Prisma.ConfidentialIpvAssessmentCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.ConfidentialIpvAssessmentCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ConfidentialIpvAssessmentPayload>[]
+        }
+        delete: {
+          args: Prisma.ConfidentialIpvAssessmentDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ConfidentialIpvAssessmentPayload>
+        }
+        update: {
+          args: Prisma.ConfidentialIpvAssessmentUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ConfidentialIpvAssessmentPayload>
+        }
+        deleteMany: {
+          args: Prisma.ConfidentialIpvAssessmentDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.ConfidentialIpvAssessmentUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.ConfidentialIpvAssessmentUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ConfidentialIpvAssessmentPayload>[]
+        }
+        upsert: {
+          args: Prisma.ConfidentialIpvAssessmentUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ConfidentialIpvAssessmentPayload>
+        }
+        aggregate: {
+          args: Prisma.ConfidentialIpvAssessmentAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateConfidentialIpvAssessment>
+        }
+        groupBy: {
+          args: Prisma.ConfidentialIpvAssessmentGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.ConfidentialIpvAssessmentGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.ConfidentialIpvAssessmentCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.ConfidentialIpvAssessmentCountAggregateOutputType> | number
+        }
+      }
+    }
+    DeliveryRecord: {
+      payload: Prisma.$DeliveryRecordPayload<ExtArgs>
+      fields: Prisma.DeliveryRecordFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.DeliveryRecordFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DeliveryRecordPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.DeliveryRecordFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DeliveryRecordPayload>
+        }
+        findFirst: {
+          args: Prisma.DeliveryRecordFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DeliveryRecordPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.DeliveryRecordFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DeliveryRecordPayload>
+        }
+        findMany: {
+          args: Prisma.DeliveryRecordFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DeliveryRecordPayload>[]
+        }
+        create: {
+          args: Prisma.DeliveryRecordCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DeliveryRecordPayload>
+        }
+        createMany: {
+          args: Prisma.DeliveryRecordCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.DeliveryRecordCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DeliveryRecordPayload>[]
+        }
+        delete: {
+          args: Prisma.DeliveryRecordDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DeliveryRecordPayload>
+        }
+        update: {
+          args: Prisma.DeliveryRecordUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DeliveryRecordPayload>
+        }
+        deleteMany: {
+          args: Prisma.DeliveryRecordDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.DeliveryRecordUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.DeliveryRecordUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DeliveryRecordPayload>[]
+        }
+        upsert: {
+          args: Prisma.DeliveryRecordUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DeliveryRecordPayload>
+        }
+        aggregate: {
+          args: Prisma.DeliveryRecordAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateDeliveryRecord>
+        }
+        groupBy: {
+          args: Prisma.DeliveryRecordGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.DeliveryRecordGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.DeliveryRecordCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.DeliveryRecordCountAggregateOutputType> | number
+        }
+      }
+    }
+    MaternalPostnatalVisit: {
+      payload: Prisma.$MaternalPostnatalVisitPayload<ExtArgs>
+      fields: Prisma.MaternalPostnatalVisitFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.MaternalPostnatalVisitFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$MaternalPostnatalVisitPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.MaternalPostnatalVisitFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$MaternalPostnatalVisitPayload>
+        }
+        findFirst: {
+          args: Prisma.MaternalPostnatalVisitFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$MaternalPostnatalVisitPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.MaternalPostnatalVisitFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$MaternalPostnatalVisitPayload>
+        }
+        findMany: {
+          args: Prisma.MaternalPostnatalVisitFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$MaternalPostnatalVisitPayload>[]
+        }
+        create: {
+          args: Prisma.MaternalPostnatalVisitCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$MaternalPostnatalVisitPayload>
+        }
+        createMany: {
+          args: Prisma.MaternalPostnatalVisitCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.MaternalPostnatalVisitCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$MaternalPostnatalVisitPayload>[]
+        }
+        delete: {
+          args: Prisma.MaternalPostnatalVisitDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$MaternalPostnatalVisitPayload>
+        }
+        update: {
+          args: Prisma.MaternalPostnatalVisitUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$MaternalPostnatalVisitPayload>
+        }
+        deleteMany: {
+          args: Prisma.MaternalPostnatalVisitDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.MaternalPostnatalVisitUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.MaternalPostnatalVisitUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$MaternalPostnatalVisitPayload>[]
+        }
+        upsert: {
+          args: Prisma.MaternalPostnatalVisitUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$MaternalPostnatalVisitPayload>
+        }
+        aggregate: {
+          args: Prisma.MaternalPostnatalVisitAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateMaternalPostnatalVisit>
+        }
+        groupBy: {
+          args: Prisma.MaternalPostnatalVisitGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.MaternalPostnatalVisitGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.MaternalPostnatalVisitCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.MaternalPostnatalVisitCountAggregateOutputType> | number
+        }
+      }
+    }
+    ChildPostnatalVisit: {
+      payload: Prisma.$ChildPostnatalVisitPayload<ExtArgs>
+      fields: Prisma.ChildPostnatalVisitFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.ChildPostnatalVisitFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ChildPostnatalVisitPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.ChildPostnatalVisitFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ChildPostnatalVisitPayload>
+        }
+        findFirst: {
+          args: Prisma.ChildPostnatalVisitFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ChildPostnatalVisitPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.ChildPostnatalVisitFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ChildPostnatalVisitPayload>
+        }
+        findMany: {
+          args: Prisma.ChildPostnatalVisitFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ChildPostnatalVisitPayload>[]
+        }
+        create: {
+          args: Prisma.ChildPostnatalVisitCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ChildPostnatalVisitPayload>
+        }
+        createMany: {
+          args: Prisma.ChildPostnatalVisitCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.ChildPostnatalVisitCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ChildPostnatalVisitPayload>[]
+        }
+        delete: {
+          args: Prisma.ChildPostnatalVisitDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ChildPostnatalVisitPayload>
+        }
+        update: {
+          args: Prisma.ChildPostnatalVisitUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ChildPostnatalVisitPayload>
+        }
+        deleteMany: {
+          args: Prisma.ChildPostnatalVisitDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.ChildPostnatalVisitUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.ChildPostnatalVisitUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ChildPostnatalVisitPayload>[]
+        }
+        upsert: {
+          args: Prisma.ChildPostnatalVisitUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ChildPostnatalVisitPayload>
+        }
+        aggregate: {
+          args: Prisma.ChildPostnatalVisitAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateChildPostnatalVisit>
+        }
+        groupBy: {
+          args: Prisma.ChildPostnatalVisitGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.ChildPostnatalVisitGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.ChildPostnatalVisitCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.ChildPostnatalVisitCountAggregateOutputType> | number
+        }
+      }
+    }
     BirthEvent: {
       payload: Prisma.$BirthEventPayload<ExtArgs>
       fields: Prisma.BirthEventFieldRefs
@@ -3857,6 +4307,181 @@ export const PreventiveInterventionScalarFieldEnum = {
 export type PreventiveInterventionScalarFieldEnum = (typeof PreventiveInterventionScalarFieldEnum)[keyof typeof PreventiveInterventionScalarFieldEnum]
 
 
+export const SerologyFollowupScalarFieldEnum = {
+  id: 'id',
+  entryId: 'entryId',
+  pregnancyId: 'pregnancyId',
+  isCurrent: 'isCurrent',
+  timepoint: 'timepoint',
+  testDate: 'testDate',
+  hivResult: 'hivResult',
+  syphilisResult: 'syphilisResult',
+  hepatitisBResult: 'hepatitisBResult',
+  prepEligibilityAssessed: 'prepEligibilityAssessed',
+  dateTestedPositive: 'dateTestedPositive',
+  dateArtInitiated: 'dateArtInitiated',
+  artRegimen: 'artRegimen',
+  viralLoadStage: 'viralLoadStage',
+  viralLoadDate: 'viralLoadDate',
+  viralLoadResult: 'viralLoadResult',
+  infantFeedingCounselled: 'infantFeedingCounselled',
+  exclusiveBfCounselled: 'exclusiveBfCounselled',
+  earlyInitiationCounselled: 'earlyInitiationCounselled',
+  notes: 'notes'
+} as const
+
+export type SerologyFollowupScalarFieldEnum = (typeof SerologyFollowupScalarFieldEnum)[keyof typeof SerologyFollowupScalarFieldEnum]
+
+
+export const ExposedInfantEidScalarFieldEnum = {
+  id: 'id',
+  entryId: 'entryId',
+  childId: 'childId',
+  isCurrent: 'isCurrent',
+  testMilestone: 'testMilestone',
+  sampleDate: 'sampleDate',
+  result: 'result',
+  riskCategory: 'riskCategory',
+  arvProphylaxisRegimen: 'arvProphylaxisRegimen',
+  ctxProphylaxisStarted: 'ctxProphylaxisStarted',
+  hepBBirthDoseGiven: 'hepBBirthDoseGiven',
+  hepBImmunoglobulinGiven: 'hepBImmunoglobulinGiven',
+  notes: 'notes'
+} as const
+
+export type ExposedInfantEidScalarFieldEnum = (typeof ExposedInfantEidScalarFieldEnum)[keyof typeof ExposedInfantEidScalarFieldEnum]
+
+
+export const ConfidentialIpvAssessmentScalarFieldEnum = {
+  id: 'id',
+  entryId: 'entryId',
+  pregnancyId: 'pregnancyId',
+  isCurrent: 'isCurrent',
+  encounterContext: 'encounterContext',
+  contactNumber: 'contactNumber',
+  assessmentDate: 'assessmentDate',
+  screeningDone: 'screeningDone',
+  disclosureStatus: 'disclosureStatus',
+  safetyPlanDiscussed: 'safetyPlanDiscussed',
+  referralOffered: 'referralOffered',
+  referralDetails: 'referralDetails',
+  clinicianNotes: 'clinicianNotes'
+} as const
+
+export type ConfidentialIpvAssessmentScalarFieldEnum = (typeof ConfidentialIpvAssessmentScalarFieldEnum)[keyof typeof ConfidentialIpvAssessmentScalarFieldEnum]
+
+
+export const DeliveryRecordScalarFieldEnum = {
+  id: 'id',
+  entryId: 'entryId',
+  pregnancyId: 'pregnancyId',
+  isCurrent: 'isCurrent',
+  deliveryDate: 'deliveryDate',
+  deliveryTime: 'deliveryTime',
+  gestationWeeks: 'gestationWeeks',
+  termStatus: 'termStatus',
+  placeOfChildbirth: 'placeOfChildbirth',
+  modeOfBirth: 'modeOfBirth',
+  maternalCondition: 'maternalCondition',
+  bpSystolic: 'bpSystolic',
+  bpDiastolic: 'bpDiastolic',
+  pulseBpm: 'pulseBpm',
+  temperatureC: 'temperatureC',
+  complications: 'complications',
+  motherDrugsAdministered: 'motherDrugsAdministered',
+  motherOtherDrugs: 'motherOtherDrugs',
+  postpartumFpGiven: 'postpartumFpGiven',
+  conductedByCadre: 'conductedByCadre',
+  skinToSkinImmediate: 'skinToSkinImmediate',
+  breastfeedingWithin1Hr: 'breastfeedingWithin1Hr',
+  apgar1Min: 'apgar1Min',
+  apgar5Min: 'apgar5Min',
+  apgar10Min: 'apgar10Min',
+  resuscitationDone: 'resuscitationDone',
+  babyDrugsAdministered: 'babyDrugsAdministered',
+  birthLengthCm: 'birthLengthCm',
+  headCircumferenceCm: 'headCircumferenceCm',
+  delayedBathing24Hr: 'delayedBathing24Hr',
+  notes: 'notes'
+} as const
+
+export type DeliveryRecordScalarFieldEnum = (typeof DeliveryRecordScalarFieldEnum)[keyof typeof DeliveryRecordScalarFieldEnum]
+
+
+export const MaternalPostnatalVisitScalarFieldEnum = {
+  id: 'id',
+  entryId: 'entryId',
+  pregnancyId: 'pregnancyId',
+  isCurrent: 'isCurrent',
+  visitTiming: 'visitTiming',
+  visitDate: 'visitDate',
+  bpSystolic: 'bpSystolic',
+  bpDiastolic: 'bpDiastolic',
+  temperatureC: 'temperatureC',
+  pulseBpm: 'pulseBpm',
+  respiratoryRate: 'respiratoryRate',
+  generalCondition: 'generalCondition',
+  breastExam: 'breastExam',
+  csWoundStatus: 'csWoundStatus',
+  sutureLineStatus: 'sutureLineStatus',
+  uterineInvolution: 'uterineInvolution',
+  pelvicExam: 'pelvicExam',
+  episiotomyOrTear: 'episiotomyOrTear',
+  fistulaScreened: 'fistulaScreened',
+  fistulaResult: 'fistulaResult',
+  lochiaNotes: 'lochiaNotes',
+  haemoglobinGdl: 'haemoglobinGdl',
+  fpCounselled: 'fpCounselled',
+  fpMethod: 'fpMethod',
+  cervicalCancerScreened: 'cervicalCancerScreened',
+  cervicalScreeningMethod: 'cervicalScreeningMethod',
+  cervicalScreeningResult: 'cervicalScreeningResult',
+  breastCancerExamResult: 'breastCancerExamResult',
+  groupPncEnrolled: 'groupPncEnrolled',
+  phq2Q1: 'phq2Q1',
+  phq2Q2: 'phq2Q2',
+  phq2Score: 'phq2Score',
+  clinicalNotes: 'clinicalNotes',
+  nextVisitDate: 'nextVisitDate'
+} as const
+
+export type MaternalPostnatalVisitScalarFieldEnum = (typeof MaternalPostnatalVisitScalarFieldEnum)[keyof typeof MaternalPostnatalVisitScalarFieldEnum]
+
+
+export const ChildPostnatalVisitScalarFieldEnum = {
+  id: 'id',
+  entryId: 'entryId',
+  childId: 'childId',
+  isCurrent: 'isCurrent',
+  visitTiming: 'visitTiming',
+  visitDate: 'visitDate',
+  generalCondition: 'generalCondition',
+  temperatureC: 'temperatureC',
+  respiratoryRate: 'respiratoryRate',
+  oxygenSaturationPct: 'oxygenSaturationPct',
+  pallorPresent: 'pallorPresent',
+  jaundicePresent: 'jaundicePresent',
+  dehydrationPresent: 'dehydrationPresent',
+  wetDiapersPerDay: 'wetDiapersPerDay',
+  exclusiveBreastfeeding: 'exclusiveBreastfeeding',
+  bfPositioningCorrect: 'bfPositioningCorrect',
+  bfAttachmentGood: 'bfAttachmentGood',
+  unableToBreastfeed: 'unableToBreastfeed',
+  otherFeedsBefore6Mo: 'otherFeedsBefore6Mo',
+  umbilicalCordStatus: 'umbilicalCordStatus',
+  sleepProblems: 'sleepProblems',
+  irritable: 'irritable',
+  lethargy: 'lethargy',
+  immunizationStarted: 'immunizationStarted',
+  pretermSupplements: 'pretermSupplements',
+  sickleCellScreening: 'sickleCellScreening',
+  clinicalNotes: 'clinicalNotes',
+  nextVisitDate: 'nextVisitDate'
+} as const
+
+export type ChildPostnatalVisitScalarFieldEnum = (typeof ChildPostnatalVisitScalarFieldEnum)[keyof typeof ChildPostnatalVisitScalarFieldEnum]
+
+
 export const BirthEventScalarFieldEnum = {
   id: 'id',
   pregnancyId: 'pregnancyId',
@@ -4681,6 +5306,12 @@ export type GlobalOmitConfig = {
   antenatalInvestigation?: Prisma.AntenatalInvestigationOmit
   opocusFinding?: Prisma.OpocusFindingOmit
   preventiveIntervention?: Prisma.PreventiveInterventionOmit
+  serologyFollowup?: Prisma.SerologyFollowupOmit
+  exposedInfantEid?: Prisma.ExposedInfantEidOmit
+  confidentialIpvAssessment?: Prisma.ConfidentialIpvAssessmentOmit
+  deliveryRecord?: Prisma.DeliveryRecordOmit
+  maternalPostnatalVisit?: Prisma.MaternalPostnatalVisitOmit
+  childPostnatalVisit?: Prisma.ChildPostnatalVisitOmit
   birthEvent?: Prisma.BirthEventOmit
   newbornOutcome?: Prisma.NewbornOutcomeOmit
   birthReport?: Prisma.BirthReportOmit

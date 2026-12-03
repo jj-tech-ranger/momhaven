@@ -191,6 +191,10 @@ export type PregnancyEpisodeWhereInput = {
   antenatalInvestigations?: Prisma.AntenatalInvestigationListRelationFilter
   opocusFindings?: Prisma.OpocusFindingListRelationFilter
   preventiveInterventions?: Prisma.PreventiveInterventionListRelationFilter
+  serologyFollowups?: Prisma.SerologyFollowupListRelationFilter
+  confidentialIpvAssessments?: Prisma.ConfidentialIpvAssessmentListRelationFilter
+  deliveryRecords?: Prisma.DeliveryRecordListRelationFilter
+  maternalPostnatalVisits?: Prisma.MaternalPostnatalVisitListRelationFilter
   birthEvent?: Prisma.XOR<Prisma.BirthEventNullableScalarRelationFilter, Prisma.BirthEventWhereInput> | null
 }
 
@@ -209,6 +213,10 @@ export type PregnancyEpisodeOrderByWithRelationInput = {
   antenatalInvestigations?: Prisma.AntenatalInvestigationOrderByRelationAggregateInput
   opocusFindings?: Prisma.OpocusFindingOrderByRelationAggregateInput
   preventiveInterventions?: Prisma.PreventiveInterventionOrderByRelationAggregateInput
+  serologyFollowups?: Prisma.SerologyFollowupOrderByRelationAggregateInput
+  confidentialIpvAssessments?: Prisma.ConfidentialIpvAssessmentOrderByRelationAggregateInput
+  deliveryRecords?: Prisma.DeliveryRecordOrderByRelationAggregateInput
+  maternalPostnatalVisits?: Prisma.MaternalPostnatalVisitOrderByRelationAggregateInput
   birthEvent?: Prisma.BirthEventOrderByWithRelationInput
 }
 
@@ -230,6 +238,10 @@ export type PregnancyEpisodeWhereUniqueInput = Prisma.AtLeast<{
   antenatalInvestigations?: Prisma.AntenatalInvestigationListRelationFilter
   opocusFindings?: Prisma.OpocusFindingListRelationFilter
   preventiveInterventions?: Prisma.PreventiveInterventionListRelationFilter
+  serologyFollowups?: Prisma.SerologyFollowupListRelationFilter
+  confidentialIpvAssessments?: Prisma.ConfidentialIpvAssessmentListRelationFilter
+  deliveryRecords?: Prisma.DeliveryRecordListRelationFilter
+  maternalPostnatalVisits?: Prisma.MaternalPostnatalVisitListRelationFilter
   birthEvent?: Prisma.XOR<Prisma.BirthEventNullableScalarRelationFilter, Prisma.BirthEventWhereInput> | null
 }, "id">
 
@@ -269,6 +281,10 @@ export type PregnancyEpisodeCreateInput = {
   antenatalInvestigations?: Prisma.AntenatalInvestigationCreateNestedManyWithoutPregnancyInput
   opocusFindings?: Prisma.OpocusFindingCreateNestedManyWithoutPregnancyInput
   preventiveInterventions?: Prisma.PreventiveInterventionCreateNestedManyWithoutPregnancyInput
+  serologyFollowups?: Prisma.SerologyFollowupCreateNestedManyWithoutPregnancyInput
+  confidentialIpvAssessments?: Prisma.ConfidentialIpvAssessmentCreateNestedManyWithoutPregnancyInput
+  deliveryRecords?: Prisma.DeliveryRecordCreateNestedManyWithoutPregnancyInput
+  maternalPostnatalVisits?: Prisma.MaternalPostnatalVisitCreateNestedManyWithoutPregnancyInput
   birthEvent?: Prisma.BirthEventCreateNestedOneWithoutPregnancyInput
 }
 
@@ -286,6 +302,10 @@ export type PregnancyEpisodeUncheckedCreateInput = {
   antenatalInvestigations?: Prisma.AntenatalInvestigationUncheckedCreateNestedManyWithoutPregnancyInput
   opocusFindings?: Prisma.OpocusFindingUncheckedCreateNestedManyWithoutPregnancyInput
   preventiveInterventions?: Prisma.PreventiveInterventionUncheckedCreateNestedManyWithoutPregnancyInput
+  serologyFollowups?: Prisma.SerologyFollowupUncheckedCreateNestedManyWithoutPregnancyInput
+  confidentialIpvAssessments?: Prisma.ConfidentialIpvAssessmentUncheckedCreateNestedManyWithoutPregnancyInput
+  deliveryRecords?: Prisma.DeliveryRecordUncheckedCreateNestedManyWithoutPregnancyInput
+  maternalPostnatalVisits?: Prisma.MaternalPostnatalVisitUncheckedCreateNestedManyWithoutPregnancyInput
   birthEvent?: Prisma.BirthEventUncheckedCreateNestedOneWithoutPregnancyInput
 }
 
@@ -303,6 +323,10 @@ export type PregnancyEpisodeUpdateInput = {
   antenatalInvestigations?: Prisma.AntenatalInvestigationUpdateManyWithoutPregnancyNestedInput
   opocusFindings?: Prisma.OpocusFindingUpdateManyWithoutPregnancyNestedInput
   preventiveInterventions?: Prisma.PreventiveInterventionUpdateManyWithoutPregnancyNestedInput
+  serologyFollowups?: Prisma.SerologyFollowupUpdateManyWithoutPregnancyNestedInput
+  confidentialIpvAssessments?: Prisma.ConfidentialIpvAssessmentUpdateManyWithoutPregnancyNestedInput
+  deliveryRecords?: Prisma.DeliveryRecordUpdateManyWithoutPregnancyNestedInput
+  maternalPostnatalVisits?: Prisma.MaternalPostnatalVisitUpdateManyWithoutPregnancyNestedInput
   birthEvent?: Prisma.BirthEventUpdateOneWithoutPregnancyNestedInput
 }
 
@@ -320,6 +344,10 @@ export type PregnancyEpisodeUncheckedUpdateInput = {
   antenatalInvestigations?: Prisma.AntenatalInvestigationUncheckedUpdateManyWithoutPregnancyNestedInput
   opocusFindings?: Prisma.OpocusFindingUncheckedUpdateManyWithoutPregnancyNestedInput
   preventiveInterventions?: Prisma.PreventiveInterventionUncheckedUpdateManyWithoutPregnancyNestedInput
+  serologyFollowups?: Prisma.SerologyFollowupUncheckedUpdateManyWithoutPregnancyNestedInput
+  confidentialIpvAssessments?: Prisma.ConfidentialIpvAssessmentUncheckedUpdateManyWithoutPregnancyNestedInput
+  deliveryRecords?: Prisma.DeliveryRecordUncheckedUpdateManyWithoutPregnancyNestedInput
+  maternalPostnatalVisits?: Prisma.MaternalPostnatalVisitUncheckedUpdateManyWithoutPregnancyNestedInput
   birthEvent?: Prisma.BirthEventUncheckedUpdateOneWithoutPregnancyNestedInput
 }
 
@@ -550,6 +578,62 @@ export type PregnancyEpisodeUpdateOneRequiredWithoutPreventiveInterventionsNeste
   update?: Prisma.XOR<Prisma.XOR<Prisma.PregnancyEpisodeUpdateToOneWithWhereWithoutPreventiveInterventionsInput, Prisma.PregnancyEpisodeUpdateWithoutPreventiveInterventionsInput>, Prisma.PregnancyEpisodeUncheckedUpdateWithoutPreventiveInterventionsInput>
 }
 
+export type PregnancyEpisodeCreateNestedOneWithoutSerologyFollowupsInput = {
+  create?: Prisma.XOR<Prisma.PregnancyEpisodeCreateWithoutSerologyFollowupsInput, Prisma.PregnancyEpisodeUncheckedCreateWithoutSerologyFollowupsInput>
+  connectOrCreate?: Prisma.PregnancyEpisodeCreateOrConnectWithoutSerologyFollowupsInput
+  connect?: Prisma.PregnancyEpisodeWhereUniqueInput
+}
+
+export type PregnancyEpisodeUpdateOneRequiredWithoutSerologyFollowupsNestedInput = {
+  create?: Prisma.XOR<Prisma.PregnancyEpisodeCreateWithoutSerologyFollowupsInput, Prisma.PregnancyEpisodeUncheckedCreateWithoutSerologyFollowupsInput>
+  connectOrCreate?: Prisma.PregnancyEpisodeCreateOrConnectWithoutSerologyFollowupsInput
+  upsert?: Prisma.PregnancyEpisodeUpsertWithoutSerologyFollowupsInput
+  connect?: Prisma.PregnancyEpisodeWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.PregnancyEpisodeUpdateToOneWithWhereWithoutSerologyFollowupsInput, Prisma.PregnancyEpisodeUpdateWithoutSerologyFollowupsInput>, Prisma.PregnancyEpisodeUncheckedUpdateWithoutSerologyFollowupsInput>
+}
+
+export type PregnancyEpisodeCreateNestedOneWithoutConfidentialIpvAssessmentsInput = {
+  create?: Prisma.XOR<Prisma.PregnancyEpisodeCreateWithoutConfidentialIpvAssessmentsInput, Prisma.PregnancyEpisodeUncheckedCreateWithoutConfidentialIpvAssessmentsInput>
+  connectOrCreate?: Prisma.PregnancyEpisodeCreateOrConnectWithoutConfidentialIpvAssessmentsInput
+  connect?: Prisma.PregnancyEpisodeWhereUniqueInput
+}
+
+export type PregnancyEpisodeUpdateOneRequiredWithoutConfidentialIpvAssessmentsNestedInput = {
+  create?: Prisma.XOR<Prisma.PregnancyEpisodeCreateWithoutConfidentialIpvAssessmentsInput, Prisma.PregnancyEpisodeUncheckedCreateWithoutConfidentialIpvAssessmentsInput>
+  connectOrCreate?: Prisma.PregnancyEpisodeCreateOrConnectWithoutConfidentialIpvAssessmentsInput
+  upsert?: Prisma.PregnancyEpisodeUpsertWithoutConfidentialIpvAssessmentsInput
+  connect?: Prisma.PregnancyEpisodeWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.PregnancyEpisodeUpdateToOneWithWhereWithoutConfidentialIpvAssessmentsInput, Prisma.PregnancyEpisodeUpdateWithoutConfidentialIpvAssessmentsInput>, Prisma.PregnancyEpisodeUncheckedUpdateWithoutConfidentialIpvAssessmentsInput>
+}
+
+export type PregnancyEpisodeCreateNestedOneWithoutDeliveryRecordsInput = {
+  create?: Prisma.XOR<Prisma.PregnancyEpisodeCreateWithoutDeliveryRecordsInput, Prisma.PregnancyEpisodeUncheckedCreateWithoutDeliveryRecordsInput>
+  connectOrCreate?: Prisma.PregnancyEpisodeCreateOrConnectWithoutDeliveryRecordsInput
+  connect?: Prisma.PregnancyEpisodeWhereUniqueInput
+}
+
+export type PregnancyEpisodeUpdateOneRequiredWithoutDeliveryRecordsNestedInput = {
+  create?: Prisma.XOR<Prisma.PregnancyEpisodeCreateWithoutDeliveryRecordsInput, Prisma.PregnancyEpisodeUncheckedCreateWithoutDeliveryRecordsInput>
+  connectOrCreate?: Prisma.PregnancyEpisodeCreateOrConnectWithoutDeliveryRecordsInput
+  upsert?: Prisma.PregnancyEpisodeUpsertWithoutDeliveryRecordsInput
+  connect?: Prisma.PregnancyEpisodeWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.PregnancyEpisodeUpdateToOneWithWhereWithoutDeliveryRecordsInput, Prisma.PregnancyEpisodeUpdateWithoutDeliveryRecordsInput>, Prisma.PregnancyEpisodeUncheckedUpdateWithoutDeliveryRecordsInput>
+}
+
+export type PregnancyEpisodeCreateNestedOneWithoutMaternalPostnatalVisitsInput = {
+  create?: Prisma.XOR<Prisma.PregnancyEpisodeCreateWithoutMaternalPostnatalVisitsInput, Prisma.PregnancyEpisodeUncheckedCreateWithoutMaternalPostnatalVisitsInput>
+  connectOrCreate?: Prisma.PregnancyEpisodeCreateOrConnectWithoutMaternalPostnatalVisitsInput
+  connect?: Prisma.PregnancyEpisodeWhereUniqueInput
+}
+
+export type PregnancyEpisodeUpdateOneRequiredWithoutMaternalPostnatalVisitsNestedInput = {
+  create?: Prisma.XOR<Prisma.PregnancyEpisodeCreateWithoutMaternalPostnatalVisitsInput, Prisma.PregnancyEpisodeUncheckedCreateWithoutMaternalPostnatalVisitsInput>
+  connectOrCreate?: Prisma.PregnancyEpisodeCreateOrConnectWithoutMaternalPostnatalVisitsInput
+  upsert?: Prisma.PregnancyEpisodeUpsertWithoutMaternalPostnatalVisitsInput
+  connect?: Prisma.PregnancyEpisodeWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.PregnancyEpisodeUpdateToOneWithWhereWithoutMaternalPostnatalVisitsInput, Prisma.PregnancyEpisodeUpdateWithoutMaternalPostnatalVisitsInput>, Prisma.PregnancyEpisodeUncheckedUpdateWithoutMaternalPostnatalVisitsInput>
+}
+
 export type PregnancyEpisodeCreateNestedOneWithoutBirthEventInput = {
   create?: Prisma.XOR<Prisma.PregnancyEpisodeCreateWithoutBirthEventInput, Prisma.PregnancyEpisodeUncheckedCreateWithoutBirthEventInput>
   connectOrCreate?: Prisma.PregnancyEpisodeCreateOrConnectWithoutBirthEventInput
@@ -577,6 +661,10 @@ export type PregnancyEpisodeCreateWithoutMotherInput = {
   antenatalInvestigations?: Prisma.AntenatalInvestigationCreateNestedManyWithoutPregnancyInput
   opocusFindings?: Prisma.OpocusFindingCreateNestedManyWithoutPregnancyInput
   preventiveInterventions?: Prisma.PreventiveInterventionCreateNestedManyWithoutPregnancyInput
+  serologyFollowups?: Prisma.SerologyFollowupCreateNestedManyWithoutPregnancyInput
+  confidentialIpvAssessments?: Prisma.ConfidentialIpvAssessmentCreateNestedManyWithoutPregnancyInput
+  deliveryRecords?: Prisma.DeliveryRecordCreateNestedManyWithoutPregnancyInput
+  maternalPostnatalVisits?: Prisma.MaternalPostnatalVisitCreateNestedManyWithoutPregnancyInput
   birthEvent?: Prisma.BirthEventCreateNestedOneWithoutPregnancyInput
 }
 
@@ -593,6 +681,10 @@ export type PregnancyEpisodeUncheckedCreateWithoutMotherInput = {
   antenatalInvestigations?: Prisma.AntenatalInvestigationUncheckedCreateNestedManyWithoutPregnancyInput
   opocusFindings?: Prisma.OpocusFindingUncheckedCreateNestedManyWithoutPregnancyInput
   preventiveInterventions?: Prisma.PreventiveInterventionUncheckedCreateNestedManyWithoutPregnancyInput
+  serologyFollowups?: Prisma.SerologyFollowupUncheckedCreateNestedManyWithoutPregnancyInput
+  confidentialIpvAssessments?: Prisma.ConfidentialIpvAssessmentUncheckedCreateNestedManyWithoutPregnancyInput
+  deliveryRecords?: Prisma.DeliveryRecordUncheckedCreateNestedManyWithoutPregnancyInput
+  maternalPostnatalVisits?: Prisma.MaternalPostnatalVisitUncheckedCreateNestedManyWithoutPregnancyInput
   birthEvent?: Prisma.BirthEventUncheckedCreateNestedOneWithoutPregnancyInput
 }
 
@@ -646,6 +738,10 @@ export type PregnancyEpisodeCreateWithoutRecordAccessGrantsInput = {
   antenatalInvestigations?: Prisma.AntenatalInvestigationCreateNestedManyWithoutPregnancyInput
   opocusFindings?: Prisma.OpocusFindingCreateNestedManyWithoutPregnancyInput
   preventiveInterventions?: Prisma.PreventiveInterventionCreateNestedManyWithoutPregnancyInput
+  serologyFollowups?: Prisma.SerologyFollowupCreateNestedManyWithoutPregnancyInput
+  confidentialIpvAssessments?: Prisma.ConfidentialIpvAssessmentCreateNestedManyWithoutPregnancyInput
+  deliveryRecords?: Prisma.DeliveryRecordCreateNestedManyWithoutPregnancyInput
+  maternalPostnatalVisits?: Prisma.MaternalPostnatalVisitCreateNestedManyWithoutPregnancyInput
   birthEvent?: Prisma.BirthEventCreateNestedOneWithoutPregnancyInput
 }
 
@@ -662,6 +758,10 @@ export type PregnancyEpisodeUncheckedCreateWithoutRecordAccessGrantsInput = {
   antenatalInvestigations?: Prisma.AntenatalInvestigationUncheckedCreateNestedManyWithoutPregnancyInput
   opocusFindings?: Prisma.OpocusFindingUncheckedCreateNestedManyWithoutPregnancyInput
   preventiveInterventions?: Prisma.PreventiveInterventionUncheckedCreateNestedManyWithoutPregnancyInput
+  serologyFollowups?: Prisma.SerologyFollowupUncheckedCreateNestedManyWithoutPregnancyInput
+  confidentialIpvAssessments?: Prisma.ConfidentialIpvAssessmentUncheckedCreateNestedManyWithoutPregnancyInput
+  deliveryRecords?: Prisma.DeliveryRecordUncheckedCreateNestedManyWithoutPregnancyInput
+  maternalPostnatalVisits?: Prisma.MaternalPostnatalVisitUncheckedCreateNestedManyWithoutPregnancyInput
   birthEvent?: Prisma.BirthEventUncheckedCreateNestedOneWithoutPregnancyInput
 }
 
@@ -694,6 +794,10 @@ export type PregnancyEpisodeUpdateWithoutRecordAccessGrantsInput = {
   antenatalInvestigations?: Prisma.AntenatalInvestigationUpdateManyWithoutPregnancyNestedInput
   opocusFindings?: Prisma.OpocusFindingUpdateManyWithoutPregnancyNestedInput
   preventiveInterventions?: Prisma.PreventiveInterventionUpdateManyWithoutPregnancyNestedInput
+  serologyFollowups?: Prisma.SerologyFollowupUpdateManyWithoutPregnancyNestedInput
+  confidentialIpvAssessments?: Prisma.ConfidentialIpvAssessmentUpdateManyWithoutPregnancyNestedInput
+  deliveryRecords?: Prisma.DeliveryRecordUpdateManyWithoutPregnancyNestedInput
+  maternalPostnatalVisits?: Prisma.MaternalPostnatalVisitUpdateManyWithoutPregnancyNestedInput
   birthEvent?: Prisma.BirthEventUpdateOneWithoutPregnancyNestedInput
 }
 
@@ -710,6 +814,10 @@ export type PregnancyEpisodeUncheckedUpdateWithoutRecordAccessGrantsInput = {
   antenatalInvestigations?: Prisma.AntenatalInvestigationUncheckedUpdateManyWithoutPregnancyNestedInput
   opocusFindings?: Prisma.OpocusFindingUncheckedUpdateManyWithoutPregnancyNestedInput
   preventiveInterventions?: Prisma.PreventiveInterventionUncheckedUpdateManyWithoutPregnancyNestedInput
+  serologyFollowups?: Prisma.SerologyFollowupUncheckedUpdateManyWithoutPregnancyNestedInput
+  confidentialIpvAssessments?: Prisma.ConfidentialIpvAssessmentUncheckedUpdateManyWithoutPregnancyNestedInput
+  deliveryRecords?: Prisma.DeliveryRecordUncheckedUpdateManyWithoutPregnancyNestedInput
+  maternalPostnatalVisits?: Prisma.MaternalPostnatalVisitUncheckedUpdateManyWithoutPregnancyNestedInput
   birthEvent?: Prisma.BirthEventUncheckedUpdateOneWithoutPregnancyNestedInput
 }
 
@@ -726,6 +834,10 @@ export type PregnancyEpisodeCreateWithoutBookingProfilesInput = {
   antenatalInvestigations?: Prisma.AntenatalInvestigationCreateNestedManyWithoutPregnancyInput
   opocusFindings?: Prisma.OpocusFindingCreateNestedManyWithoutPregnancyInput
   preventiveInterventions?: Prisma.PreventiveInterventionCreateNestedManyWithoutPregnancyInput
+  serologyFollowups?: Prisma.SerologyFollowupCreateNestedManyWithoutPregnancyInput
+  confidentialIpvAssessments?: Prisma.ConfidentialIpvAssessmentCreateNestedManyWithoutPregnancyInput
+  deliveryRecords?: Prisma.DeliveryRecordCreateNestedManyWithoutPregnancyInput
+  maternalPostnatalVisits?: Prisma.MaternalPostnatalVisitCreateNestedManyWithoutPregnancyInput
   birthEvent?: Prisma.BirthEventCreateNestedOneWithoutPregnancyInput
 }
 
@@ -742,6 +854,10 @@ export type PregnancyEpisodeUncheckedCreateWithoutBookingProfilesInput = {
   antenatalInvestigations?: Prisma.AntenatalInvestigationUncheckedCreateNestedManyWithoutPregnancyInput
   opocusFindings?: Prisma.OpocusFindingUncheckedCreateNestedManyWithoutPregnancyInput
   preventiveInterventions?: Prisma.PreventiveInterventionUncheckedCreateNestedManyWithoutPregnancyInput
+  serologyFollowups?: Prisma.SerologyFollowupUncheckedCreateNestedManyWithoutPregnancyInput
+  confidentialIpvAssessments?: Prisma.ConfidentialIpvAssessmentUncheckedCreateNestedManyWithoutPregnancyInput
+  deliveryRecords?: Prisma.DeliveryRecordUncheckedCreateNestedManyWithoutPregnancyInput
+  maternalPostnatalVisits?: Prisma.MaternalPostnatalVisitUncheckedCreateNestedManyWithoutPregnancyInput
   birthEvent?: Prisma.BirthEventUncheckedCreateNestedOneWithoutPregnancyInput
 }
 
@@ -774,6 +890,10 @@ export type PregnancyEpisodeUpdateWithoutBookingProfilesInput = {
   antenatalInvestigations?: Prisma.AntenatalInvestigationUpdateManyWithoutPregnancyNestedInput
   opocusFindings?: Prisma.OpocusFindingUpdateManyWithoutPregnancyNestedInput
   preventiveInterventions?: Prisma.PreventiveInterventionUpdateManyWithoutPregnancyNestedInput
+  serologyFollowups?: Prisma.SerologyFollowupUpdateManyWithoutPregnancyNestedInput
+  confidentialIpvAssessments?: Prisma.ConfidentialIpvAssessmentUpdateManyWithoutPregnancyNestedInput
+  deliveryRecords?: Prisma.DeliveryRecordUpdateManyWithoutPregnancyNestedInput
+  maternalPostnatalVisits?: Prisma.MaternalPostnatalVisitUpdateManyWithoutPregnancyNestedInput
   birthEvent?: Prisma.BirthEventUpdateOneWithoutPregnancyNestedInput
 }
 
@@ -790,6 +910,10 @@ export type PregnancyEpisodeUncheckedUpdateWithoutBookingProfilesInput = {
   antenatalInvestigations?: Prisma.AntenatalInvestigationUncheckedUpdateManyWithoutPregnancyNestedInput
   opocusFindings?: Prisma.OpocusFindingUncheckedUpdateManyWithoutPregnancyNestedInput
   preventiveInterventions?: Prisma.PreventiveInterventionUncheckedUpdateManyWithoutPregnancyNestedInput
+  serologyFollowups?: Prisma.SerologyFollowupUncheckedUpdateManyWithoutPregnancyNestedInput
+  confidentialIpvAssessments?: Prisma.ConfidentialIpvAssessmentUncheckedUpdateManyWithoutPregnancyNestedInput
+  deliveryRecords?: Prisma.DeliveryRecordUncheckedUpdateManyWithoutPregnancyNestedInput
+  maternalPostnatalVisits?: Prisma.MaternalPostnatalVisitUncheckedUpdateManyWithoutPregnancyNestedInput
   birthEvent?: Prisma.BirthEventUncheckedUpdateOneWithoutPregnancyNestedInput
 }
 
@@ -806,6 +930,10 @@ export type PregnancyEpisodeCreateWithoutDatingEntriesInput = {
   antenatalInvestigations?: Prisma.AntenatalInvestigationCreateNestedManyWithoutPregnancyInput
   opocusFindings?: Prisma.OpocusFindingCreateNestedManyWithoutPregnancyInput
   preventiveInterventions?: Prisma.PreventiveInterventionCreateNestedManyWithoutPregnancyInput
+  serologyFollowups?: Prisma.SerologyFollowupCreateNestedManyWithoutPregnancyInput
+  confidentialIpvAssessments?: Prisma.ConfidentialIpvAssessmentCreateNestedManyWithoutPregnancyInput
+  deliveryRecords?: Prisma.DeliveryRecordCreateNestedManyWithoutPregnancyInput
+  maternalPostnatalVisits?: Prisma.MaternalPostnatalVisitCreateNestedManyWithoutPregnancyInput
   birthEvent?: Prisma.BirthEventCreateNestedOneWithoutPregnancyInput
 }
 
@@ -822,6 +950,10 @@ export type PregnancyEpisodeUncheckedCreateWithoutDatingEntriesInput = {
   antenatalInvestigations?: Prisma.AntenatalInvestigationUncheckedCreateNestedManyWithoutPregnancyInput
   opocusFindings?: Prisma.OpocusFindingUncheckedCreateNestedManyWithoutPregnancyInput
   preventiveInterventions?: Prisma.PreventiveInterventionUncheckedCreateNestedManyWithoutPregnancyInput
+  serologyFollowups?: Prisma.SerologyFollowupUncheckedCreateNestedManyWithoutPregnancyInput
+  confidentialIpvAssessments?: Prisma.ConfidentialIpvAssessmentUncheckedCreateNestedManyWithoutPregnancyInput
+  deliveryRecords?: Prisma.DeliveryRecordUncheckedCreateNestedManyWithoutPregnancyInput
+  maternalPostnatalVisits?: Prisma.MaternalPostnatalVisitUncheckedCreateNestedManyWithoutPregnancyInput
   birthEvent?: Prisma.BirthEventUncheckedCreateNestedOneWithoutPregnancyInput
 }
 
@@ -854,6 +986,10 @@ export type PregnancyEpisodeUpdateWithoutDatingEntriesInput = {
   antenatalInvestigations?: Prisma.AntenatalInvestigationUpdateManyWithoutPregnancyNestedInput
   opocusFindings?: Prisma.OpocusFindingUpdateManyWithoutPregnancyNestedInput
   preventiveInterventions?: Prisma.PreventiveInterventionUpdateManyWithoutPregnancyNestedInput
+  serologyFollowups?: Prisma.SerologyFollowupUpdateManyWithoutPregnancyNestedInput
+  confidentialIpvAssessments?: Prisma.ConfidentialIpvAssessmentUpdateManyWithoutPregnancyNestedInput
+  deliveryRecords?: Prisma.DeliveryRecordUpdateManyWithoutPregnancyNestedInput
+  maternalPostnatalVisits?: Prisma.MaternalPostnatalVisitUpdateManyWithoutPregnancyNestedInput
   birthEvent?: Prisma.BirthEventUpdateOneWithoutPregnancyNestedInput
 }
 
@@ -870,6 +1006,10 @@ export type PregnancyEpisodeUncheckedUpdateWithoutDatingEntriesInput = {
   antenatalInvestigations?: Prisma.AntenatalInvestigationUncheckedUpdateManyWithoutPregnancyNestedInput
   opocusFindings?: Prisma.OpocusFindingUncheckedUpdateManyWithoutPregnancyNestedInput
   preventiveInterventions?: Prisma.PreventiveInterventionUncheckedUpdateManyWithoutPregnancyNestedInput
+  serologyFollowups?: Prisma.SerologyFollowupUncheckedUpdateManyWithoutPregnancyNestedInput
+  confidentialIpvAssessments?: Prisma.ConfidentialIpvAssessmentUncheckedUpdateManyWithoutPregnancyNestedInput
+  deliveryRecords?: Prisma.DeliveryRecordUncheckedUpdateManyWithoutPregnancyNestedInput
+  maternalPostnatalVisits?: Prisma.MaternalPostnatalVisitUncheckedUpdateManyWithoutPregnancyNestedInput
   birthEvent?: Prisma.BirthEventUncheckedUpdateOneWithoutPregnancyNestedInput
 }
 
@@ -886,6 +1026,10 @@ export type PregnancyEpisodeCreateWithoutStateHistoryInput = {
   antenatalInvestigations?: Prisma.AntenatalInvestigationCreateNestedManyWithoutPregnancyInput
   opocusFindings?: Prisma.OpocusFindingCreateNestedManyWithoutPregnancyInput
   preventiveInterventions?: Prisma.PreventiveInterventionCreateNestedManyWithoutPregnancyInput
+  serologyFollowups?: Prisma.SerologyFollowupCreateNestedManyWithoutPregnancyInput
+  confidentialIpvAssessments?: Prisma.ConfidentialIpvAssessmentCreateNestedManyWithoutPregnancyInput
+  deliveryRecords?: Prisma.DeliveryRecordCreateNestedManyWithoutPregnancyInput
+  maternalPostnatalVisits?: Prisma.MaternalPostnatalVisitCreateNestedManyWithoutPregnancyInput
   birthEvent?: Prisma.BirthEventCreateNestedOneWithoutPregnancyInput
 }
 
@@ -902,6 +1046,10 @@ export type PregnancyEpisodeUncheckedCreateWithoutStateHistoryInput = {
   antenatalInvestigations?: Prisma.AntenatalInvestigationUncheckedCreateNestedManyWithoutPregnancyInput
   opocusFindings?: Prisma.OpocusFindingUncheckedCreateNestedManyWithoutPregnancyInput
   preventiveInterventions?: Prisma.PreventiveInterventionUncheckedCreateNestedManyWithoutPregnancyInput
+  serologyFollowups?: Prisma.SerologyFollowupUncheckedCreateNestedManyWithoutPregnancyInput
+  confidentialIpvAssessments?: Prisma.ConfidentialIpvAssessmentUncheckedCreateNestedManyWithoutPregnancyInput
+  deliveryRecords?: Prisma.DeliveryRecordUncheckedCreateNestedManyWithoutPregnancyInput
+  maternalPostnatalVisits?: Prisma.MaternalPostnatalVisitUncheckedCreateNestedManyWithoutPregnancyInput
   birthEvent?: Prisma.BirthEventUncheckedCreateNestedOneWithoutPregnancyInput
 }
 
@@ -934,6 +1082,10 @@ export type PregnancyEpisodeUpdateWithoutStateHistoryInput = {
   antenatalInvestigations?: Prisma.AntenatalInvestigationUpdateManyWithoutPregnancyNestedInput
   opocusFindings?: Prisma.OpocusFindingUpdateManyWithoutPregnancyNestedInput
   preventiveInterventions?: Prisma.PreventiveInterventionUpdateManyWithoutPregnancyNestedInput
+  serologyFollowups?: Prisma.SerologyFollowupUpdateManyWithoutPregnancyNestedInput
+  confidentialIpvAssessments?: Prisma.ConfidentialIpvAssessmentUpdateManyWithoutPregnancyNestedInput
+  deliveryRecords?: Prisma.DeliveryRecordUpdateManyWithoutPregnancyNestedInput
+  maternalPostnatalVisits?: Prisma.MaternalPostnatalVisitUpdateManyWithoutPregnancyNestedInput
   birthEvent?: Prisma.BirthEventUpdateOneWithoutPregnancyNestedInput
 }
 
@@ -950,6 +1102,10 @@ export type PregnancyEpisodeUncheckedUpdateWithoutStateHistoryInput = {
   antenatalInvestigations?: Prisma.AntenatalInvestigationUncheckedUpdateManyWithoutPregnancyNestedInput
   opocusFindings?: Prisma.OpocusFindingUncheckedUpdateManyWithoutPregnancyNestedInput
   preventiveInterventions?: Prisma.PreventiveInterventionUncheckedUpdateManyWithoutPregnancyNestedInput
+  serologyFollowups?: Prisma.SerologyFollowupUncheckedUpdateManyWithoutPregnancyNestedInput
+  confidentialIpvAssessments?: Prisma.ConfidentialIpvAssessmentUncheckedUpdateManyWithoutPregnancyNestedInput
+  deliveryRecords?: Prisma.DeliveryRecordUncheckedUpdateManyWithoutPregnancyNestedInput
+  maternalPostnatalVisits?: Prisma.MaternalPostnatalVisitUncheckedUpdateManyWithoutPregnancyNestedInput
   birthEvent?: Prisma.BirthEventUncheckedUpdateOneWithoutPregnancyNestedInput
 }
 
@@ -966,6 +1122,10 @@ export type PregnancyEpisodeCreateWithoutAncContactsInput = {
   antenatalInvestigations?: Prisma.AntenatalInvestigationCreateNestedManyWithoutPregnancyInput
   opocusFindings?: Prisma.OpocusFindingCreateNestedManyWithoutPregnancyInput
   preventiveInterventions?: Prisma.PreventiveInterventionCreateNestedManyWithoutPregnancyInput
+  serologyFollowups?: Prisma.SerologyFollowupCreateNestedManyWithoutPregnancyInput
+  confidentialIpvAssessments?: Prisma.ConfidentialIpvAssessmentCreateNestedManyWithoutPregnancyInput
+  deliveryRecords?: Prisma.DeliveryRecordCreateNestedManyWithoutPregnancyInput
+  maternalPostnatalVisits?: Prisma.MaternalPostnatalVisitCreateNestedManyWithoutPregnancyInput
   birthEvent?: Prisma.BirthEventCreateNestedOneWithoutPregnancyInput
 }
 
@@ -982,6 +1142,10 @@ export type PregnancyEpisodeUncheckedCreateWithoutAncContactsInput = {
   antenatalInvestigations?: Prisma.AntenatalInvestigationUncheckedCreateNestedManyWithoutPregnancyInput
   opocusFindings?: Prisma.OpocusFindingUncheckedCreateNestedManyWithoutPregnancyInput
   preventiveInterventions?: Prisma.PreventiveInterventionUncheckedCreateNestedManyWithoutPregnancyInput
+  serologyFollowups?: Prisma.SerologyFollowupUncheckedCreateNestedManyWithoutPregnancyInput
+  confidentialIpvAssessments?: Prisma.ConfidentialIpvAssessmentUncheckedCreateNestedManyWithoutPregnancyInput
+  deliveryRecords?: Prisma.DeliveryRecordUncheckedCreateNestedManyWithoutPregnancyInput
+  maternalPostnatalVisits?: Prisma.MaternalPostnatalVisitUncheckedCreateNestedManyWithoutPregnancyInput
   birthEvent?: Prisma.BirthEventUncheckedCreateNestedOneWithoutPregnancyInput
 }
 
@@ -1014,6 +1178,10 @@ export type PregnancyEpisodeUpdateWithoutAncContactsInput = {
   antenatalInvestigations?: Prisma.AntenatalInvestigationUpdateManyWithoutPregnancyNestedInput
   opocusFindings?: Prisma.OpocusFindingUpdateManyWithoutPregnancyNestedInput
   preventiveInterventions?: Prisma.PreventiveInterventionUpdateManyWithoutPregnancyNestedInput
+  serologyFollowups?: Prisma.SerologyFollowupUpdateManyWithoutPregnancyNestedInput
+  confidentialIpvAssessments?: Prisma.ConfidentialIpvAssessmentUpdateManyWithoutPregnancyNestedInput
+  deliveryRecords?: Prisma.DeliveryRecordUpdateManyWithoutPregnancyNestedInput
+  maternalPostnatalVisits?: Prisma.MaternalPostnatalVisitUpdateManyWithoutPregnancyNestedInput
   birthEvent?: Prisma.BirthEventUpdateOneWithoutPregnancyNestedInput
 }
 
@@ -1030,6 +1198,10 @@ export type PregnancyEpisodeUncheckedUpdateWithoutAncContactsInput = {
   antenatalInvestigations?: Prisma.AntenatalInvestigationUncheckedUpdateManyWithoutPregnancyNestedInput
   opocusFindings?: Prisma.OpocusFindingUncheckedUpdateManyWithoutPregnancyNestedInput
   preventiveInterventions?: Prisma.PreventiveInterventionUncheckedUpdateManyWithoutPregnancyNestedInput
+  serologyFollowups?: Prisma.SerologyFollowupUncheckedUpdateManyWithoutPregnancyNestedInput
+  confidentialIpvAssessments?: Prisma.ConfidentialIpvAssessmentUncheckedUpdateManyWithoutPregnancyNestedInput
+  deliveryRecords?: Prisma.DeliveryRecordUncheckedUpdateManyWithoutPregnancyNestedInput
+  maternalPostnatalVisits?: Prisma.MaternalPostnatalVisitUncheckedUpdateManyWithoutPregnancyNestedInput
   birthEvent?: Prisma.BirthEventUncheckedUpdateOneWithoutPregnancyNestedInput
 }
 
@@ -1046,6 +1218,10 @@ export type PregnancyEpisodeCreateWithoutAntenatalInvestigationsInput = {
   ancContacts?: Prisma.AncContactCreateNestedManyWithoutPregnancyInput
   opocusFindings?: Prisma.OpocusFindingCreateNestedManyWithoutPregnancyInput
   preventiveInterventions?: Prisma.PreventiveInterventionCreateNestedManyWithoutPregnancyInput
+  serologyFollowups?: Prisma.SerologyFollowupCreateNestedManyWithoutPregnancyInput
+  confidentialIpvAssessments?: Prisma.ConfidentialIpvAssessmentCreateNestedManyWithoutPregnancyInput
+  deliveryRecords?: Prisma.DeliveryRecordCreateNestedManyWithoutPregnancyInput
+  maternalPostnatalVisits?: Prisma.MaternalPostnatalVisitCreateNestedManyWithoutPregnancyInput
   birthEvent?: Prisma.BirthEventCreateNestedOneWithoutPregnancyInput
 }
 
@@ -1062,6 +1238,10 @@ export type PregnancyEpisodeUncheckedCreateWithoutAntenatalInvestigationsInput =
   ancContacts?: Prisma.AncContactUncheckedCreateNestedManyWithoutPregnancyInput
   opocusFindings?: Prisma.OpocusFindingUncheckedCreateNestedManyWithoutPregnancyInput
   preventiveInterventions?: Prisma.PreventiveInterventionUncheckedCreateNestedManyWithoutPregnancyInput
+  serologyFollowups?: Prisma.SerologyFollowupUncheckedCreateNestedManyWithoutPregnancyInput
+  confidentialIpvAssessments?: Prisma.ConfidentialIpvAssessmentUncheckedCreateNestedManyWithoutPregnancyInput
+  deliveryRecords?: Prisma.DeliveryRecordUncheckedCreateNestedManyWithoutPregnancyInput
+  maternalPostnatalVisits?: Prisma.MaternalPostnatalVisitUncheckedCreateNestedManyWithoutPregnancyInput
   birthEvent?: Prisma.BirthEventUncheckedCreateNestedOneWithoutPregnancyInput
 }
 
@@ -1094,6 +1274,10 @@ export type PregnancyEpisodeUpdateWithoutAntenatalInvestigationsInput = {
   ancContacts?: Prisma.AncContactUpdateManyWithoutPregnancyNestedInput
   opocusFindings?: Prisma.OpocusFindingUpdateManyWithoutPregnancyNestedInput
   preventiveInterventions?: Prisma.PreventiveInterventionUpdateManyWithoutPregnancyNestedInput
+  serologyFollowups?: Prisma.SerologyFollowupUpdateManyWithoutPregnancyNestedInput
+  confidentialIpvAssessments?: Prisma.ConfidentialIpvAssessmentUpdateManyWithoutPregnancyNestedInput
+  deliveryRecords?: Prisma.DeliveryRecordUpdateManyWithoutPregnancyNestedInput
+  maternalPostnatalVisits?: Prisma.MaternalPostnatalVisitUpdateManyWithoutPregnancyNestedInput
   birthEvent?: Prisma.BirthEventUpdateOneWithoutPregnancyNestedInput
 }
 
@@ -1110,6 +1294,10 @@ export type PregnancyEpisodeUncheckedUpdateWithoutAntenatalInvestigationsInput =
   ancContacts?: Prisma.AncContactUncheckedUpdateManyWithoutPregnancyNestedInput
   opocusFindings?: Prisma.OpocusFindingUncheckedUpdateManyWithoutPregnancyNestedInput
   preventiveInterventions?: Prisma.PreventiveInterventionUncheckedUpdateManyWithoutPregnancyNestedInput
+  serologyFollowups?: Prisma.SerologyFollowupUncheckedUpdateManyWithoutPregnancyNestedInput
+  confidentialIpvAssessments?: Prisma.ConfidentialIpvAssessmentUncheckedUpdateManyWithoutPregnancyNestedInput
+  deliveryRecords?: Prisma.DeliveryRecordUncheckedUpdateManyWithoutPregnancyNestedInput
+  maternalPostnatalVisits?: Prisma.MaternalPostnatalVisitUncheckedUpdateManyWithoutPregnancyNestedInput
   birthEvent?: Prisma.BirthEventUncheckedUpdateOneWithoutPregnancyNestedInput
 }
 
@@ -1126,6 +1314,10 @@ export type PregnancyEpisodeCreateWithoutOpocusFindingsInput = {
   ancContacts?: Prisma.AncContactCreateNestedManyWithoutPregnancyInput
   antenatalInvestigations?: Prisma.AntenatalInvestigationCreateNestedManyWithoutPregnancyInput
   preventiveInterventions?: Prisma.PreventiveInterventionCreateNestedManyWithoutPregnancyInput
+  serologyFollowups?: Prisma.SerologyFollowupCreateNestedManyWithoutPregnancyInput
+  confidentialIpvAssessments?: Prisma.ConfidentialIpvAssessmentCreateNestedManyWithoutPregnancyInput
+  deliveryRecords?: Prisma.DeliveryRecordCreateNestedManyWithoutPregnancyInput
+  maternalPostnatalVisits?: Prisma.MaternalPostnatalVisitCreateNestedManyWithoutPregnancyInput
   birthEvent?: Prisma.BirthEventCreateNestedOneWithoutPregnancyInput
 }
 
@@ -1142,6 +1334,10 @@ export type PregnancyEpisodeUncheckedCreateWithoutOpocusFindingsInput = {
   ancContacts?: Prisma.AncContactUncheckedCreateNestedManyWithoutPregnancyInput
   antenatalInvestigations?: Prisma.AntenatalInvestigationUncheckedCreateNestedManyWithoutPregnancyInput
   preventiveInterventions?: Prisma.PreventiveInterventionUncheckedCreateNestedManyWithoutPregnancyInput
+  serologyFollowups?: Prisma.SerologyFollowupUncheckedCreateNestedManyWithoutPregnancyInput
+  confidentialIpvAssessments?: Prisma.ConfidentialIpvAssessmentUncheckedCreateNestedManyWithoutPregnancyInput
+  deliveryRecords?: Prisma.DeliveryRecordUncheckedCreateNestedManyWithoutPregnancyInput
+  maternalPostnatalVisits?: Prisma.MaternalPostnatalVisitUncheckedCreateNestedManyWithoutPregnancyInput
   birthEvent?: Prisma.BirthEventUncheckedCreateNestedOneWithoutPregnancyInput
 }
 
@@ -1174,6 +1370,10 @@ export type PregnancyEpisodeUpdateWithoutOpocusFindingsInput = {
   ancContacts?: Prisma.AncContactUpdateManyWithoutPregnancyNestedInput
   antenatalInvestigations?: Prisma.AntenatalInvestigationUpdateManyWithoutPregnancyNestedInput
   preventiveInterventions?: Prisma.PreventiveInterventionUpdateManyWithoutPregnancyNestedInput
+  serologyFollowups?: Prisma.SerologyFollowupUpdateManyWithoutPregnancyNestedInput
+  confidentialIpvAssessments?: Prisma.ConfidentialIpvAssessmentUpdateManyWithoutPregnancyNestedInput
+  deliveryRecords?: Prisma.DeliveryRecordUpdateManyWithoutPregnancyNestedInput
+  maternalPostnatalVisits?: Prisma.MaternalPostnatalVisitUpdateManyWithoutPregnancyNestedInput
   birthEvent?: Prisma.BirthEventUpdateOneWithoutPregnancyNestedInput
 }
 
@@ -1190,6 +1390,10 @@ export type PregnancyEpisodeUncheckedUpdateWithoutOpocusFindingsInput = {
   ancContacts?: Prisma.AncContactUncheckedUpdateManyWithoutPregnancyNestedInput
   antenatalInvestigations?: Prisma.AntenatalInvestigationUncheckedUpdateManyWithoutPregnancyNestedInput
   preventiveInterventions?: Prisma.PreventiveInterventionUncheckedUpdateManyWithoutPregnancyNestedInput
+  serologyFollowups?: Prisma.SerologyFollowupUncheckedUpdateManyWithoutPregnancyNestedInput
+  confidentialIpvAssessments?: Prisma.ConfidentialIpvAssessmentUncheckedUpdateManyWithoutPregnancyNestedInput
+  deliveryRecords?: Prisma.DeliveryRecordUncheckedUpdateManyWithoutPregnancyNestedInput
+  maternalPostnatalVisits?: Prisma.MaternalPostnatalVisitUncheckedUpdateManyWithoutPregnancyNestedInput
   birthEvent?: Prisma.BirthEventUncheckedUpdateOneWithoutPregnancyNestedInput
 }
 
@@ -1206,6 +1410,10 @@ export type PregnancyEpisodeCreateWithoutPreventiveInterventionsInput = {
   ancContacts?: Prisma.AncContactCreateNestedManyWithoutPregnancyInput
   antenatalInvestigations?: Prisma.AntenatalInvestigationCreateNestedManyWithoutPregnancyInput
   opocusFindings?: Prisma.OpocusFindingCreateNestedManyWithoutPregnancyInput
+  serologyFollowups?: Prisma.SerologyFollowupCreateNestedManyWithoutPregnancyInput
+  confidentialIpvAssessments?: Prisma.ConfidentialIpvAssessmentCreateNestedManyWithoutPregnancyInput
+  deliveryRecords?: Prisma.DeliveryRecordCreateNestedManyWithoutPregnancyInput
+  maternalPostnatalVisits?: Prisma.MaternalPostnatalVisitCreateNestedManyWithoutPregnancyInput
   birthEvent?: Prisma.BirthEventCreateNestedOneWithoutPregnancyInput
 }
 
@@ -1222,6 +1430,10 @@ export type PregnancyEpisodeUncheckedCreateWithoutPreventiveInterventionsInput =
   ancContacts?: Prisma.AncContactUncheckedCreateNestedManyWithoutPregnancyInput
   antenatalInvestigations?: Prisma.AntenatalInvestigationUncheckedCreateNestedManyWithoutPregnancyInput
   opocusFindings?: Prisma.OpocusFindingUncheckedCreateNestedManyWithoutPregnancyInput
+  serologyFollowups?: Prisma.SerologyFollowupUncheckedCreateNestedManyWithoutPregnancyInput
+  confidentialIpvAssessments?: Prisma.ConfidentialIpvAssessmentUncheckedCreateNestedManyWithoutPregnancyInput
+  deliveryRecords?: Prisma.DeliveryRecordUncheckedCreateNestedManyWithoutPregnancyInput
+  maternalPostnatalVisits?: Prisma.MaternalPostnatalVisitUncheckedCreateNestedManyWithoutPregnancyInput
   birthEvent?: Prisma.BirthEventUncheckedCreateNestedOneWithoutPregnancyInput
 }
 
@@ -1254,6 +1466,10 @@ export type PregnancyEpisodeUpdateWithoutPreventiveInterventionsInput = {
   ancContacts?: Prisma.AncContactUpdateManyWithoutPregnancyNestedInput
   antenatalInvestigations?: Prisma.AntenatalInvestigationUpdateManyWithoutPregnancyNestedInput
   opocusFindings?: Prisma.OpocusFindingUpdateManyWithoutPregnancyNestedInput
+  serologyFollowups?: Prisma.SerologyFollowupUpdateManyWithoutPregnancyNestedInput
+  confidentialIpvAssessments?: Prisma.ConfidentialIpvAssessmentUpdateManyWithoutPregnancyNestedInput
+  deliveryRecords?: Prisma.DeliveryRecordUpdateManyWithoutPregnancyNestedInput
+  maternalPostnatalVisits?: Prisma.MaternalPostnatalVisitUpdateManyWithoutPregnancyNestedInput
   birthEvent?: Prisma.BirthEventUpdateOneWithoutPregnancyNestedInput
 }
 
@@ -1270,6 +1486,394 @@ export type PregnancyEpisodeUncheckedUpdateWithoutPreventiveInterventionsInput =
   ancContacts?: Prisma.AncContactUncheckedUpdateManyWithoutPregnancyNestedInput
   antenatalInvestigations?: Prisma.AntenatalInvestigationUncheckedUpdateManyWithoutPregnancyNestedInput
   opocusFindings?: Prisma.OpocusFindingUncheckedUpdateManyWithoutPregnancyNestedInput
+  serologyFollowups?: Prisma.SerologyFollowupUncheckedUpdateManyWithoutPregnancyNestedInput
+  confidentialIpvAssessments?: Prisma.ConfidentialIpvAssessmentUncheckedUpdateManyWithoutPregnancyNestedInput
+  deliveryRecords?: Prisma.DeliveryRecordUncheckedUpdateManyWithoutPregnancyNestedInput
+  maternalPostnatalVisits?: Prisma.MaternalPostnatalVisitUncheckedUpdateManyWithoutPregnancyNestedInput
+  birthEvent?: Prisma.BirthEventUncheckedUpdateOneWithoutPregnancyNestedInput
+}
+
+export type PregnancyEpisodeCreateWithoutSerologyFollowupsInput = {
+  id?: string
+  currentState?: $Enums.PregnancyState
+  createdAt?: Date | string
+  closedAt?: Date | string | null
+  mother: Prisma.MotherCreateNestedOneWithoutPregnancyEpisodesInput
+  recordAccessGrants?: Prisma.RecordAccessGrantCreateNestedManyWithoutPregnancyInput
+  bookingProfiles?: Prisma.MaternalBookingProfileCreateNestedManyWithoutPregnancyInput
+  datingEntries?: Prisma.PregnancyDatingEntryCreateNestedManyWithoutPregnancyInput
+  stateHistory?: Prisma.PregnancyStateHistoryCreateNestedManyWithoutPregnancyInput
+  ancContacts?: Prisma.AncContactCreateNestedManyWithoutPregnancyInput
+  antenatalInvestigations?: Prisma.AntenatalInvestigationCreateNestedManyWithoutPregnancyInput
+  opocusFindings?: Prisma.OpocusFindingCreateNestedManyWithoutPregnancyInput
+  preventiveInterventions?: Prisma.PreventiveInterventionCreateNestedManyWithoutPregnancyInput
+  confidentialIpvAssessments?: Prisma.ConfidentialIpvAssessmentCreateNestedManyWithoutPregnancyInput
+  deliveryRecords?: Prisma.DeliveryRecordCreateNestedManyWithoutPregnancyInput
+  maternalPostnatalVisits?: Prisma.MaternalPostnatalVisitCreateNestedManyWithoutPregnancyInput
+  birthEvent?: Prisma.BirthEventCreateNestedOneWithoutPregnancyInput
+}
+
+export type PregnancyEpisodeUncheckedCreateWithoutSerologyFollowupsInput = {
+  id?: string
+  motherId: string
+  currentState?: $Enums.PregnancyState
+  createdAt?: Date | string
+  closedAt?: Date | string | null
+  recordAccessGrants?: Prisma.RecordAccessGrantUncheckedCreateNestedManyWithoutPregnancyInput
+  bookingProfiles?: Prisma.MaternalBookingProfileUncheckedCreateNestedManyWithoutPregnancyInput
+  datingEntries?: Prisma.PregnancyDatingEntryUncheckedCreateNestedManyWithoutPregnancyInput
+  stateHistory?: Prisma.PregnancyStateHistoryUncheckedCreateNestedManyWithoutPregnancyInput
+  ancContacts?: Prisma.AncContactUncheckedCreateNestedManyWithoutPregnancyInput
+  antenatalInvestigations?: Prisma.AntenatalInvestigationUncheckedCreateNestedManyWithoutPregnancyInput
+  opocusFindings?: Prisma.OpocusFindingUncheckedCreateNestedManyWithoutPregnancyInput
+  preventiveInterventions?: Prisma.PreventiveInterventionUncheckedCreateNestedManyWithoutPregnancyInput
+  confidentialIpvAssessments?: Prisma.ConfidentialIpvAssessmentUncheckedCreateNestedManyWithoutPregnancyInput
+  deliveryRecords?: Prisma.DeliveryRecordUncheckedCreateNestedManyWithoutPregnancyInput
+  maternalPostnatalVisits?: Prisma.MaternalPostnatalVisitUncheckedCreateNestedManyWithoutPregnancyInput
+  birthEvent?: Prisma.BirthEventUncheckedCreateNestedOneWithoutPregnancyInput
+}
+
+export type PregnancyEpisodeCreateOrConnectWithoutSerologyFollowupsInput = {
+  where: Prisma.PregnancyEpisodeWhereUniqueInput
+  create: Prisma.XOR<Prisma.PregnancyEpisodeCreateWithoutSerologyFollowupsInput, Prisma.PregnancyEpisodeUncheckedCreateWithoutSerologyFollowupsInput>
+}
+
+export type PregnancyEpisodeUpsertWithoutSerologyFollowupsInput = {
+  update: Prisma.XOR<Prisma.PregnancyEpisodeUpdateWithoutSerologyFollowupsInput, Prisma.PregnancyEpisodeUncheckedUpdateWithoutSerologyFollowupsInput>
+  create: Prisma.XOR<Prisma.PregnancyEpisodeCreateWithoutSerologyFollowupsInput, Prisma.PregnancyEpisodeUncheckedCreateWithoutSerologyFollowupsInput>
+  where?: Prisma.PregnancyEpisodeWhereInput
+}
+
+export type PregnancyEpisodeUpdateToOneWithWhereWithoutSerologyFollowupsInput = {
+  where?: Prisma.PregnancyEpisodeWhereInput
+  data: Prisma.XOR<Prisma.PregnancyEpisodeUpdateWithoutSerologyFollowupsInput, Prisma.PregnancyEpisodeUncheckedUpdateWithoutSerologyFollowupsInput>
+}
+
+export type PregnancyEpisodeUpdateWithoutSerologyFollowupsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  currentState?: Prisma.EnumPregnancyStateFieldUpdateOperationsInput | $Enums.PregnancyState
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  closedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  mother?: Prisma.MotherUpdateOneRequiredWithoutPregnancyEpisodesNestedInput
+  recordAccessGrants?: Prisma.RecordAccessGrantUpdateManyWithoutPregnancyNestedInput
+  bookingProfiles?: Prisma.MaternalBookingProfileUpdateManyWithoutPregnancyNestedInput
+  datingEntries?: Prisma.PregnancyDatingEntryUpdateManyWithoutPregnancyNestedInput
+  stateHistory?: Prisma.PregnancyStateHistoryUpdateManyWithoutPregnancyNestedInput
+  ancContacts?: Prisma.AncContactUpdateManyWithoutPregnancyNestedInput
+  antenatalInvestigations?: Prisma.AntenatalInvestigationUpdateManyWithoutPregnancyNestedInput
+  opocusFindings?: Prisma.OpocusFindingUpdateManyWithoutPregnancyNestedInput
+  preventiveInterventions?: Prisma.PreventiveInterventionUpdateManyWithoutPregnancyNestedInput
+  confidentialIpvAssessments?: Prisma.ConfidentialIpvAssessmentUpdateManyWithoutPregnancyNestedInput
+  deliveryRecords?: Prisma.DeliveryRecordUpdateManyWithoutPregnancyNestedInput
+  maternalPostnatalVisits?: Prisma.MaternalPostnatalVisitUpdateManyWithoutPregnancyNestedInput
+  birthEvent?: Prisma.BirthEventUpdateOneWithoutPregnancyNestedInput
+}
+
+export type PregnancyEpisodeUncheckedUpdateWithoutSerologyFollowupsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  motherId?: Prisma.StringFieldUpdateOperationsInput | string
+  currentState?: Prisma.EnumPregnancyStateFieldUpdateOperationsInput | $Enums.PregnancyState
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  closedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  recordAccessGrants?: Prisma.RecordAccessGrantUncheckedUpdateManyWithoutPregnancyNestedInput
+  bookingProfiles?: Prisma.MaternalBookingProfileUncheckedUpdateManyWithoutPregnancyNestedInput
+  datingEntries?: Prisma.PregnancyDatingEntryUncheckedUpdateManyWithoutPregnancyNestedInput
+  stateHistory?: Prisma.PregnancyStateHistoryUncheckedUpdateManyWithoutPregnancyNestedInput
+  ancContacts?: Prisma.AncContactUncheckedUpdateManyWithoutPregnancyNestedInput
+  antenatalInvestigations?: Prisma.AntenatalInvestigationUncheckedUpdateManyWithoutPregnancyNestedInput
+  opocusFindings?: Prisma.OpocusFindingUncheckedUpdateManyWithoutPregnancyNestedInput
+  preventiveInterventions?: Prisma.PreventiveInterventionUncheckedUpdateManyWithoutPregnancyNestedInput
+  confidentialIpvAssessments?: Prisma.ConfidentialIpvAssessmentUncheckedUpdateManyWithoutPregnancyNestedInput
+  deliveryRecords?: Prisma.DeliveryRecordUncheckedUpdateManyWithoutPregnancyNestedInput
+  maternalPostnatalVisits?: Prisma.MaternalPostnatalVisitUncheckedUpdateManyWithoutPregnancyNestedInput
+  birthEvent?: Prisma.BirthEventUncheckedUpdateOneWithoutPregnancyNestedInput
+}
+
+export type PregnancyEpisodeCreateWithoutConfidentialIpvAssessmentsInput = {
+  id?: string
+  currentState?: $Enums.PregnancyState
+  createdAt?: Date | string
+  closedAt?: Date | string | null
+  mother: Prisma.MotherCreateNestedOneWithoutPregnancyEpisodesInput
+  recordAccessGrants?: Prisma.RecordAccessGrantCreateNestedManyWithoutPregnancyInput
+  bookingProfiles?: Prisma.MaternalBookingProfileCreateNestedManyWithoutPregnancyInput
+  datingEntries?: Prisma.PregnancyDatingEntryCreateNestedManyWithoutPregnancyInput
+  stateHistory?: Prisma.PregnancyStateHistoryCreateNestedManyWithoutPregnancyInput
+  ancContacts?: Prisma.AncContactCreateNestedManyWithoutPregnancyInput
+  antenatalInvestigations?: Prisma.AntenatalInvestigationCreateNestedManyWithoutPregnancyInput
+  opocusFindings?: Prisma.OpocusFindingCreateNestedManyWithoutPregnancyInput
+  preventiveInterventions?: Prisma.PreventiveInterventionCreateNestedManyWithoutPregnancyInput
+  serologyFollowups?: Prisma.SerologyFollowupCreateNestedManyWithoutPregnancyInput
+  deliveryRecords?: Prisma.DeliveryRecordCreateNestedManyWithoutPregnancyInput
+  maternalPostnatalVisits?: Prisma.MaternalPostnatalVisitCreateNestedManyWithoutPregnancyInput
+  birthEvent?: Prisma.BirthEventCreateNestedOneWithoutPregnancyInput
+}
+
+export type PregnancyEpisodeUncheckedCreateWithoutConfidentialIpvAssessmentsInput = {
+  id?: string
+  motherId: string
+  currentState?: $Enums.PregnancyState
+  createdAt?: Date | string
+  closedAt?: Date | string | null
+  recordAccessGrants?: Prisma.RecordAccessGrantUncheckedCreateNestedManyWithoutPregnancyInput
+  bookingProfiles?: Prisma.MaternalBookingProfileUncheckedCreateNestedManyWithoutPregnancyInput
+  datingEntries?: Prisma.PregnancyDatingEntryUncheckedCreateNestedManyWithoutPregnancyInput
+  stateHistory?: Prisma.PregnancyStateHistoryUncheckedCreateNestedManyWithoutPregnancyInput
+  ancContacts?: Prisma.AncContactUncheckedCreateNestedManyWithoutPregnancyInput
+  antenatalInvestigations?: Prisma.AntenatalInvestigationUncheckedCreateNestedManyWithoutPregnancyInput
+  opocusFindings?: Prisma.OpocusFindingUncheckedCreateNestedManyWithoutPregnancyInput
+  preventiveInterventions?: Prisma.PreventiveInterventionUncheckedCreateNestedManyWithoutPregnancyInput
+  serologyFollowups?: Prisma.SerologyFollowupUncheckedCreateNestedManyWithoutPregnancyInput
+  deliveryRecords?: Prisma.DeliveryRecordUncheckedCreateNestedManyWithoutPregnancyInput
+  maternalPostnatalVisits?: Prisma.MaternalPostnatalVisitUncheckedCreateNestedManyWithoutPregnancyInput
+  birthEvent?: Prisma.BirthEventUncheckedCreateNestedOneWithoutPregnancyInput
+}
+
+export type PregnancyEpisodeCreateOrConnectWithoutConfidentialIpvAssessmentsInput = {
+  where: Prisma.PregnancyEpisodeWhereUniqueInput
+  create: Prisma.XOR<Prisma.PregnancyEpisodeCreateWithoutConfidentialIpvAssessmentsInput, Prisma.PregnancyEpisodeUncheckedCreateWithoutConfidentialIpvAssessmentsInput>
+}
+
+export type PregnancyEpisodeUpsertWithoutConfidentialIpvAssessmentsInput = {
+  update: Prisma.XOR<Prisma.PregnancyEpisodeUpdateWithoutConfidentialIpvAssessmentsInput, Prisma.PregnancyEpisodeUncheckedUpdateWithoutConfidentialIpvAssessmentsInput>
+  create: Prisma.XOR<Prisma.PregnancyEpisodeCreateWithoutConfidentialIpvAssessmentsInput, Prisma.PregnancyEpisodeUncheckedCreateWithoutConfidentialIpvAssessmentsInput>
+  where?: Prisma.PregnancyEpisodeWhereInput
+}
+
+export type PregnancyEpisodeUpdateToOneWithWhereWithoutConfidentialIpvAssessmentsInput = {
+  where?: Prisma.PregnancyEpisodeWhereInput
+  data: Prisma.XOR<Prisma.PregnancyEpisodeUpdateWithoutConfidentialIpvAssessmentsInput, Prisma.PregnancyEpisodeUncheckedUpdateWithoutConfidentialIpvAssessmentsInput>
+}
+
+export type PregnancyEpisodeUpdateWithoutConfidentialIpvAssessmentsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  currentState?: Prisma.EnumPregnancyStateFieldUpdateOperationsInput | $Enums.PregnancyState
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  closedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  mother?: Prisma.MotherUpdateOneRequiredWithoutPregnancyEpisodesNestedInput
+  recordAccessGrants?: Prisma.RecordAccessGrantUpdateManyWithoutPregnancyNestedInput
+  bookingProfiles?: Prisma.MaternalBookingProfileUpdateManyWithoutPregnancyNestedInput
+  datingEntries?: Prisma.PregnancyDatingEntryUpdateManyWithoutPregnancyNestedInput
+  stateHistory?: Prisma.PregnancyStateHistoryUpdateManyWithoutPregnancyNestedInput
+  ancContacts?: Prisma.AncContactUpdateManyWithoutPregnancyNestedInput
+  antenatalInvestigations?: Prisma.AntenatalInvestigationUpdateManyWithoutPregnancyNestedInput
+  opocusFindings?: Prisma.OpocusFindingUpdateManyWithoutPregnancyNestedInput
+  preventiveInterventions?: Prisma.PreventiveInterventionUpdateManyWithoutPregnancyNestedInput
+  serologyFollowups?: Prisma.SerologyFollowupUpdateManyWithoutPregnancyNestedInput
+  deliveryRecords?: Prisma.DeliveryRecordUpdateManyWithoutPregnancyNestedInput
+  maternalPostnatalVisits?: Prisma.MaternalPostnatalVisitUpdateManyWithoutPregnancyNestedInput
+  birthEvent?: Prisma.BirthEventUpdateOneWithoutPregnancyNestedInput
+}
+
+export type PregnancyEpisodeUncheckedUpdateWithoutConfidentialIpvAssessmentsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  motherId?: Prisma.StringFieldUpdateOperationsInput | string
+  currentState?: Prisma.EnumPregnancyStateFieldUpdateOperationsInput | $Enums.PregnancyState
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  closedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  recordAccessGrants?: Prisma.RecordAccessGrantUncheckedUpdateManyWithoutPregnancyNestedInput
+  bookingProfiles?: Prisma.MaternalBookingProfileUncheckedUpdateManyWithoutPregnancyNestedInput
+  datingEntries?: Prisma.PregnancyDatingEntryUncheckedUpdateManyWithoutPregnancyNestedInput
+  stateHistory?: Prisma.PregnancyStateHistoryUncheckedUpdateManyWithoutPregnancyNestedInput
+  ancContacts?: Prisma.AncContactUncheckedUpdateManyWithoutPregnancyNestedInput
+  antenatalInvestigations?: Prisma.AntenatalInvestigationUncheckedUpdateManyWithoutPregnancyNestedInput
+  opocusFindings?: Prisma.OpocusFindingUncheckedUpdateManyWithoutPregnancyNestedInput
+  preventiveInterventions?: Prisma.PreventiveInterventionUncheckedUpdateManyWithoutPregnancyNestedInput
+  serologyFollowups?: Prisma.SerologyFollowupUncheckedUpdateManyWithoutPregnancyNestedInput
+  deliveryRecords?: Prisma.DeliveryRecordUncheckedUpdateManyWithoutPregnancyNestedInput
+  maternalPostnatalVisits?: Prisma.MaternalPostnatalVisitUncheckedUpdateManyWithoutPregnancyNestedInput
+  birthEvent?: Prisma.BirthEventUncheckedUpdateOneWithoutPregnancyNestedInput
+}
+
+export type PregnancyEpisodeCreateWithoutDeliveryRecordsInput = {
+  id?: string
+  currentState?: $Enums.PregnancyState
+  createdAt?: Date | string
+  closedAt?: Date | string | null
+  mother: Prisma.MotherCreateNestedOneWithoutPregnancyEpisodesInput
+  recordAccessGrants?: Prisma.RecordAccessGrantCreateNestedManyWithoutPregnancyInput
+  bookingProfiles?: Prisma.MaternalBookingProfileCreateNestedManyWithoutPregnancyInput
+  datingEntries?: Prisma.PregnancyDatingEntryCreateNestedManyWithoutPregnancyInput
+  stateHistory?: Prisma.PregnancyStateHistoryCreateNestedManyWithoutPregnancyInput
+  ancContacts?: Prisma.AncContactCreateNestedManyWithoutPregnancyInput
+  antenatalInvestigations?: Prisma.AntenatalInvestigationCreateNestedManyWithoutPregnancyInput
+  opocusFindings?: Prisma.OpocusFindingCreateNestedManyWithoutPregnancyInput
+  preventiveInterventions?: Prisma.PreventiveInterventionCreateNestedManyWithoutPregnancyInput
+  serologyFollowups?: Prisma.SerologyFollowupCreateNestedManyWithoutPregnancyInput
+  confidentialIpvAssessments?: Prisma.ConfidentialIpvAssessmentCreateNestedManyWithoutPregnancyInput
+  maternalPostnatalVisits?: Prisma.MaternalPostnatalVisitCreateNestedManyWithoutPregnancyInput
+  birthEvent?: Prisma.BirthEventCreateNestedOneWithoutPregnancyInput
+}
+
+export type PregnancyEpisodeUncheckedCreateWithoutDeliveryRecordsInput = {
+  id?: string
+  motherId: string
+  currentState?: $Enums.PregnancyState
+  createdAt?: Date | string
+  closedAt?: Date | string | null
+  recordAccessGrants?: Prisma.RecordAccessGrantUncheckedCreateNestedManyWithoutPregnancyInput
+  bookingProfiles?: Prisma.MaternalBookingProfileUncheckedCreateNestedManyWithoutPregnancyInput
+  datingEntries?: Prisma.PregnancyDatingEntryUncheckedCreateNestedManyWithoutPregnancyInput
+  stateHistory?: Prisma.PregnancyStateHistoryUncheckedCreateNestedManyWithoutPregnancyInput
+  ancContacts?: Prisma.AncContactUncheckedCreateNestedManyWithoutPregnancyInput
+  antenatalInvestigations?: Prisma.AntenatalInvestigationUncheckedCreateNestedManyWithoutPregnancyInput
+  opocusFindings?: Prisma.OpocusFindingUncheckedCreateNestedManyWithoutPregnancyInput
+  preventiveInterventions?: Prisma.PreventiveInterventionUncheckedCreateNestedManyWithoutPregnancyInput
+  serologyFollowups?: Prisma.SerologyFollowupUncheckedCreateNestedManyWithoutPregnancyInput
+  confidentialIpvAssessments?: Prisma.ConfidentialIpvAssessmentUncheckedCreateNestedManyWithoutPregnancyInput
+  maternalPostnatalVisits?: Prisma.MaternalPostnatalVisitUncheckedCreateNestedManyWithoutPregnancyInput
+  birthEvent?: Prisma.BirthEventUncheckedCreateNestedOneWithoutPregnancyInput
+}
+
+export type PregnancyEpisodeCreateOrConnectWithoutDeliveryRecordsInput = {
+  where: Prisma.PregnancyEpisodeWhereUniqueInput
+  create: Prisma.XOR<Prisma.PregnancyEpisodeCreateWithoutDeliveryRecordsInput, Prisma.PregnancyEpisodeUncheckedCreateWithoutDeliveryRecordsInput>
+}
+
+export type PregnancyEpisodeUpsertWithoutDeliveryRecordsInput = {
+  update: Prisma.XOR<Prisma.PregnancyEpisodeUpdateWithoutDeliveryRecordsInput, Prisma.PregnancyEpisodeUncheckedUpdateWithoutDeliveryRecordsInput>
+  create: Prisma.XOR<Prisma.PregnancyEpisodeCreateWithoutDeliveryRecordsInput, Prisma.PregnancyEpisodeUncheckedCreateWithoutDeliveryRecordsInput>
+  where?: Prisma.PregnancyEpisodeWhereInput
+}
+
+export type PregnancyEpisodeUpdateToOneWithWhereWithoutDeliveryRecordsInput = {
+  where?: Prisma.PregnancyEpisodeWhereInput
+  data: Prisma.XOR<Prisma.PregnancyEpisodeUpdateWithoutDeliveryRecordsInput, Prisma.PregnancyEpisodeUncheckedUpdateWithoutDeliveryRecordsInput>
+}
+
+export type PregnancyEpisodeUpdateWithoutDeliveryRecordsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  currentState?: Prisma.EnumPregnancyStateFieldUpdateOperationsInput | $Enums.PregnancyState
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  closedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  mother?: Prisma.MotherUpdateOneRequiredWithoutPregnancyEpisodesNestedInput
+  recordAccessGrants?: Prisma.RecordAccessGrantUpdateManyWithoutPregnancyNestedInput
+  bookingProfiles?: Prisma.MaternalBookingProfileUpdateManyWithoutPregnancyNestedInput
+  datingEntries?: Prisma.PregnancyDatingEntryUpdateManyWithoutPregnancyNestedInput
+  stateHistory?: Prisma.PregnancyStateHistoryUpdateManyWithoutPregnancyNestedInput
+  ancContacts?: Prisma.AncContactUpdateManyWithoutPregnancyNestedInput
+  antenatalInvestigations?: Prisma.AntenatalInvestigationUpdateManyWithoutPregnancyNestedInput
+  opocusFindings?: Prisma.OpocusFindingUpdateManyWithoutPregnancyNestedInput
+  preventiveInterventions?: Prisma.PreventiveInterventionUpdateManyWithoutPregnancyNestedInput
+  serologyFollowups?: Prisma.SerologyFollowupUpdateManyWithoutPregnancyNestedInput
+  confidentialIpvAssessments?: Prisma.ConfidentialIpvAssessmentUpdateManyWithoutPregnancyNestedInput
+  maternalPostnatalVisits?: Prisma.MaternalPostnatalVisitUpdateManyWithoutPregnancyNestedInput
+  birthEvent?: Prisma.BirthEventUpdateOneWithoutPregnancyNestedInput
+}
+
+export type PregnancyEpisodeUncheckedUpdateWithoutDeliveryRecordsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  motherId?: Prisma.StringFieldUpdateOperationsInput | string
+  currentState?: Prisma.EnumPregnancyStateFieldUpdateOperationsInput | $Enums.PregnancyState
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  closedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  recordAccessGrants?: Prisma.RecordAccessGrantUncheckedUpdateManyWithoutPregnancyNestedInput
+  bookingProfiles?: Prisma.MaternalBookingProfileUncheckedUpdateManyWithoutPregnancyNestedInput
+  datingEntries?: Prisma.PregnancyDatingEntryUncheckedUpdateManyWithoutPregnancyNestedInput
+  stateHistory?: Prisma.PregnancyStateHistoryUncheckedUpdateManyWithoutPregnancyNestedInput
+  ancContacts?: Prisma.AncContactUncheckedUpdateManyWithoutPregnancyNestedInput
+  antenatalInvestigations?: Prisma.AntenatalInvestigationUncheckedUpdateManyWithoutPregnancyNestedInput
+  opocusFindings?: Prisma.OpocusFindingUncheckedUpdateManyWithoutPregnancyNestedInput
+  preventiveInterventions?: Prisma.PreventiveInterventionUncheckedUpdateManyWithoutPregnancyNestedInput
+  serologyFollowups?: Prisma.SerologyFollowupUncheckedUpdateManyWithoutPregnancyNestedInput
+  confidentialIpvAssessments?: Prisma.ConfidentialIpvAssessmentUncheckedUpdateManyWithoutPregnancyNestedInput
+  maternalPostnatalVisits?: Prisma.MaternalPostnatalVisitUncheckedUpdateManyWithoutPregnancyNestedInput
+  birthEvent?: Prisma.BirthEventUncheckedUpdateOneWithoutPregnancyNestedInput
+}
+
+export type PregnancyEpisodeCreateWithoutMaternalPostnatalVisitsInput = {
+  id?: string
+  currentState?: $Enums.PregnancyState
+  createdAt?: Date | string
+  closedAt?: Date | string | null
+  mother: Prisma.MotherCreateNestedOneWithoutPregnancyEpisodesInput
+  recordAccessGrants?: Prisma.RecordAccessGrantCreateNestedManyWithoutPregnancyInput
+  bookingProfiles?: Prisma.MaternalBookingProfileCreateNestedManyWithoutPregnancyInput
+  datingEntries?: Prisma.PregnancyDatingEntryCreateNestedManyWithoutPregnancyInput
+  stateHistory?: Prisma.PregnancyStateHistoryCreateNestedManyWithoutPregnancyInput
+  ancContacts?: Prisma.AncContactCreateNestedManyWithoutPregnancyInput
+  antenatalInvestigations?: Prisma.AntenatalInvestigationCreateNestedManyWithoutPregnancyInput
+  opocusFindings?: Prisma.OpocusFindingCreateNestedManyWithoutPregnancyInput
+  preventiveInterventions?: Prisma.PreventiveInterventionCreateNestedManyWithoutPregnancyInput
+  serologyFollowups?: Prisma.SerologyFollowupCreateNestedManyWithoutPregnancyInput
+  confidentialIpvAssessments?: Prisma.ConfidentialIpvAssessmentCreateNestedManyWithoutPregnancyInput
+  deliveryRecords?: Prisma.DeliveryRecordCreateNestedManyWithoutPregnancyInput
+  birthEvent?: Prisma.BirthEventCreateNestedOneWithoutPregnancyInput
+}
+
+export type PregnancyEpisodeUncheckedCreateWithoutMaternalPostnatalVisitsInput = {
+  id?: string
+  motherId: string
+  currentState?: $Enums.PregnancyState
+  createdAt?: Date | string
+  closedAt?: Date | string | null
+  recordAccessGrants?: Prisma.RecordAccessGrantUncheckedCreateNestedManyWithoutPregnancyInput
+  bookingProfiles?: Prisma.MaternalBookingProfileUncheckedCreateNestedManyWithoutPregnancyInput
+  datingEntries?: Prisma.PregnancyDatingEntryUncheckedCreateNestedManyWithoutPregnancyInput
+  stateHistory?: Prisma.PregnancyStateHistoryUncheckedCreateNestedManyWithoutPregnancyInput
+  ancContacts?: Prisma.AncContactUncheckedCreateNestedManyWithoutPregnancyInput
+  antenatalInvestigations?: Prisma.AntenatalInvestigationUncheckedCreateNestedManyWithoutPregnancyInput
+  opocusFindings?: Prisma.OpocusFindingUncheckedCreateNestedManyWithoutPregnancyInput
+  preventiveInterventions?: Prisma.PreventiveInterventionUncheckedCreateNestedManyWithoutPregnancyInput
+  serologyFollowups?: Prisma.SerologyFollowupUncheckedCreateNestedManyWithoutPregnancyInput
+  confidentialIpvAssessments?: Prisma.ConfidentialIpvAssessmentUncheckedCreateNestedManyWithoutPregnancyInput
+  deliveryRecords?: Prisma.DeliveryRecordUncheckedCreateNestedManyWithoutPregnancyInput
+  birthEvent?: Prisma.BirthEventUncheckedCreateNestedOneWithoutPregnancyInput
+}
+
+export type PregnancyEpisodeCreateOrConnectWithoutMaternalPostnatalVisitsInput = {
+  where: Prisma.PregnancyEpisodeWhereUniqueInput
+  create: Prisma.XOR<Prisma.PregnancyEpisodeCreateWithoutMaternalPostnatalVisitsInput, Prisma.PregnancyEpisodeUncheckedCreateWithoutMaternalPostnatalVisitsInput>
+}
+
+export type PregnancyEpisodeUpsertWithoutMaternalPostnatalVisitsInput = {
+  update: Prisma.XOR<Prisma.PregnancyEpisodeUpdateWithoutMaternalPostnatalVisitsInput, Prisma.PregnancyEpisodeUncheckedUpdateWithoutMaternalPostnatalVisitsInput>
+  create: Prisma.XOR<Prisma.PregnancyEpisodeCreateWithoutMaternalPostnatalVisitsInput, Prisma.PregnancyEpisodeUncheckedCreateWithoutMaternalPostnatalVisitsInput>
+  where?: Prisma.PregnancyEpisodeWhereInput
+}
+
+export type PregnancyEpisodeUpdateToOneWithWhereWithoutMaternalPostnatalVisitsInput = {
+  where?: Prisma.PregnancyEpisodeWhereInput
+  data: Prisma.XOR<Prisma.PregnancyEpisodeUpdateWithoutMaternalPostnatalVisitsInput, Prisma.PregnancyEpisodeUncheckedUpdateWithoutMaternalPostnatalVisitsInput>
+}
+
+export type PregnancyEpisodeUpdateWithoutMaternalPostnatalVisitsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  currentState?: Prisma.EnumPregnancyStateFieldUpdateOperationsInput | $Enums.PregnancyState
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  closedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  mother?: Prisma.MotherUpdateOneRequiredWithoutPregnancyEpisodesNestedInput
+  recordAccessGrants?: Prisma.RecordAccessGrantUpdateManyWithoutPregnancyNestedInput
+  bookingProfiles?: Prisma.MaternalBookingProfileUpdateManyWithoutPregnancyNestedInput
+  datingEntries?: Prisma.PregnancyDatingEntryUpdateManyWithoutPregnancyNestedInput
+  stateHistory?: Prisma.PregnancyStateHistoryUpdateManyWithoutPregnancyNestedInput
+  ancContacts?: Prisma.AncContactUpdateManyWithoutPregnancyNestedInput
+  antenatalInvestigations?: Prisma.AntenatalInvestigationUpdateManyWithoutPregnancyNestedInput
+  opocusFindings?: Prisma.OpocusFindingUpdateManyWithoutPregnancyNestedInput
+  preventiveInterventions?: Prisma.PreventiveInterventionUpdateManyWithoutPregnancyNestedInput
+  serologyFollowups?: Prisma.SerologyFollowupUpdateManyWithoutPregnancyNestedInput
+  confidentialIpvAssessments?: Prisma.ConfidentialIpvAssessmentUpdateManyWithoutPregnancyNestedInput
+  deliveryRecords?: Prisma.DeliveryRecordUpdateManyWithoutPregnancyNestedInput
+  birthEvent?: Prisma.BirthEventUpdateOneWithoutPregnancyNestedInput
+}
+
+export type PregnancyEpisodeUncheckedUpdateWithoutMaternalPostnatalVisitsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  motherId?: Prisma.StringFieldUpdateOperationsInput | string
+  currentState?: Prisma.EnumPregnancyStateFieldUpdateOperationsInput | $Enums.PregnancyState
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  closedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  recordAccessGrants?: Prisma.RecordAccessGrantUncheckedUpdateManyWithoutPregnancyNestedInput
+  bookingProfiles?: Prisma.MaternalBookingProfileUncheckedUpdateManyWithoutPregnancyNestedInput
+  datingEntries?: Prisma.PregnancyDatingEntryUncheckedUpdateManyWithoutPregnancyNestedInput
+  stateHistory?: Prisma.PregnancyStateHistoryUncheckedUpdateManyWithoutPregnancyNestedInput
+  ancContacts?: Prisma.AncContactUncheckedUpdateManyWithoutPregnancyNestedInput
+  antenatalInvestigations?: Prisma.AntenatalInvestigationUncheckedUpdateManyWithoutPregnancyNestedInput
+  opocusFindings?: Prisma.OpocusFindingUncheckedUpdateManyWithoutPregnancyNestedInput
+  preventiveInterventions?: Prisma.PreventiveInterventionUncheckedUpdateManyWithoutPregnancyNestedInput
+  serologyFollowups?: Prisma.SerologyFollowupUncheckedUpdateManyWithoutPregnancyNestedInput
+  confidentialIpvAssessments?: Prisma.ConfidentialIpvAssessmentUncheckedUpdateManyWithoutPregnancyNestedInput
+  deliveryRecords?: Prisma.DeliveryRecordUncheckedUpdateManyWithoutPregnancyNestedInput
   birthEvent?: Prisma.BirthEventUncheckedUpdateOneWithoutPregnancyNestedInput
 }
 
@@ -1287,6 +1891,10 @@ export type PregnancyEpisodeCreateWithoutBirthEventInput = {
   antenatalInvestigations?: Prisma.AntenatalInvestigationCreateNestedManyWithoutPregnancyInput
   opocusFindings?: Prisma.OpocusFindingCreateNestedManyWithoutPregnancyInput
   preventiveInterventions?: Prisma.PreventiveInterventionCreateNestedManyWithoutPregnancyInput
+  serologyFollowups?: Prisma.SerologyFollowupCreateNestedManyWithoutPregnancyInput
+  confidentialIpvAssessments?: Prisma.ConfidentialIpvAssessmentCreateNestedManyWithoutPregnancyInput
+  deliveryRecords?: Prisma.DeliveryRecordCreateNestedManyWithoutPregnancyInput
+  maternalPostnatalVisits?: Prisma.MaternalPostnatalVisitCreateNestedManyWithoutPregnancyInput
 }
 
 export type PregnancyEpisodeUncheckedCreateWithoutBirthEventInput = {
@@ -1303,6 +1911,10 @@ export type PregnancyEpisodeUncheckedCreateWithoutBirthEventInput = {
   antenatalInvestigations?: Prisma.AntenatalInvestigationUncheckedCreateNestedManyWithoutPregnancyInput
   opocusFindings?: Prisma.OpocusFindingUncheckedCreateNestedManyWithoutPregnancyInput
   preventiveInterventions?: Prisma.PreventiveInterventionUncheckedCreateNestedManyWithoutPregnancyInput
+  serologyFollowups?: Prisma.SerologyFollowupUncheckedCreateNestedManyWithoutPregnancyInput
+  confidentialIpvAssessments?: Prisma.ConfidentialIpvAssessmentUncheckedCreateNestedManyWithoutPregnancyInput
+  deliveryRecords?: Prisma.DeliveryRecordUncheckedCreateNestedManyWithoutPregnancyInput
+  maternalPostnatalVisits?: Prisma.MaternalPostnatalVisitUncheckedCreateNestedManyWithoutPregnancyInput
 }
 
 export type PregnancyEpisodeCreateOrConnectWithoutBirthEventInput = {
@@ -1335,6 +1947,10 @@ export type PregnancyEpisodeUpdateWithoutBirthEventInput = {
   antenatalInvestigations?: Prisma.AntenatalInvestigationUpdateManyWithoutPregnancyNestedInput
   opocusFindings?: Prisma.OpocusFindingUpdateManyWithoutPregnancyNestedInput
   preventiveInterventions?: Prisma.PreventiveInterventionUpdateManyWithoutPregnancyNestedInput
+  serologyFollowups?: Prisma.SerologyFollowupUpdateManyWithoutPregnancyNestedInput
+  confidentialIpvAssessments?: Prisma.ConfidentialIpvAssessmentUpdateManyWithoutPregnancyNestedInput
+  deliveryRecords?: Prisma.DeliveryRecordUpdateManyWithoutPregnancyNestedInput
+  maternalPostnatalVisits?: Prisma.MaternalPostnatalVisitUpdateManyWithoutPregnancyNestedInput
 }
 
 export type PregnancyEpisodeUncheckedUpdateWithoutBirthEventInput = {
@@ -1351,6 +1967,10 @@ export type PregnancyEpisodeUncheckedUpdateWithoutBirthEventInput = {
   antenatalInvestigations?: Prisma.AntenatalInvestigationUncheckedUpdateManyWithoutPregnancyNestedInput
   opocusFindings?: Prisma.OpocusFindingUncheckedUpdateManyWithoutPregnancyNestedInput
   preventiveInterventions?: Prisma.PreventiveInterventionUncheckedUpdateManyWithoutPregnancyNestedInput
+  serologyFollowups?: Prisma.SerologyFollowupUncheckedUpdateManyWithoutPregnancyNestedInput
+  confidentialIpvAssessments?: Prisma.ConfidentialIpvAssessmentUncheckedUpdateManyWithoutPregnancyNestedInput
+  deliveryRecords?: Prisma.DeliveryRecordUncheckedUpdateManyWithoutPregnancyNestedInput
+  maternalPostnatalVisits?: Prisma.MaternalPostnatalVisitUncheckedUpdateManyWithoutPregnancyNestedInput
 }
 
 export type PregnancyEpisodeCreateManyMotherInput = {
@@ -1373,6 +1993,10 @@ export type PregnancyEpisodeUpdateWithoutMotherInput = {
   antenatalInvestigations?: Prisma.AntenatalInvestigationUpdateManyWithoutPregnancyNestedInput
   opocusFindings?: Prisma.OpocusFindingUpdateManyWithoutPregnancyNestedInput
   preventiveInterventions?: Prisma.PreventiveInterventionUpdateManyWithoutPregnancyNestedInput
+  serologyFollowups?: Prisma.SerologyFollowupUpdateManyWithoutPregnancyNestedInput
+  confidentialIpvAssessments?: Prisma.ConfidentialIpvAssessmentUpdateManyWithoutPregnancyNestedInput
+  deliveryRecords?: Prisma.DeliveryRecordUpdateManyWithoutPregnancyNestedInput
+  maternalPostnatalVisits?: Prisma.MaternalPostnatalVisitUpdateManyWithoutPregnancyNestedInput
   birthEvent?: Prisma.BirthEventUpdateOneWithoutPregnancyNestedInput
 }
 
@@ -1389,6 +2013,10 @@ export type PregnancyEpisodeUncheckedUpdateWithoutMotherInput = {
   antenatalInvestigations?: Prisma.AntenatalInvestigationUncheckedUpdateManyWithoutPregnancyNestedInput
   opocusFindings?: Prisma.OpocusFindingUncheckedUpdateManyWithoutPregnancyNestedInput
   preventiveInterventions?: Prisma.PreventiveInterventionUncheckedUpdateManyWithoutPregnancyNestedInput
+  serologyFollowups?: Prisma.SerologyFollowupUncheckedUpdateManyWithoutPregnancyNestedInput
+  confidentialIpvAssessments?: Prisma.ConfidentialIpvAssessmentUncheckedUpdateManyWithoutPregnancyNestedInput
+  deliveryRecords?: Prisma.DeliveryRecordUncheckedUpdateManyWithoutPregnancyNestedInput
+  maternalPostnatalVisits?: Prisma.MaternalPostnatalVisitUncheckedUpdateManyWithoutPregnancyNestedInput
   birthEvent?: Prisma.BirthEventUncheckedUpdateOneWithoutPregnancyNestedInput
 }
 
@@ -1413,6 +2041,10 @@ export type PregnancyEpisodeCountOutputType = {
   antenatalInvestigations: number
   opocusFindings: number
   preventiveInterventions: number
+  serologyFollowups: number
+  confidentialIpvAssessments: number
+  deliveryRecords: number
+  maternalPostnatalVisits: number
 }
 
 export type PregnancyEpisodeCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -1424,6 +2056,10 @@ export type PregnancyEpisodeCountOutputTypeSelect<ExtArgs extends runtime.Types.
   antenatalInvestigations?: boolean | PregnancyEpisodeCountOutputTypeCountAntenatalInvestigationsArgs
   opocusFindings?: boolean | PregnancyEpisodeCountOutputTypeCountOpocusFindingsArgs
   preventiveInterventions?: boolean | PregnancyEpisodeCountOutputTypeCountPreventiveInterventionsArgs
+  serologyFollowups?: boolean | PregnancyEpisodeCountOutputTypeCountSerologyFollowupsArgs
+  confidentialIpvAssessments?: boolean | PregnancyEpisodeCountOutputTypeCountConfidentialIpvAssessmentsArgs
+  deliveryRecords?: boolean | PregnancyEpisodeCountOutputTypeCountDeliveryRecordsArgs
+  maternalPostnatalVisits?: boolean | PregnancyEpisodeCountOutputTypeCountMaternalPostnatalVisitsArgs
 }
 
 /**
@@ -1492,6 +2128,34 @@ export type PregnancyEpisodeCountOutputTypeCountPreventiveInterventionsArgs<ExtA
   where?: Prisma.PreventiveInterventionWhereInput
 }
 
+/**
+ * PregnancyEpisodeCountOutputType without action
+ */
+export type PregnancyEpisodeCountOutputTypeCountSerologyFollowupsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.SerologyFollowupWhereInput
+}
+
+/**
+ * PregnancyEpisodeCountOutputType without action
+ */
+export type PregnancyEpisodeCountOutputTypeCountConfidentialIpvAssessmentsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.ConfidentialIpvAssessmentWhereInput
+}
+
+/**
+ * PregnancyEpisodeCountOutputType without action
+ */
+export type PregnancyEpisodeCountOutputTypeCountDeliveryRecordsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.DeliveryRecordWhereInput
+}
+
+/**
+ * PregnancyEpisodeCountOutputType without action
+ */
+export type PregnancyEpisodeCountOutputTypeCountMaternalPostnatalVisitsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.MaternalPostnatalVisitWhereInput
+}
+
 
 export type PregnancyEpisodeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
@@ -1508,6 +2172,10 @@ export type PregnancyEpisodeSelect<ExtArgs extends runtime.Types.Extensions.Inte
   antenatalInvestigations?: boolean | Prisma.PregnancyEpisode$antenatalInvestigationsArgs<ExtArgs>
   opocusFindings?: boolean | Prisma.PregnancyEpisode$opocusFindingsArgs<ExtArgs>
   preventiveInterventions?: boolean | Prisma.PregnancyEpisode$preventiveInterventionsArgs<ExtArgs>
+  serologyFollowups?: boolean | Prisma.PregnancyEpisode$serologyFollowupsArgs<ExtArgs>
+  confidentialIpvAssessments?: boolean | Prisma.PregnancyEpisode$confidentialIpvAssessmentsArgs<ExtArgs>
+  deliveryRecords?: boolean | Prisma.PregnancyEpisode$deliveryRecordsArgs<ExtArgs>
+  maternalPostnatalVisits?: boolean | Prisma.PregnancyEpisode$maternalPostnatalVisitsArgs<ExtArgs>
   birthEvent?: boolean | Prisma.PregnancyEpisode$birthEventArgs<ExtArgs>
   _count?: boolean | Prisma.PregnancyEpisodeCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["pregnancyEpisode"]>
@@ -1549,6 +2217,10 @@ export type PregnancyEpisodeInclude<ExtArgs extends runtime.Types.Extensions.Int
   antenatalInvestigations?: boolean | Prisma.PregnancyEpisode$antenatalInvestigationsArgs<ExtArgs>
   opocusFindings?: boolean | Prisma.PregnancyEpisode$opocusFindingsArgs<ExtArgs>
   preventiveInterventions?: boolean | Prisma.PregnancyEpisode$preventiveInterventionsArgs<ExtArgs>
+  serologyFollowups?: boolean | Prisma.PregnancyEpisode$serologyFollowupsArgs<ExtArgs>
+  confidentialIpvAssessments?: boolean | Prisma.PregnancyEpisode$confidentialIpvAssessmentsArgs<ExtArgs>
+  deliveryRecords?: boolean | Prisma.PregnancyEpisode$deliveryRecordsArgs<ExtArgs>
+  maternalPostnatalVisits?: boolean | Prisma.PregnancyEpisode$maternalPostnatalVisitsArgs<ExtArgs>
   birthEvent?: boolean | Prisma.PregnancyEpisode$birthEventArgs<ExtArgs>
   _count?: boolean | Prisma.PregnancyEpisodeCountOutputTypeDefaultArgs<ExtArgs>
 }
@@ -1571,6 +2243,10 @@ export type $PregnancyEpisodePayload<ExtArgs extends runtime.Types.Extensions.In
     antenatalInvestigations: Prisma.$AntenatalInvestigationPayload<ExtArgs>[]
     opocusFindings: Prisma.$OpocusFindingPayload<ExtArgs>[]
     preventiveInterventions: Prisma.$PreventiveInterventionPayload<ExtArgs>[]
+    serologyFollowups: Prisma.$SerologyFollowupPayload<ExtArgs>[]
+    confidentialIpvAssessments: Prisma.$ConfidentialIpvAssessmentPayload<ExtArgs>[]
+    deliveryRecords: Prisma.$DeliveryRecordPayload<ExtArgs>[]
+    maternalPostnatalVisits: Prisma.$MaternalPostnatalVisitPayload<ExtArgs>[]
     birthEvent: Prisma.$BirthEventPayload<ExtArgs> | null
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
@@ -1982,6 +2658,10 @@ export interface Prisma__PregnancyEpisodeClient<T, Null = never, ExtArgs extends
   antenatalInvestigations<T extends Prisma.PregnancyEpisode$antenatalInvestigationsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.PregnancyEpisode$antenatalInvestigationsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$AntenatalInvestigationPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   opocusFindings<T extends Prisma.PregnancyEpisode$opocusFindingsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.PregnancyEpisode$opocusFindingsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$OpocusFindingPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   preventiveInterventions<T extends Prisma.PregnancyEpisode$preventiveInterventionsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.PregnancyEpisode$preventiveInterventionsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$PreventiveInterventionPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  serologyFollowups<T extends Prisma.PregnancyEpisode$serologyFollowupsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.PregnancyEpisode$serologyFollowupsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$SerologyFollowupPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  confidentialIpvAssessments<T extends Prisma.PregnancyEpisode$confidentialIpvAssessmentsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.PregnancyEpisode$confidentialIpvAssessmentsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$ConfidentialIpvAssessmentPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  deliveryRecords<T extends Prisma.PregnancyEpisode$deliveryRecordsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.PregnancyEpisode$deliveryRecordsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$DeliveryRecordPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  maternalPostnatalVisits<T extends Prisma.PregnancyEpisode$maternalPostnatalVisitsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.PregnancyEpisode$maternalPostnatalVisitsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$MaternalPostnatalVisitPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   birthEvent<T extends Prisma.PregnancyEpisode$birthEventArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.PregnancyEpisode$birthEventArgs<ExtArgs>>): Prisma.Prisma__BirthEventClient<runtime.Types.Result.GetResult<Prisma.$BirthEventPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
@@ -2607,6 +3287,102 @@ export type PregnancyEpisode$preventiveInterventionsArgs<ExtArgs extends runtime
   take?: number
   skip?: number
   distinct?: Prisma.PreventiveInterventionScalarFieldEnum | Prisma.PreventiveInterventionScalarFieldEnum[]
+}
+
+/**
+ * PregnancyEpisode.serologyFollowups
+ */
+export type PregnancyEpisode$serologyFollowupsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the SerologyFollowup
+   */
+  select?: Prisma.SerologyFollowupSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the SerologyFollowup
+   */
+  omit?: Prisma.SerologyFollowupOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.SerologyFollowupInclude<ExtArgs> | null
+  where?: Prisma.SerologyFollowupWhereInput
+  orderBy?: Prisma.SerologyFollowupOrderByWithRelationInput | Prisma.SerologyFollowupOrderByWithRelationInput[]
+  cursor?: Prisma.SerologyFollowupWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.SerologyFollowupScalarFieldEnum | Prisma.SerologyFollowupScalarFieldEnum[]
+}
+
+/**
+ * PregnancyEpisode.confidentialIpvAssessments
+ */
+export type PregnancyEpisode$confidentialIpvAssessmentsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the ConfidentialIpvAssessment
+   */
+  select?: Prisma.ConfidentialIpvAssessmentSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the ConfidentialIpvAssessment
+   */
+  omit?: Prisma.ConfidentialIpvAssessmentOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.ConfidentialIpvAssessmentInclude<ExtArgs> | null
+  where?: Prisma.ConfidentialIpvAssessmentWhereInput
+  orderBy?: Prisma.ConfidentialIpvAssessmentOrderByWithRelationInput | Prisma.ConfidentialIpvAssessmentOrderByWithRelationInput[]
+  cursor?: Prisma.ConfidentialIpvAssessmentWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.ConfidentialIpvAssessmentScalarFieldEnum | Prisma.ConfidentialIpvAssessmentScalarFieldEnum[]
+}
+
+/**
+ * PregnancyEpisode.deliveryRecords
+ */
+export type PregnancyEpisode$deliveryRecordsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the DeliveryRecord
+   */
+  select?: Prisma.DeliveryRecordSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the DeliveryRecord
+   */
+  omit?: Prisma.DeliveryRecordOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.DeliveryRecordInclude<ExtArgs> | null
+  where?: Prisma.DeliveryRecordWhereInput
+  orderBy?: Prisma.DeliveryRecordOrderByWithRelationInput | Prisma.DeliveryRecordOrderByWithRelationInput[]
+  cursor?: Prisma.DeliveryRecordWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.DeliveryRecordScalarFieldEnum | Prisma.DeliveryRecordScalarFieldEnum[]
+}
+
+/**
+ * PregnancyEpisode.maternalPostnatalVisits
+ */
+export type PregnancyEpisode$maternalPostnatalVisitsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the MaternalPostnatalVisit
+   */
+  select?: Prisma.MaternalPostnatalVisitSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the MaternalPostnatalVisit
+   */
+  omit?: Prisma.MaternalPostnatalVisitOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.MaternalPostnatalVisitInclude<ExtArgs> | null
+  where?: Prisma.MaternalPostnatalVisitWhereInput
+  orderBy?: Prisma.MaternalPostnatalVisitOrderByWithRelationInput | Prisma.MaternalPostnatalVisitOrderByWithRelationInput[]
+  cursor?: Prisma.MaternalPostnatalVisitWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.MaternalPostnatalVisitScalarFieldEnum | Prisma.MaternalPostnatalVisitScalarFieldEnum[]
 }
 
 /**

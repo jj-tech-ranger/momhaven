@@ -56,6 +56,7 @@ export async function POST(request: Request, context: RouteContext) {
     where: { id: entryId },
     include: {
       verificationEvent: { select: { id: true } },
+      successorEntry: { select: { id: true } },
     },
   });
 
@@ -115,6 +116,14 @@ export async function POST(request: Request, context: RouteContext) {
       "FORBIDDEN_CROSS_CLINIC_VERIFY",
       "You can only verify entries created by your own clinic.",
       403,
+    );
+  }
+
+  if (entry.successorEntry !== null) {
+    return jsonError(
+      "ALREADY_SUPERSEDED",
+      "Only the latest version of an entry can be verified.",
+      409,
     );
   }
 

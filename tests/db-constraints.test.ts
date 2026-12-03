@@ -36,6 +36,12 @@ const EXPECTED_TABLES: ReadonlyArray<string> = [
   "antenatal_investigations",
   "opocus_findings",
   "preventive_interventions",
+  "serology_followups",
+  "exposed_infant_eids",
+  "confidential_ipv_assessments",
+  "delivery_records",
+  "maternal_postnatal_visits",
+  "child_postnatal_visits",
   "birth_events",
   "newborn_outcomes",
   "birth_reports",
@@ -90,7 +96,7 @@ describe("database schema, constraints, and immutability triggers", () => {
     await pool.end();
   });
 
-  it("contains all 40 expected tables in the public schema", async () => {
+  it("contains all 46 expected tables in the public schema", async () => {
     const result = await pool.query<{ table_name: string }>(
       `SELECT table_name
        FROM information_schema.tables
@@ -100,7 +106,7 @@ describe("database schema, constraints, and immutability triggers", () => {
     const existingTables = new Set(result.rows.map((row) => row.table_name));
     const missingTables = EXPECTED_TABLES.filter((name) => !existingTables.has(name));
 
-    expect(EXPECTED_TABLES).toHaveLength(40);
+    expect(EXPECTED_TABLES).toHaveLength(46);
     expect(missingTables).toEqual([]);
   });
 
@@ -546,6 +552,263 @@ describe("database schema, constraints, and immutability triggers", () => {
         [prevId],
       );
       expect(prevUpdateRes.rows[0]?.is_current).toBe(false);
+
+      // 4e. Phase 3 tables: serology_followups, confidential_ipv_assessments,
+      //     delivery_records, maternal_postnatal_visits, exposed_infant_eids,
+      //     child_postnatal_visits — immutability triggers & CHECK bounds
+      const serologyEntryId = randomUUID();
+      const serologyId = randomUUID();
+      await client.query(
+        `INSERT INTO record_entries (
+           id, record_type, target_type, target_id, origin, author_user_id, creating_clinic_id, event_date
+         )
+         VALUES ($1, 'SEROLOGY_FOLLOWUP', 'PREGNANCY', $2, 'CLINIC_RECORDED', $3, $4, $5)`,
+        [serologyEntryId, pregnancyId, clinicHolderUserId, clinicId, "2026-06-08"],
+      );
+      await client.query(
+        `INSERT INTO serology_followups (
+           id, entry_id, pregnancy_id, is_current, timepoint, test_date, hiv_result
+         )
+         VALUES ($1, $2, $3, true, 'THIRD_TRIMESTER', '2026-06-08', 'NON_REACTIVE')`,
+        [serologyId, serologyEntryId, pregnancyId],
+      );
+      await expectQueryToFail(
+        client,
+        "sp_serology_clinical_edit",
+        `UPDATE serology_followups SET hiv_result = 'REACTIVE' WHERE id = $1`,
+        [serologyId],
+      );
+      await expectQueryToFail(
+        client,
+        "sp_serology_delete",
+        `DELETE FROM serology_followups WHERE id = $1`,
+        [serologyId],
+      );
+      const serologyUpdateRes = await client.query<{ is_current: boolean }>(
+        `UPDATE serology_followups SET is_current = false WHERE id = $1 RETURNING is_current`,
+        [serologyId],
+      );
+      expect(serologyUpdateRes.rows[0]?.is_current).toBe(false);
+
+      const ipvEntryId = randomUUID();
+      const ipvId = randomUUID();
+      await client.query(
+        `INSERT INTO record_entries (
+           id, record_type, target_type, target_id, origin, author_user_id, creating_clinic_id, event_date
+         )
+         VALUES ($1, 'CONFIDENTIAL_IPV_ASSESSMENT', 'PREGNANCY', $2, 'CLINIC_RECORDED', $3, $4, $5)`,
+        [ipvEntryId, pregnancyId, clinicHolderUserId, clinicId, "2026-06-08"],
+      );
+      await expectQueryToFail(
+        client,
+        "sp_ipv_invalid_contact",
+        `INSERT INTO confidential_ipv_assessments (
+           id, entry_id, pregnancy_id, is_current, encounter_context, contact_number,
+           assessment_date, screening_done, disclosure_status
+         )
+         VALUES ($1, $2, $3, true, 'ANC', 25, '2026-06-08', true, 'NO_DISCLOSURE')`,
+        [randomUUID(), ipvEntryId, pregnancyId],
+        "23514",
+      );
+      await client.query(
+        `INSERT INTO confidential_ipv_assessments (
+           id, entry_id, pregnancy_id, is_current, encounter_context, contact_number,
+           assessment_date, screening_done, disclosure_status
+         )
+         VALUES ($1, $2, $3, true, 'ANC', 2, '2026-06-08', true, 'NO_DISCLOSURE')`,
+        [ipvId, ipvEntryId, pregnancyId],
+      );
+      await expectQueryToFail(
+        client,
+        "sp_ipv_clinical_edit",
+        `UPDATE confidential_ipv_assessments SET disclosure_status = 'DISCLOSED' WHERE id = $1`,
+        [ipvId],
+      );
+      await expectQueryToFail(
+        client,
+        "sp_ipv_delete",
+        `DELETE FROM confidential_ipv_assessments WHERE id = $1`,
+        [ipvId],
+      );
+      const ipvUpdateRes = await client.query<{ is_current: boolean }>(
+        `UPDATE confidential_ipv_assessments SET is_current = false WHERE id = $1 RETURNING is_current`,
+        [ipvId],
+      );
+      expect(ipvUpdateRes.rows[0]?.is_current).toBe(false);
+
+      const deliveryEntryId = randomUUID();
+      const deliveryId = randomUUID();
+      await client.query(
+        `INSERT INTO record_entries (
+           id, record_type, target_type, target_id, origin, author_user_id, creating_clinic_id, event_date
+         )
+         VALUES ($1, 'DELIVERY_RECORD', 'PREGNANCY', $2, 'CLINIC_RECORDED', $3, $4, $5)`,
+        [deliveryEntryId, pregnancyId, clinicHolderUserId, clinicId, "2026-06-09"],
+      );
+      await expectQueryToFail(
+        client,
+        "sp_delivery_invalid_apgar",
+        `INSERT INTO delivery_records (
+           id, entry_id, pregnancy_id, is_current, delivery_date, place_of_childbirth, mode_of_birth, apgar_1_min
+         )
+         VALUES ($1, $2, $3, true, '2026-06-09', 'HEALTH_FACILITY', 'SVD', 12)`,
+        [randomUUID(), deliveryEntryId, pregnancyId],
+        "23514",
+      );
+      await client.query(
+        `INSERT INTO delivery_records (
+           id, entry_id, pregnancy_id, is_current, delivery_date, place_of_childbirth, mode_of_birth, apgar_1_min, apgar_5_min
+         )
+         VALUES ($1, $2, $3, true, '2026-06-09', 'HEALTH_FACILITY', 'SVD', 9, 10)`,
+        [deliveryId, deliveryEntryId, pregnancyId],
+      );
+      await expectQueryToFail(
+        client,
+        "sp_delivery_clinical_edit",
+        `UPDATE delivery_records SET mode_of_birth = 'CAESAREAN_SECTION' WHERE id = $1`,
+        [deliveryId],
+      );
+      await expectQueryToFail(
+        client,
+        "sp_delivery_delete",
+        `DELETE FROM delivery_records WHERE id = $1`,
+        [deliveryId],
+      );
+      const deliveryUpdateRes = await client.query<{ is_current: boolean }>(
+        `UPDATE delivery_records SET is_current = false WHERE id = $1 RETURNING is_current`,
+        [deliveryId],
+      );
+      expect(deliveryUpdateRes.rows[0]?.is_current).toBe(false);
+
+      const matPncEntryId = randomUUID();
+      const matPncId = randomUUID();
+      await client.query(
+        `INSERT INTO record_entries (
+           id, record_type, target_type, target_id, origin, author_user_id, creating_clinic_id, event_date
+         )
+         VALUES ($1, 'MATERNAL_POSTNATAL_VISIT', 'PREGNANCY', $2, 'CLINIC_RECORDED', $3, $4, $5)`,
+        [matPncEntryId, pregnancyId, clinicHolderUserId, clinicId, "2026-06-11"],
+      );
+      await expectQueryToFail(
+        client,
+        "sp_mat_pnc_invalid_phq2",
+        `INSERT INTO maternal_postnatal_visits (
+           id, entry_id, pregnancy_id, is_current, visit_timing, visit_date, phq2_q1, phq2_q2, phq2_score
+         )
+         VALUES ($1, $2, $3, true, 'WITHIN_48_HOURS', '2026-06-11', 2, 2, 9)`,
+        [randomUUID(), matPncEntryId, pregnancyId],
+        "23514",
+      );
+      await client.query(
+        `INSERT INTO maternal_postnatal_visits (
+           id, entry_id, pregnancy_id, is_current, visit_timing, visit_date, phq2_q1, phq2_q2, phq2_score
+         )
+         VALUES ($1, $2, $3, true, 'WITHIN_48_HOURS', '2026-06-11', 1, 2, 3)`,
+        [matPncId, matPncEntryId, pregnancyId],
+      );
+      await expectQueryToFail(
+        client,
+        "sp_mat_pnc_clinical_edit",
+        `UPDATE maternal_postnatal_visits SET phq2_score = 0 WHERE id = $1`,
+        [matPncId],
+      );
+      await expectQueryToFail(
+        client,
+        "sp_mat_pnc_delete",
+        `DELETE FROM maternal_postnatal_visits WHERE id = $1`,
+        [matPncId],
+      );
+      const matPncUpdateRes = await client.query<{ is_current: boolean }>(
+        `UPDATE maternal_postnatal_visits SET is_current = false WHERE id = $1 RETURNING is_current`,
+        [matPncId],
+      );
+      expect(matPncUpdateRes.rows[0]?.is_current).toBe(false);
+
+      // Child-scoped Phase 3 tables: exposed_infant_eids & child_postnatal_visits
+      const testChildId = randomUUID();
+      await client.query(
+        `INSERT INTO child_profiles (id, mother_id, current_state)
+         VALUES ($1, $2, 'ACTIVE')`,
+        [testChildId, motherId],
+      );
+
+      const eidEntryId = randomUUID();
+      const eidId = randomUUID();
+      await client.query(
+        `INSERT INTO record_entries (
+           id, record_type, target_type, target_id, origin, author_user_id, creating_clinic_id, event_date
+         )
+         VALUES ($1, 'EXPOSED_INFANT_EID', 'CHILD', $2, 'CLINIC_RECORDED', $3, $4, $5)`,
+        [eidEntryId, testChildId, clinicHolderUserId, clinicId, "2026-06-11"],
+      );
+      await client.query(
+        `INSERT INTO exposed_infant_eids (
+           id, entry_id, child_id, is_current, test_milestone, sample_date, result
+         )
+         VALUES ($1, $2, $3, true, 'BIRTH_DNA_PCR_1', '2026-06-11', 'NEGATIVE')`,
+        [eidId, eidEntryId, testChildId],
+      );
+      await expectQueryToFail(
+        client,
+        "sp_eid_clinical_edit",
+        `UPDATE exposed_infant_eids SET result = 'POSITIVE' WHERE id = $1`,
+        [eidId],
+      );
+      await expectQueryToFail(
+        client,
+        "sp_eid_delete",
+        `DELETE FROM exposed_infant_eids WHERE id = $1`,
+        [eidId],
+      );
+      const eidUpdateRes = await client.query<{ is_current: boolean }>(
+        `UPDATE exposed_infant_eids SET is_current = false WHERE id = $1 RETURNING is_current`,
+        [eidId],
+      );
+      expect(eidUpdateRes.rows[0]?.is_current).toBe(false);
+
+      const childPncEntryId = randomUUID();
+      const childPncId = randomUUID();
+      await client.query(
+        `INSERT INTO record_entries (
+           id, record_type, target_type, target_id, origin, author_user_id, creating_clinic_id, event_date
+         )
+         VALUES ($1, 'CHILD_POSTNATAL_VISIT', 'CHILD', $2, 'CLINIC_RECORDED', $3, $4, $5)`,
+        [childPncEntryId, testChildId, clinicHolderUserId, clinicId, "2026-06-11"],
+      );
+      await expectQueryToFail(
+        client,
+        "sp_child_pnc_invalid_spo2",
+        `INSERT INTO child_postnatal_visits (
+           id, entry_id, child_id, is_current, visit_timing, visit_date, oxygen_saturation_pct
+         )
+         VALUES ($1, $2, $3, true, 'WITHIN_48_HOURS', '2026-06-11', 110)`,
+        [randomUUID(), childPncEntryId, testChildId],
+        "23514",
+      );
+      await client.query(
+        `INSERT INTO child_postnatal_visits (
+           id, entry_id, child_id, is_current, visit_timing, visit_date, oxygen_saturation_pct, general_condition
+         )
+         VALUES ($1, $2, $3, true, 'WITHIN_48_HOURS', '2026-06-11', 98, 'WELL')`,
+        [childPncId, childPncEntryId, testChildId],
+      );
+      await expectQueryToFail(
+        client,
+        "sp_child_pnc_clinical_edit",
+        `UPDATE child_postnatal_visits SET general_condition = 'UNWELL' WHERE id = $1`,
+        [childPncId],
+      );
+      await expectQueryToFail(
+        client,
+        "sp_child_pnc_delete",
+        `DELETE FROM child_postnatal_visits WHERE id = $1`,
+        [childPncId],
+      );
+      const childPncUpdateRes = await client.query<{ is_current: boolean }>(
+        `UPDATE child_postnatal_visits SET is_current = false WHERE id = $1 RETURNING is_current`,
+        [childPncId],
+      );
+      expect(childPncUpdateRes.rows[0]?.is_current).toBe(false);
 
       // 5. reminder_delivery_attempts: second SENT row for same (plan_id, channel) fails (23505)
       await client.query(
