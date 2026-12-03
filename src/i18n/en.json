@@ -358,6 +358,8 @@
       "correctionReasonPlaceholder": "e.g. Updated date from clinic booklet",
       "viewHistoryButton": "View history",
       "hideHistoryButton": "Hide history",
+      "showHistory": "Show history",
+      "hideHistory": "Hide history",
       "previousVersionsHeading": "Previous versions",
       "supersededBadge": "Previous version",
       "reasonPrefix": "Reason:",
@@ -1292,7 +1294,9 @@
       "clinicalNotesLabel": "Clinical notes (optional)"
     },
     "lifecycleStateLabel": "Child status",
-    "lifecycleEffectiveDateLabel": "Effective date"
+    "lifecycleEffectiveDateLabel": "Effective date",
+    "yesOption": "Yes",
+    "noOption": "No"
   },
   "clinicCorrections": {
     "title": "Correction Requests",

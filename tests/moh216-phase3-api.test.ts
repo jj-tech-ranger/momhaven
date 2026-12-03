@@ -189,9 +189,9 @@ describe("MOH216 Phase 3 APIs: serology/HIV, confidential IPV, delivery, postnat
     );
     expect(childRes.status).toBe(201);
     const childJson = (await childRes.json()) as {
-      data: { child: { id: string } };
+      data: { childProfile: { id: string } };
     };
-    const childId = childJson.data.child.id;
+    const childId = childJson.data.childProfile.id;
 
     const relRes = await createRelationshipPost(
       authRequest("/api/relationships", "POST", motherToken, {
@@ -209,7 +209,7 @@ describe("MOH216 Phase 3 APIs: serology/HIV, confidential IPV, delivery, postnat
         `/api/clinic/relationships/${relationshipId}/decision`,
         "POST",
         adminKiberaToken,
-        { decision: "APPROVE" },
+        { decision: "APPROVED" },
       ),
       { params: Promise.resolve({ id: relationshipId }) },
     );
@@ -220,7 +220,8 @@ describe("MOH216 Phase 3 APIs: serology/HIV, confidential IPV, delivery, postnat
         relationshipId,
         targetType: "PREGNANCY",
         targetId: pregnancyId,
-        noticeVersion: SHARING_NOTICE_VERSION,
+        sharingNoticeAcknowledged: true,
+        sharingNoticeVersion: SHARING_NOTICE_VERSION,
       }),
     );
     expect(pregGrantRes.status).toBe(201);
@@ -234,7 +235,8 @@ describe("MOH216 Phase 3 APIs: serology/HIV, confidential IPV, delivery, postnat
         relationshipId,
         targetType: "CHILD",
         targetId: childId,
-        noticeVersion: SHARING_NOTICE_VERSION,
+        sharingNoticeAcknowledged: true,
+        sharingNoticeVersion: SHARING_NOTICE_VERSION,
       }),
     );
     expect(childGrantRes.status).toBe(201);
@@ -245,7 +247,7 @@ describe("MOH216 Phase 3 APIs: serology/HIV, confidential IPV, delivery, postnat
 
     // Snapshot mother notification count before creating sensitive entries
     const notifCountBeforeSensitive = await prisma.inAppNotification.count({
-      where: { recipientUserId: motherUserId },
+      where: { userId: motherUserId },
     });
 
     // 2. Create SEROLOGY_FOLLOWUP -> linked correction -> verify successor -> reject verify on superseded (409)
@@ -443,7 +445,7 @@ describe("MOH216 Phase 3 APIs: serology/HIV, confidential IPV, delivery, postnat
 
     // Verify ZERO in_app_notifications were created by serology, IPV, or EID entries
     const notifCountAfterSensitive = await prisma.inAppNotification.count({
-      where: { recipientUserId: motherUserId },
+      where: { userId: motherUserId },
     });
     expect(notifCountAfterSensitive).toBe(notifCountBeforeSensitive);
 

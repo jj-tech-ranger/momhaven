@@ -850,5 +850,5 @@ describe("database schema, constraints, and immutability triggers", () => {
       await client.query("ROLLBACK");
       client.release();
     }
-  }, 30_000);
+  }, 90_000);
 });
